@@ -45,6 +45,7 @@ final class PersonalReflectionTests: XCTestCase
     private func date(_ day: Int, hour: Int = 12) -> Date
     { calendar.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour))! }
 
+
     ///
     /// @fcn        PersonalReflectionTests.suite
     /// @brief      Resolve suite for PersonalReflectionTests
@@ -54,6 +55,7 @@ final class PersonalReflectionTests: XCTestCase
     ///
     private func suite() -> UserDefaults
     { UserDefaults(suiteName: "Plenact.ReflectionTests." + UUID().uuidString)! }
+
 
     ///
     /// @fcn        PersonalReflectionTests.entry
@@ -68,6 +70,7 @@ final class PersonalReflectionTests: XCTestCase
         return .init(id: UUID(), questionID: q.id, question: q.text, topic: q.topic,
             createdAt: date(11), updatedAt: date(11), response: "  Listen without rushing  ")
     }
+
 
     ///
     /// @fcn        PersonalReflectionTests.testReadOnlyDefaultsAndStableWeeklyQuestion
@@ -89,6 +92,7 @@ final class PersonalReflectionTests: XCTestCase
         XCTAssertNotEqual(PersonalReflectionStore.question(in: doc, at: date(13), calendar: calendar),
                           PersonalReflectionStore.question(in: doc, at: date(14), calendar: calendar))
     }
+
 
     ///
     /// @fcn        PersonalReflectionTests.testNotNowRestsOnlyForTheLocalDayAndOffRetainsHistory
@@ -112,6 +116,7 @@ final class PersonalReflectionTests: XCTestCase
         XCTAssertEqual(doc.entries.count, 1)
     }
 
+
     ///
     /// @fcn        PersonalReflectionTests.testAnswerRestsUntilNextWeekWithoutBacklog
     /// @brief      Verify answer rests until next week without backlog
@@ -128,6 +133,7 @@ final class PersonalReflectionTests: XCTestCase
         XCTAssertTrue(PersonalReflectionStore.shouldInvite(doc, at: date(28), calendar: calendar))
         XCTAssertTrue(doc.entries.isEmpty)
     }
+
 
     ///
     /// @fcn        PersonalReflectionTests.testAnotherQuestionPersistsUntilWeekRollsOver
@@ -150,6 +156,7 @@ final class PersonalReflectionTests: XCTestCase
         XCTAssertEqual(PersonalReflectionStore.question(in: loaded, at: date(14), calendar: calendar),
                        PersonalReflectionStore.question(in: .init(), at: date(14), calendar: calendar))
     }
+
 
     ///
     /// @fcn        PersonalReflectionTests.testSaveEditFeedbackAndDeleteRetainOriginalQuestionAndDate
@@ -175,6 +182,7 @@ final class PersonalReflectionTests: XCTestCase
         XCTAssertTrue(after.entries.isEmpty); XCTAssertEqual(after.lastAnsweredWeek, doc.lastAnsweredWeek)
     }
 
+
     ///
     /// @fcn        PersonalReflectionTests.testStaleEditsDeletionAndSettingsCannotOverwriteSavedWords
     /// @brief      Verify stale edits deletion and settings cannot overwrite saved words
@@ -197,6 +205,7 @@ final class PersonalReflectionTests: XCTestCase
         var stale = old; stale.invitationsEnabled = false
         XCTAssertThrowsError(try PersonalReflectionStore.save(stale, replacing: old, to: defaults))
     }
+
 
     ///
     /// @fcn        PersonalReflectionTests.testCorruptAndFutureStoresAreRetainedAndBlankResponsesRejected
@@ -223,6 +232,7 @@ final class PersonalReflectionTests: XCTestCase
         XCTAssertThrowsError(try PersonalReflectionStore.saveEntry(blank, replacing: nil, to: defaults))
         XCTAssertNil(defaults.object(forKey: PersonalReflectionStore.key))
     }
+
 
     ///
     /// @fcn        PersonalReflectionTests.testQuestionCollectionHasStableDistinctIDsAndNativeScreensRenderWithoutWriting

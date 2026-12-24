@@ -525,6 +525,7 @@ enum PersonalBoardExample: String, CaseIterable, Identifiable
         buildExample(existingTitles: existingTitles, now: now, calendar: calendar, column: nil)
     }
 
+
     ///
     /// @fcn        PersonalBoardExample.listDraft(at:existingTitles:)
     /// @brief      Build only the visible example list, before seeding cross-list links and archive
@@ -550,6 +551,7 @@ enum PersonalBoardExample: String, CaseIterable, Identifiable
         draft.savedCardIDs = sample.savedCardIDs
         return draft
     }
+
 
     ///
     /// @fcn        PersonalBoardExample.buildExample(existingTitles:now:calendar:column:)

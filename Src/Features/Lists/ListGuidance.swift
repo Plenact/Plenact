@@ -110,6 +110,7 @@ struct SessionListGuidance: View
         idleRetreatAllowed = false
     }
 
+
     ///
     /// @fcn        SessionListGuidance.dismissGuidance
     /// @brief      Retract the guide and its reserved space together while keeping capture
@@ -128,6 +129,7 @@ struct SessionListGuidance: View
             hasPreparedLayout = false
         }
     }
+
 
     ///
     /// @fcn        SessionListGuidance.body

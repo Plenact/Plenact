@@ -136,8 +136,6 @@ extension PlenactBoardDocumentTests
     }
 
 
-
-
     ///
     /// @fcn        PlenactBoardDocumentTests.testDetailHeaderCoversStatusAreaWhileScrolling
     /// @brief      Keep Card and Note body text behind the header throughout the top safe area
@@ -179,6 +177,7 @@ extension PlenactBoardDocumentTests
             ((view as? UIScrollView).map { [$0] } ?? []) + view.subviews.flatMap(scrollers)
         }
 
+
         let photo = UIGraphicsImageRenderer(size: CGSize(width: 200, height: 400)).image
         {
             context in
@@ -216,6 +215,7 @@ extension PlenactBoardDocumentTests
 
             return try XCTUnwrap(UIImage(cgImage: crop).pngData())
         }
+
 
         let fixtures: [(ItemPresentation, ItemAppearance?)] =           /* Plain and banner-colored details */
         [
@@ -289,6 +289,7 @@ extension PlenactBoardDocumentTests
 
                 return try XCTUnwrap(UIImage(cgImage: crop).pngData())
             }
+
 
             let headerSample = CGRect(x: 140, y: safeTop + 16, width: 48, height: 16)
 
@@ -1101,6 +1102,7 @@ extension PlenactBoardDocumentTests
                     XCTFail("Rendering must not complete")
                 })
         }
+
 
         let compact  = UIHostingController(rootView: row(true))         /* Compact comparison fixture  */
         let detailed = UIHostingController(rootView: row(false))        /* Detailed comparison fixture */
@@ -1918,6 +1920,7 @@ extension PlenactBoardDocumentTests
             [view] + view.subviews.flatMap(descendants)
         }
 
+
         for presentation in ItemPresentation.allCases
         {
             let card = KanbanCard(                                              /* Synthetic card fixture    */
@@ -2141,6 +2144,7 @@ extension PlenactBoardDocumentTests
             } .first
         }
 
+
         let text    = try XCTUnwrap(editor(in: host.view))                      /* Text being processed      */
         let toolbar =                                                           /* Available editor controls */
             try XCTUnwrap(text.inputAccessoryView as? PlenactKeyboardToolbar)
@@ -2167,6 +2171,7 @@ extension PlenactBoardDocumentTests
                 buttons(in: $0)
             }
         }
+
 
         let controls = buttons(in: toolbar)     /* Controls comparison fixture */
 
@@ -2311,6 +2316,7 @@ extension PlenactBoardDocumentTests
             } .first
         }
 
+
         let field = try XCTUnwrap(find(in: host.view))          /* Native input field */
 
         XCTAssertTrue(field.becomeFirstResponder())
@@ -2446,6 +2452,7 @@ extension PlenactBoardDocumentTests
         try await verifyInlinePhoto(in: .note)
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testInlineCardPhotoLayout
     /// @brief      Verify inline card photo layout
@@ -2460,6 +2467,7 @@ extension PlenactBoardDocumentTests
     {
         try await verifyInlinePhoto(in: .card)
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testInlinePhotoMetadata
@@ -2491,6 +2499,7 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(restored.bounds.width, 148, accuracy: 0.01)
         XCTAssertNil((text.attribute(.attachment, at: 0, effectiveRange: nil) as? PlanInlineImageAttachment)?.fraction)
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.verifyInlinePhoto(in:)
@@ -2542,6 +2551,8 @@ extension PlenactBoardDocumentTests
             if let body = view as? PlanRichTextView, body.pasteImages != nil { return body }
             return view.subviews.compactMap { findBody(in: $0) }.first
         }
+
+
         let editor = try XCTUnwrap(findBody(in: host.view))
         let board = UIPasteboard.withUniqueName()
         editor.imagePasteboard = board
@@ -2591,6 +2602,8 @@ extension PlenactBoardDocumentTests
                 }
                 XCTFail("Photo presentation did not settle")
             }
+
+
             editor.editPhoto(at: 7)
             try await waitForPresentation(true)
             let panel = try XCTUnwrap(host.presentedViewController)
@@ -2634,6 +2647,7 @@ extension PlenactBoardDocumentTests
         try await Task.sleep(for: .milliseconds(100))
         XCTAssertEqual(PlanRichText.plain(saved.descriptionOverride ?? ""), "Before after")
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testInlineImagePasteFailurePreservesTextAndSelection
@@ -2709,6 +2723,7 @@ extension PlenactBoardDocumentTests
         XCTAssertFalse(saves.hasPending)
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testTextSaveSchedulerQuietPeriodAndContinuousTypingCheckpoint
     /// @brief      Verify both quiet-period saving and checkpoints during continuous typing
@@ -2745,6 +2760,7 @@ extension PlenactBoardDocumentTests
         try await Task.sleep(for: .milliseconds(300))
         XCTAssertEqual(committed.count, count, "Flushed timers must not publish stale snapshots")
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testNoteBodyTypingBatchesUpdatesAndFlushesWhenEditorLeaves
@@ -2793,6 +2809,8 @@ extension PlenactBoardDocumentTests
             if let editor = view as? PlanRichTextView, editor.pasteImages != nil { return editor }
             return view.subviews.compactMap(find).first
         }
+
+
         let body = try XCTUnwrap(find(host.view))
         for text in ["H", "He", "Hello"]
         {
@@ -2900,6 +2918,8 @@ extension PlenactBoardDocumentTests
             if let field = view as? UITextField, field.text == "Initial" { return field }
             return view.subviews.compactMap(find).first
         }
+
+
         let field = try XCTUnwrap(find(host.view))
         for text in ["N", "Ne", "New step"]
         {
@@ -2915,6 +2935,7 @@ extension PlenactBoardDocumentTests
         try await Task.sleep(for: .milliseconds(800))
         XCTAssertEqual(accepted.count, 1)
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testChecklistTypingGroupsRevisionsWithoutGroupingCheckmarks
@@ -2954,6 +2975,8 @@ extension PlenactBoardDocumentTests
             result.checklists = [KanbanChecklist(id: old.id, title: old.title, items: [item])]
             return result
         }
+
+
         let first = replacing(initial, title: "First", completed: false)
             .recordingEdits(from: initial, at: now)
         let second = replacing(first, title: "Second", completed: false)
@@ -2996,6 +3019,7 @@ extension PlenactBoardDocumentTests
                                                from: JSONEncoder().encode(card)), card)
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testCompletionReflectionReopenRetainsEarlierExperience
     /// @brief      Verify completion cycles remain distinct and movement preserves every retained
@@ -3035,6 +3059,7 @@ extension PlenactBoardDocumentTests
         XCTAssertTrue(restored.isTitleChecked)
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testCompletionReflectionValidationAndClearing
     /// @brief      Optional rating and text are independent; locked, invalid, and stale drafts are
@@ -3070,6 +3095,7 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(card.currentCompletion?.id, event.id)
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testCompletionReflectionRejectsCorruptRating
     /// @brief      Invalid persisted ratings are rejected instead of silently normalized
@@ -3088,6 +3114,7 @@ extension PlenactBoardDocumentTests
         XCTAssertThrowsError(try JSONDecoder().decode(ItemCompletionEvent.self,
             from: JSONSerialization.data(withJSONObject: raw)))
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testCompletionReflectionTemplateStartsFresh
@@ -3122,6 +3149,7 @@ extension PlenactBoardDocumentTests
         XCTAssertFalse(String(decoding: try JSONEncoder().encode(template), as: UTF8.self)
             .contains("Private experience"))
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testCompletionReflectionDetailSaveAndFailure
@@ -3159,6 +3187,7 @@ extension PlenactBoardDocumentTests
         XCTAssertFalse(failed.saveCompletionReflection(event.id, 2, "Keep my draft"))
         XCTAssertEqual(failed.lastSavedHistoryCard, card)
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testCompletionReflectionPortableHistoryPreservesContext
@@ -3232,6 +3261,7 @@ extension PlenactBoardDocumentTests
         XCTAssertNil(CompletionReflectionRequest(before: before, after: after, listID: 1))
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testCompletionSuggestionMergesLiveContentAndRejectsStaleRequest
     /// @brief      An invitation merges into current content and rejects a newer completion or
@@ -3264,6 +3294,7 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(lists, repeated)
         XCTAssertNil(request.card(in: []))
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testCompletionSuggestionRejectsReadOnlyOwnerBinding
@@ -3397,6 +3428,7 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(Set(restored.completionActivity.map(\.id)).count, 4)
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testLegacyUncheckActivityKeepsUnknownCompletionTime
     /// @brief      Unchecking an old checked item records the current uncheck without inventing
@@ -3498,6 +3530,7 @@ extension PlenactBoardDocumentTests
         card.isEditingLocked = true
         XCTAssertFalse(card.setCompletionActivityHidden(entry.id, hidden: true))
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testHideCompletionActivityRespectsCheckedSaveFailure
@@ -3606,6 +3639,7 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(layout.hidden, [])
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testCompletedCardSectionsRetainContentAndExplicitLayout
     /// @brief      Populated sections, defined checklist groups, and Activity restore controls
@@ -3639,6 +3673,7 @@ extension PlenactBoardDocumentTests
             for: card, layout: layout, enabled: true),
                        layout.sections)
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testCompletedCardSectionPreferencePersistsAndIsBackedUp
@@ -3778,6 +3813,7 @@ extension PlenactBoardDocumentTests
         }
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testInactiveCardAndUnlabeledNoteRenderActivationWithoutLosingState
     /// @brief      Verify inactive card and unlabeled note render activation without losing state
@@ -3879,6 +3915,7 @@ final class PlenactScheduleTests: XCTestCase {
         }
     }
 
+
     ///
     /// @fcn        PlenactScheduleTests.testBoundariesAndFrozenMeaning
     /// @brief      Verify boundaries and frozen meaning
@@ -3903,6 +3940,7 @@ final class PlenactScheduleTests: XCTestCase {
         sunday.firstWeekday = 1
         XCTAssertEqual(PlenactSchedule.Timing.resolve(.nextWeek, on: day, calendar: sunday).start, "2026-12-27")
     }
+
 
     ///
     /// @fcn        PlenactScheduleTests.testCaptureMoveRestoreAndUndo
@@ -3946,6 +3984,7 @@ final class PlenactScheduleTests: XCTestCase {
         XCTAssertEqual(restored.finishSchedule, exact.finishSchedule)
     }
 
+
     ///
     /// @fcn        PlenactScheduleTests.testRemindersNeedExplicitDayAndTime
     /// @brief      Verify reminders need explicit day and time
@@ -3980,11 +4019,14 @@ final class PlenactScheduleTests: XCTestCase {
                 collectionTitle: "List", listID: 1, listTitle: "Saturday", card: card), day: nil)
             return PlanReminderPlanner.events(items: [item], preferences: prefs, now: day, calendar: calendar)
         }
+
+
         XCTAssertTrue(events().isEmpty)
         card.planReminder = reminder
         XCTAssertTrue(events().contains { calendar.component(.hour, from: $0.date) == 18 })
     }
 }
+
 
 extension PlenactScheduleTests {
     ///
@@ -4016,6 +4058,7 @@ extension PlenactScheduleTests {
         XCTAssertEqual(card.startSchedule.intent.when?.start, "2026-12-20")
     }
 
+
     ///
     /// @fcn        PlenactScheduleTests.testInvalidTimingRejectedAndLegacyClockUnchanged
     /// @brief      Verify invalid timing rejected and legacy clock unchanged
@@ -4041,6 +4084,7 @@ extension PlenactScheduleTests {
         XCTAssertEqual(card.startSchedule.intent.importance, .mild)
         XCTAssertEqual(try JSONDecoder().decode(KanbanCard.self, from: JSONEncoder().encode(card)).startSchedule, card.startSchedule)
     }
+
 
     ///
     /// @fcn        PlenactScheduleTests.testFlexibleSheetOpensWithoutSaving

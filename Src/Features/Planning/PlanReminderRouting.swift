@@ -66,6 +66,7 @@ extension AppRootView
         }
     }
 
+
     ///
     /// @fcn        AppRootView.completeReminderItem(_:access:)
     /// @brief      Check the complete reminder item condition for AppRootView

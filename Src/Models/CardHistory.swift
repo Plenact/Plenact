@@ -157,6 +157,7 @@ struct CardEditRecord: Codable, Hashable, Identifiable, Sendable
         self.context = context
     }
 
+
     ///
     /// @fcn        CardEditRecord.init(from:)
     /// @brief      Initialize the stored values and dependencies
@@ -188,6 +189,7 @@ struct CardEditRecord: Codable, Hashable, Identifiable, Sendable
         }
     }
 
+
     ///
     /// @fcn        CardEditRecord.storedChanges
     /// @brief      Encode history context alongside the stored field changes
@@ -210,6 +212,7 @@ struct CardEditRecord: Codable, Hashable, Identifiable, Sendable
         return changes + [CardEditChange(field: Self.contextField, previousValue: nil,
             newValue: try encoder.encode(context))]
     }
+
 
     ///
     /// @fcn        CardEditRecord.encode(to:)
@@ -553,6 +556,7 @@ extension KanbanCard
         return cleared
     }
 
+
     ///
     /// @fcn        KanbanCard.recordCreation(_:author:)
     /// @brief      Record the first creation event for an actionable item
@@ -689,6 +693,7 @@ extension CardEditRecord
 
             return try decoder.decode(Value.self, from: change.previousValue ?? null)
         }
+
 
         for change in changes
         {

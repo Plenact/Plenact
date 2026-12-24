@@ -777,6 +777,7 @@ enum CustomItemIconLibrary
         return try JSONDecoder().decode([CustomItemIcon].self, from: data)
     }
 
+
     ///
     /// @fcn        CustomItemIconLibrary.renderEmoji(_:)
     /// @brief      Render one validated emoji as a transparent icon using the existing image format
@@ -807,6 +808,7 @@ enum CustomItemIconLibrary
         guard let data = image.pngData() else { throw CocoaError(.fileWriteUnknown) }
         return data
     }
+
 
     ///
     /// @fcn        CustomItemIconLibrary.importImage(_:title:defaults:)
@@ -1129,6 +1131,7 @@ enum CompletedCardDisplay
         enabled && !card.isSectionDivider && card.presentation == .card && card.isTitleChecked
     }
 
+
     ///
     /// @fcn        CompletedCardDisplay.workspaceKey(owner:listID:day:)
     /// @brief      Resolve workspace key for CompletedCardDisplay
@@ -1148,6 +1151,7 @@ enum CompletedCardDisplay
         return listID.map { base + ".list.\($0)" } ?? base + ".board"
     }
 
+
     ///
     /// @fcn        CompletedCardDisplay.isCompletedItem(_:)
     /// @brief      Check whether CompletedCardDisplay is completed item
@@ -1161,6 +1165,7 @@ enum CompletedCardDisplay
     {
         card.isTitleChecked && !card.isSectionDivider
     }
+
 
     ///
     /// @fcn        CompletedCardDisplay.allComplete(_:)
@@ -1181,6 +1186,7 @@ enum CompletedCardDisplay
         }
         return found
     }
+
 
     ///
     /// @fcn        CompletedCardDisplay.isPastDay(_:now:calendar:)
@@ -1252,6 +1258,7 @@ enum CompletedCardStyle: String, CaseIterable, Identifiable
     static func preference(_ stored: String, legacyEnabled: Bool) -> Self {
         Self(rawValue: stored) ?? (legacyEnabled ? .sageCompact : .original)
     }
+
 
     ///
     /// @fcn        CompletedCardStyle.layout(for:inactiveDefault:)

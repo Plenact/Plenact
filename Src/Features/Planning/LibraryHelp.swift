@@ -126,6 +126,7 @@ enum PlenactHelpCatalog
         PlenactHelpSection(title: title, paragraphs: paragraphs)
     }
 
+
     /// @brief Explain the connected List loop and the protected lower-edge gesture space
     static let quickNavigation = PlenactHelpArticle(
         id: "quick-navigation", group: personal, title: "Quick navigation",
@@ -1015,6 +1016,7 @@ private struct SearchHelpShortcut: ViewModifier
         if let openInLibrary { openInLibrary() }
         else { showingHelp = true }
     }
+
 
     ///
     /// @fcn        SearchHelpShortcut.icon

@@ -73,6 +73,7 @@ class PythonHeaderTests(unittest.TestCase):
         node.args.args[0].annotation = None
         self.assertEqual(headers.declaration_error(node, lines), "missing parameter annotation")
 
+
     ################################################################################################
     # @fcn        source
     # @brief      Read the checker as a real project fixture.
@@ -83,6 +84,7 @@ class PythonHeaderTests(unittest.TestCase):
     def source(self) -> str:
 
         return Path(headers.__file__).read_text(encoding="utf-8")
+
 
     ################################################################################################
     # @fcn        test_file_and_nested_declarations
@@ -98,6 +100,11 @@ class PythonHeaderTests(unittest.TestCase):
         count, errors = headers.check_file(path, source)
         self.assertGreater(count, 0)
         self.assertEqual(errors, [])
+        for gap in ("\n", "\n\n", "\n\n\n\n", "\n \n\n"):
+            with self.subTest(gap=gap):
+                damaged = source.replace("\n\n\n# ===", gap + "# ===")
+                _, issues = headers.check_file(path, damaged)
+                self.assertTrue(any("two blank lines" in error for error in issues))
         heading = "# Core Domain"
         for index in (-1, 1):
             lines = source.splitlines()
@@ -125,6 +132,7 @@ if True:
         suffix = "\nclass Missing:\n    async def inner(self):\n        pass\n"
         self.assertEqual(len(headers.check_file(path, source + suffix)[1]), 2)
 
+
     ################################################################################################
     # @fcn        test_class_header
     # @brief      Check class tags, purpose and placement above decorators.
@@ -136,6 +144,9 @@ if True:
 
         path = Path(__file__)
         source = path.read_text(encoding="utf-8")
+        for gap in ("\n", "\n\n", "\n\n\n\n"):
+            _, issues = headers.check_file(path, source.rstrip() + gap + "sentinel = 0\n")
+            self.assertTrue(any("PythonHeaderTests: expected two blank lines" in e for e in issues))
         name = type(self).__name__
         source = source.replace(f"class {name}(", f"@decorator\nclass {name}(", 1)
         self.assertEqual(headers.check_file(path, source)[1], [])

@@ -171,6 +171,7 @@ struct InspirationLibrary: Codable, Equatable {
     ///
     func item(_ id: UUID?) -> Inspiration? { items.first { $0.id == id } }
 
+
     ///
     /// @fcn        InspirationLibrary.carried(on:)
     /// @brief      Resolve carried for InspirationLibrary
@@ -181,6 +182,7 @@ struct InspirationLibrary: Codable, Equatable {
     /// @return     (Inspiration?) carried when available
     ///
     func carried(on day: String) -> Inspiration? { item(moments.last { $0.day == day }?.item) }
+
 
     ///
     /// @fcn        InspirationLibrary.put(_:)
@@ -195,6 +197,7 @@ struct InspirationLibrary: Codable, Equatable {
         if let index = items.firstIndex(where: { $0.id == item.id }) { items[index] = item }
         else { items.insert(item, at: 0) }
     }
+
 
     ///
     /// @fcn        InspirationLibrary.carry(_:on:)
@@ -211,6 +214,7 @@ struct InspirationLibrary: Codable, Equatable {
         moments.append(Moment(item: id, day: day, title: value.title, words: value.words))
     }
 
+
     ///
     /// @fcn        InspirationLibrary.remove(_:)
     /// @brief      Remove the selected inspiration
@@ -224,6 +228,7 @@ struct InspirationLibrary: Codable, Equatable {
         items.removeAll { $0.id == id }
         moments.removeAll { $0.item == id }
     }
+
 
     ///
     /// @fcn        InspirationLibrary.candidates
@@ -264,6 +269,7 @@ struct InspirationLibrary: Codable, Equatable {
             to: calendar.startOfDay(for: date)).day ?? 0
         return choices[abs(weekly ? days / 7 : days) % choices.count]
     }
+
 
     ///
     /// @fcn        InspirationLibrary.display(in:at:calendar:)
@@ -309,6 +315,7 @@ enum InspirationFiles {
         return directory.appending(path: name)
     }
 
+
     ///
     /// @fcn        InspirationFiles.copy(_:)
     /// @brief      Copy the selected media into local inspiration storage
@@ -330,6 +337,7 @@ enum InspirationFiles {
         catch { discard(name); throw error }
         return name
     }
+
 
     ///
     /// @fcn        InspirationFiles.discard(_:)
@@ -371,6 +379,7 @@ final class InspirationStore {
     /// @return     (InspirationStore) Initialized instance
     ///
     init(file: URL) { self.file = file }
+
 
     ///
     /// Failure for InspirationStore
@@ -414,6 +423,7 @@ final class InspirationStore {
         return saved
     }
 
+
     ///
     /// @fcn        InspirationStore.load
     /// @brief      Load the current inspiration library
@@ -430,6 +440,7 @@ final class InspirationStore {
             if self === Self.shared && library.rhythm.notify { reconcile() }
         } catch { loadError = error.localizedDescription }
     }
+
 
     ///
     /// @fcn        InspirationStore.change(_:)
@@ -460,6 +471,7 @@ final class InspirationStore {
         }
     }
 
+
     ///
     /// @fcn        InspirationStore.prepareForRemoval
     /// @brief      Prepare for removal
@@ -474,6 +486,7 @@ final class InspirationStore {
         loadError = nil
         reminderError = nil
     }
+
 
     ///
     /// @fcn        InspirationStore.reconcile

@@ -623,6 +623,7 @@ struct CompletionFilterScope<Content: View>: View
         self.content = content
     }
 
+
     ///
     /// @fcn        CompletionFilterScope.hidden
     /// @brief      Check the hidden condition for CompletionFilterScope
@@ -656,6 +657,7 @@ struct CompletionFilterScope<Content: View>: View
         }
         UIAccessibility.post(notification: .announcement, argument: message)
     }
+
 
     ///
     /// @fcn        CompletionFilterScope.body

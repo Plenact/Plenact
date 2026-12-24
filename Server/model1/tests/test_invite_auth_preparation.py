@@ -66,6 +66,7 @@ class InviteAuthPreparationTests(unittest.TestCase):
         self.assertIn("revoked_at_utc DATETIME(6) NULL", code)
         self.assertEqual(code.count("credential_version BIGINT"), 2)
 
+
     ################################################################################################
     # @fcn        test_import_provenance
     # @brief      Verify import provenance.
@@ -82,6 +83,7 @@ class InviteAuthPreparationTests(unittest.TestCase):
         self.assertIn(hashlib.sha256(source).hexdigest(), artifact)
         self.assertEqual(artifact.count("INSERT INTO"), 1)
         self.assertIn("VALUES ('002_invite_auth',", artifact)
+
 
     ################################################################################################
     # @fcn        test_preflight_is_read_only

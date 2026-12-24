@@ -263,6 +263,7 @@ struct ListSwipeUndo
                    reduceMotion: reduceMotion, cleanMedia: cleanMedia, ownerID: ownerID, save: save)
     }
 
+
     ///
     /// @fcn        ListSwipeUndo.remove(_:from:bookmarks:archiving:reduceMotion:cleanMedia:ownerID:save:)
     /// @brief      Record an Undo only after the owner accepts the archive or deletion
@@ -328,6 +329,7 @@ struct ListSwipeUndo
         return true
     }
 
+
     ///
     /// @fcn        ListSwipeUndo.undo(_:restore:)
     /// @brief      Restore the selected revision or deletion through its accepted save boundary
@@ -356,6 +358,7 @@ struct ListSwipeUndo
         }
         CardAttachmentStore.releaseUndoMedia(token: deletion.token)
     }
+
 
     ///
     /// @fcn        ListSwipeUndo.expire
@@ -444,6 +447,7 @@ struct ListSwipeUndoBanner: ViewModifier
                 history.expire()
             }
     }
+
 
     ///
     /// @fcn        ListSwipeUndoBanner.includesArchives
@@ -627,6 +631,7 @@ struct ResetListSwipeActions: ViewModifier
             }
     }
 
+
     ///
     /// @fcn        ResetListSwipeActions.reset
     /// @brief      Close the currently exposed list swipe actions
@@ -670,6 +675,7 @@ private final class ListSwipeViewport
         scroll = nil
     }
 
+
     ///
     /// @fcn        ListSwipeViewport.attach(_:)
     /// @brief      Connect viewport tracking to the scroll view
@@ -690,6 +696,7 @@ private final class ListSwipeViewport
         pendingOffset = nil
     }
 }
+
 
 ///
 /// List swipe viewport probe
@@ -726,6 +733,7 @@ private struct ListSwipeViewportProbe: UIViewRepresentable
         }
     }
 
+
     ///
     /// @fcn        ListSwipeViewportProbe.makeUIView(context:)
     /// @brief      Make the native view for ListSwipeViewportProbe
@@ -744,6 +752,7 @@ private struct ListSwipeViewportProbe: UIViewRepresentable
         return marker
     }
 
+
     ///
     /// @fcn        ListSwipeViewportProbe.updateUIView(_:context:)
     /// @brief      Update the native view for ListSwipeViewportProbe
@@ -755,6 +764,7 @@ private struct ListSwipeViewportProbe: UIViewRepresentable
     /// @return     (Void) No return value
     ///
     func updateUIView(_ marker: Marker, context: Context) { locate(from: marker) }
+
 
     ///
     /// @fcn        ListSwipeViewportProbe.locate(from:)
@@ -783,6 +793,7 @@ private struct ListSwipeViewportProbe: UIViewRepresentable
             }
         }
     }
+
 
     ///
     /// @fcn        ListSwipeViewportProbe.descendant(in:)
@@ -817,6 +828,7 @@ final class SwipeResetRequest {
     var needsRender = false
 }
 
+
 ///
 /// One coordinator per navigation surface. Repeated taps replace only this surface's pending
 /// request. Ordinary taps yield once to coalesce without an animation delay.
@@ -841,6 +853,7 @@ final class ListSwipeNavigation {
         pending = nil
         deadline = nil
     }
+
 
     ///
     /// @fcn        ListSwipeNavigation.perform(_:)

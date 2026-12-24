@@ -59,6 +59,7 @@ class DataContractTests(unittest.TestCase):
                 error, load_json(CONTRACTS / "api-error.schema.json"), "api-error.schema.json"
             )
 
+
     ################################################################################################
     # @fcn        test_initial_server_owned_records
     # @brief      Verify initial server owned records.

@@ -54,6 +54,8 @@ final class SharedCaptureTests: XCTestCase {
                     ["registeredTypeIdentifiers": [$0]]
                 }]]])
             }
+
+
             for id in ["public.jpeg", "com.adobe.pdf", "org.openxmlformats.wordprocessingml.document",
                        "public.mpeg-4", "com.apple.quicktime-movie", "public.mp3"] {
                 XCTAssertTrue(accepts([id]), id)
@@ -63,6 +65,7 @@ final class SharedCaptureTests: XCTestCase {
             XCTAssertFalse(accepts(["public.jpeg", "public.jpeg"]))
         }
     }
+
 
     ///
     /// @fcn        SharedCaptureTests.testSharedFileRetryAndCommitKeepIndependentCopies
@@ -111,6 +114,7 @@ final class SharedCaptureTests: XCTestCase {
         }
     }
 
+
     ///
     /// @fcn        SharedCaptureTests.testProviderCopiesBeforeItsTemporaryFileExpires
     /// @brief      Verify provider copies before its temporary file expires
@@ -146,6 +150,7 @@ final class SharedCaptureTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: file), bytes)
     }
 
+
     ///
     /// @fcn        SharedCaptureTests.testQueueKeepsIdenticallyNamedSharesSeparate
     /// @brief      Verify queue keeps identically named shares separate
@@ -172,6 +177,7 @@ final class SharedCaptureTests: XCTestCase {
         XCTAssertEqual(try SharedCapture.pending(in: inbox), [second])
         XCTAssertEqual(try Data(contentsOf: second.file), Data([2]))
     }
+
 
     ///
     /// @fcn        SharedCaptureTests.testInvalidFilesAndUnfinishedTransfersStayOutOfInbox

@@ -349,6 +349,7 @@ final class MigrationPreviewTests: XCTestCase
         }
     }
 
+
     ///
     /// @fcn        MigrationPreviewTests.testSublabelPreviewRetainsNativeHierarchyForLaterConversion
     /// @brief      Verify sublabel preview retains native hierarchy for later conversion
@@ -372,6 +373,7 @@ final class MigrationPreviewTests: XCTestCase
                            try MigrationBackupReader.file("Preferences.plist", in: backup.files))
         }
     }
+
 
     ///
     /// @fcn        MigrationPreviewTests.testMissingLabelCategoryRejectsWithoutCreatingJournal
@@ -556,6 +558,7 @@ final class MigrationPreviewTests: XCTestCase
             XCTAssertEqual(try Data(contentsOf: url), original)
         }
     }
+
 
     ///
     /// @fcn        MigrationPreviewTests.testExistingNamespaceCannotBeReplacedEvenWithCurrentBaseline

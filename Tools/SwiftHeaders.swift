@@ -18,6 +18,7 @@ import SwiftSyntax
 struct Header: Encodable {
     let kind: String
     let line: Int
+    let bodyEnd: Int?
     let leading: String
     let name: String
     let parameters: [String]
@@ -50,6 +51,7 @@ final class Inventory: SyntaxAnyVisitor {
         super.init(viewMode: .sourceAccurate)
     }
 
+
     ///
     /// @fcn        Inventory.visitAny(_:)
     /// @brief      Collect explicit declarations that require a documentation header
@@ -76,6 +78,7 @@ final class Inventory: SyntaxAnyVisitor {
         }
         return .visitChildren
     }
+
 
     ///
     /// @fcn        Inventory.record(_:_:_:_:propertyType:)
@@ -123,11 +126,15 @@ final class Inventory: SyntaxAnyVisitor {
         if let initializer = node.as(InitializerDeclSyntax.self) {
             result = (owners.first ?? "Self") + (initializer.optionalMark == nil ? "" : "?")
         }
+        let hasBody = kind == "class" || node.as(FunctionDeclSyntax.self)?.body != nil
+            || node.as(InitializerDeclSyntax.self)?.body != nil
+        let bodyEnd = hasBody ? locations.location(for: node.endPositionBeforeTrailingTrivia).line : nil
         headers.append(Header(kind: kind, line: locations.location(for: node.positionAfterSkippingLeadingTrivia).line,
-                              leading: node.leadingTrivia.description, name: name, parameters: parameters,
+                              bodyEnd: bodyEnd, leading: node.leadingTrivia.description, name: name, parameters: parameters,
                               result: result, throwing: signature?.effectSpecifiers?.throwsClause != nil))
     }
 }
+
 
 let paths = try JSONDecoder().decode([String].self, from: FileHandle.standardInput.readDataToEndOfFile())
 var inventory: [String: [Header]] = [:]

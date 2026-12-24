@@ -84,6 +84,7 @@ final class PerformanceIntegrityTests: XCTestCase {
         }
     }
 
+
     #if targetEnvironment(simulator)
 
     ///

@@ -1431,6 +1431,7 @@ struct BoardListsView: View
         return collections.first(where: { $0.id == id && $0.isActive })
     }
 
+
     ///
     /// @fcn        BoardListsView.savePlateOwner(_:)
     /// @brief      Save the updated Coming Soon owner through its checked Week or library boundary
@@ -1452,6 +1453,7 @@ struct BoardListsView: View
         return access.saveLibrary(owner)
     }
 
+
     ///
     /// @fcn        BoardListsView.deleteSavedFilterItem(_:)
     /// @brief      Use the same deletion history as Coming Soon, retaining the exact live owner and
@@ -1468,6 +1470,7 @@ struct BoardListsView: View
               let item = LibrarySavedFilterDeletion.item(result, in: owner) else { return }
         deletePlateItem(item)
     }
+
 
     ///
     /// @fcn        BoardListsView.deletePlateItem(_:)
@@ -1494,6 +1497,7 @@ struct BoardListsView: View
         }
     }
 
+
     ///
     /// @fcn        BoardListsView.restorePlateItem(_:)
     /// @brief      Merge a shelf deletion into its current owner and submit the restored snapshot
@@ -1513,6 +1517,7 @@ struct BoardListsView: View
         owner.savedCardIDs = restored.1
         return savePlateOwner(owner)
     }
+
 
     ///
     /// @fcn        BoardListsView.plateShelfContent(items:)

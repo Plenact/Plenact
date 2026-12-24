@@ -51,6 +51,7 @@ struct FocusCompletionUndoHistory
         entries.append(Entry(listID: listID, cardID: card.id, createdAt: card.createdAt, presentation: card.presentation))
     }
 
+
     ///
     /// @fcn        FocusCompletionUndoHistory.undo(in:)
     /// @brief      Restore only the latest live item's completion field
@@ -71,6 +72,7 @@ struct FocusCompletionUndoHistory
         entries.removeLast()
         return true
     }
+
 
     ///
     /// @fcn        FocusCompletionUndoHistory.expire
@@ -346,6 +348,7 @@ struct TodayHomeView: View
                                  reduceMotion: reduceWelcomeMotion,
                                  cleanMedia: planningCalendarAccess?.cleanDeletedMedia, save: onDeleteCard)
     }
+
 
     ///
     /// @fcn        TodayHomeView.restoreFocusDeletion(_:)

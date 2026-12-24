@@ -78,6 +78,7 @@ final class InspirationTests: XCTestCase {
         XCTAssertEqual(reopened.library.moments.map(\.item), [b.id])
     }
 
+
     ///
     /// @fcn        InspirationTests.testUntrustedPathsInvalidLinksAndStaleWritesAreRejected
     /// @brief      Verify untrusted paths invalid links and stale writes are rejected
@@ -112,6 +113,7 @@ final class InspirationTests: XCTestCase {
         XCTAssertThrowsError(try bad.change { $0.put(value) })
         XCTAssertEqual(try Data(contentsOf: url), damaged)
     }
+
 
     ///
     /// @fcn        InspirationTests.testRediscoveryIsOptionalRotatesAndKeepsNotificationsPrivate
@@ -154,6 +156,7 @@ final class InspirationTests: XCTestCase {
         lib.remove(b.id)
         XCTAssertNil(lib.request)
     }
+
 
     ///
     /// @fcn        InspirationTests.testBothEntrancesRenderWithoutWritingToTheCollection

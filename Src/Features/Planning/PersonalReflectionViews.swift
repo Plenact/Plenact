@@ -133,6 +133,7 @@ struct PersonalReflectionPanel: View
         catch { document = nil; message = error.localizedDescription }
     }
 
+
     ///
     /// @fcn        PersonalReflectionPanel.change(_:)
     /// @brief      Apply a change to the reflection document
@@ -187,6 +188,7 @@ struct PersonalReflectionEditor: View
         _entry = State(initialValue: entry ?? PersonalReflectionEntry(id: UUID(), questionID: question.id,
             question: question.text, topic: question.topic, createdAt: .now, updatedAt: .now, response: ""))
     }
+
 
     ///
     /// @fcn        PersonalReflectionEditor.dirty
@@ -356,6 +358,7 @@ struct PersonalReflectionHistory: View
         do { document = try PersonalReflectionStore.load(); loaded = true; error = nil }
         catch { loaded = false; self.error = error.localizedDescription }
     }
+
 
     ///
     /// @fcn        PersonalReflectionHistory.remove

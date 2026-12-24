@@ -61,6 +61,7 @@ class DocumentationExampleTests(unittest.TestCase):
                     continue
                 self.assertTrue((path.parent / target.split("#")[0]).exists(), f"{path}: {target}")
 
+
     ################################################################################################
     # @fcn        test_versioned_json_examples
     # @brief      Example values pass the same final structural and semantic contract as
@@ -81,6 +82,7 @@ class DocumentationExampleTests(unittest.TestCase):
                 load_json(CONTRACTS / schema_name),
                 schema_name,
             )
+
 
     ################################################################################################
     # @fcn        test_sql_seed_preserves_complete_workspace_records
@@ -116,6 +118,7 @@ class DocumentationExampleTests(unittest.TestCase):
                 for child in value:
                     collect(child)
 
+
         collect(workspace)
         sql = (EXAMPLES / "1.0/illustrative-record-storage.sql").read_text()
         literals = re.findall(r"CONVERT\(0x([0-9a-f]+) USING utf8mb4\)", sql)
@@ -136,6 +139,7 @@ class DocumentationExampleTests(unittest.TestCase):
         self.assertEqual(seen, set(documents))
         self.assertEqual(sql.count("INSERT INTO example_changes"), len(documents))
         self.assertNotIn("DROP TABLE", sql)
+
 
     ################################################################################################
     # @fcn        test_version_zero_schema_retains_original_migration

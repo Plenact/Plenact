@@ -53,6 +53,7 @@ extension PlenactBoardDocumentTests
             KanbanCard(id: id, word: title, listTitle: "Source", checklists: [])
         }
 
+
         var source   =                                                                          /* Source value for this operation */
             PersonalCollection(title: "Source", kind: .board, icon: .project, color: .blue)
         var target   =                                                                          /* Target under consideration      */
@@ -445,6 +446,7 @@ extension PlenactBoardDocumentTests
             KanbanCard(id: id, word: title, listTitle: "Monday", checklists: [])
         }
 
+
         var heading = card(1, "--- Morning")    /* Section heading text */
 
         heading.appearance = ItemAppearance(accent: .orange, sectionCollapsed: true)
@@ -525,6 +527,7 @@ extension PlenactBoardDocumentTests
         {
             KanbanCard(id: id, word: title, listTitle: "Monday", checklists: [])
         }
+
 
         var morning = card(1, "--- Morning")    /* Morning comparison fixture */
 
@@ -869,6 +872,7 @@ extension PlenactBoardDocumentTests
             return card
         }
 
+
         let firstHeading = KanbanCard(                                                                  /* First heading                    */
             id: 90, word: "--- Looking forward to", listTitle: "Monday", isDivider: true, checklists: [])
         let secondHeading = KanbanCard(                                                                 /* Second heading                   */
@@ -944,6 +948,7 @@ extension PlenactBoardDocumentTests
                 start: start, proposed: proposed, perspectiveTop: 800,
                 shortcutsBottom: 700, viewport: 600, maximum: maximum, enabled: enabled)
         }
+
 
         XCTAssertEqual(snap(0, 450), 800)
         XCTAssertEqual(snap(800, 650), 0)
@@ -1515,6 +1520,7 @@ extension PlenactBoardDocumentTests
             .environment(\.todayScrollToTopRequest, request))
         }
 
+
         ///
         /// @fcn        PlenactBoardDocumentTests.testTodayTabRequestScrollsExistingContentToTop.scrollView(_:)
         /// @brief      Find the native scrolling surface rendered by the synthetic Today content
@@ -1529,6 +1535,7 @@ extension PlenactBoardDocumentTests
             if let scroll = view as? UIScrollView { return scroll }
             return view.subviews.lazy.compactMap { scrollView($0) }.first
         }
+
 
         for reduced in [false, true]
         {
@@ -1606,6 +1613,7 @@ extension PlenactBoardDocumentTests
             date: tomorrow, now: tomorrow, calendar: calendar, defaults: defaults))
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testFocusCelebrationPresentationRenders
     /// @brief      Capture the encouragement card without creating or completing any user content
@@ -1679,6 +1687,7 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(defaults.data(forKey: CustomItemIconLibrary.key), damaged)
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testEmojiIconsRenderAndRoundTripAppearance
     /// @brief      Preserve single and joined emoji in bounded transparent PNG icons without new
@@ -1712,6 +1721,7 @@ extension PlenactBoardDocumentTests
             XCTAssertThrowsError(try CustomItemIconLibrary.renderEmoji(invalid))
         }
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testEmojiIconSelectorRendersWithoutSelecting
@@ -1786,6 +1796,7 @@ extension PlenactBoardDocumentTests
         XCTAssertFalse(pending.claim(after: [after], currentListID: 9, noticeIsVisible: false,
                                      editorIsPresented: false, now: date, defaults: defaults))
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testDeferredFocusCelebrationRevalidatesLiveCompletion
@@ -1866,6 +1877,7 @@ private final class PerspectiveRetreatProbeModel: ObservableObject
     @Published var isLower = false
     @Published var isHidden = false
 }
+
 
 ///
 /// Perspective retreat probe
@@ -1949,6 +1961,8 @@ extension PlenactBoardDocumentTests
         {
             (view as? UIScrollView) ?? view.subviews.compactMap { scrollView(in: $0) }.first
         }
+
+
         let scroll = try XCTUnwrap(scrollView(in: host.view))
         XCTAssertFalse(model.isHidden)
         let bottom = scroll.contentSize.height - scroll.bounds.height
@@ -1975,6 +1989,7 @@ private final class TodaySpacesProbeModel: ObservableObject
 {
     @Published var selection: TodaySpace = .today
 }
+
 
 ///
 /// Today spaces probe
@@ -2046,6 +2061,7 @@ extension PlenactBoardDocumentTests
         }
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testTodayIdleReturnSlidesHomeAndRespectsReopening
     /// @brief      Verify today idle return slides home and respects reopening
@@ -2084,6 +2100,7 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(model.selection, .post)
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testTodaySpacesRestrictHorizontalNavigationToDeliberateEdgeSwipes
     /// @brief      Route by starting side for both inward and outward swipes, preserving other
@@ -2113,6 +2130,8 @@ extension PlenactBoardDocumentTests
             TodaySpace.destination(from: page, startX: start, width: 393,
                 translation: CGSize(width: dx, height: dy), keyboardVisible: keyboard)
         }
+
+
         XCTAssertEqual(target(.today, 100, -100), .pre)
         XCTAssertEqual(target(.today, 293, 100), .post)
         XCTAssertEqual(target(.today, 160, -50), .pre)
@@ -2132,6 +2151,7 @@ extension PlenactBoardDocumentTests
         XCTAssertNil(target(.today, 100, -80, 100))
         XCTAssertNil(target(.today, 100, -100, keyboard: true))
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testTodaySpacesScrollLastRowAboveToolbar
@@ -2181,6 +2201,8 @@ extension PlenactBoardDocumentTests
             }
             return nil
         }
+
+
         for page in [TodaySpace.pre, .post] {
             model.selection = page
             try await Task.sleep(for: .milliseconds(600))
@@ -2204,6 +2226,7 @@ extension PlenactBoardDocumentTests
             add(shot)
         }
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testTodaySpacesRenderWithoutChangingSavedPlan
@@ -2305,6 +2328,8 @@ extension PlenactBoardDocumentTests
             return AnyView(TodaySpacesView(selection: binding, pre: AnyView(Color.white),
                 center: AnyView(artwork), post: AnyView(Color.white)))
         }
+
+
         let host = UIHostingController(rootView: probe(60))
         window.rootViewController = host
         window.makeKeyAndVisible()
@@ -2325,6 +2350,7 @@ extension PlenactBoardDocumentTests
             selection = .today
         }
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testTodayNativeSwipeAttachesOnceAndDetachesWithWorkspace
@@ -2362,6 +2388,8 @@ extension PlenactBoardDocumentTests
             AnyView(TodaySpaceSwipeBridge(
                 selection: binding, isActive: active, keyboardVisible: keyboard))
         }
+
+
         let host = UIHostingController(rootView: probe(active: true, keyboard: false))
         window.frame = CGRect(x: 0, y: 0, width: 430, height: 932)
         window.rootViewController = host
@@ -2390,6 +2418,8 @@ extension PlenactBoardDocumentTests
                 return $0 as? UIPanGestureRecognizer
             }
         }
+
+
         XCTAssertEqual(observers().count, 1)
         let pan = try XCTUnwrap(observers().first)
         let coordinator = try XCTUnwrap(pan.delegate as? TodaySpaceSwipeBridge.Coordinator)
@@ -2443,6 +2473,7 @@ private final class TodayNativeSwipeTestPan: UIPanGestureRecognizer
     /// @return     (CGPoint) translation
     ///
     override func translation(in view: UIView?) -> CGPoint { .zero }
+
 
     ///
     /// @fcn        TodayNativeSwipeTestPan.location(in:)
@@ -2499,6 +2530,7 @@ extension PlenactBoardDocumentTests
         after.checklists.reverse()
         XCTAssertTrue(CardContentExpansionPolicy.sections(before: before, after: after, enabled: true).isEmpty)
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testSectionExpansionPreferenceDefaultsOnAndValidatesBackupType
@@ -2653,6 +2685,8 @@ extension PlenactBoardDocumentTests
         func item(_ id: Int, _ word: String) -> KanbanCard {
             KanbanCard(id: id, word: word, listTitle: "Monday", checklists: [])
         }
+
+
         var header = item(1, "---")
         XCTAssertFalse(header.isSectionHeader)
         header.appearance = ItemAppearance(sectionHeader: true, sectionCollapsed: true)
@@ -2679,6 +2713,7 @@ extension PlenactBoardDocumentTests
         DaySections.reveal(4, in: &decoded)
         XCTAssertEqual(DaySections.visible(decoded).map(\.id), cards.map(\.id))
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testSectionCanBecomePlainWithoutLosingItsTitle
@@ -2749,6 +2784,8 @@ extension PlenactBoardDocumentTests
             if let control = view as? UISwitch { return [control] }
             return view.subviews.flatMap { switches($0) }
         }
+
+
         try await Task.sleep(for: .milliseconds(350))
         XCTAssertTrue(saves.isEmpty)
         let toggle = try XCTUnwrap(switches(window).first)

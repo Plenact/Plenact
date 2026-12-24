@@ -79,6 +79,7 @@ struct ContentView: View
                                                calendar: planningCalendarAccess?.document.calendar ?? .current)
     }
 
+
     @Environment(\.workspaceNoticeDock) private var weekToolbarDock
     @Environment(\.workspaceBottomBarHeight) private var weekToolbarHeight
 
@@ -155,6 +156,7 @@ struct ContentView: View
         }
         .animation(reducesMotion ? nil : .easeOut(duration: 0.16), value: target)
     }
+
 
     ///
     /// @fcn        ContentView.presentedLists
@@ -412,6 +414,7 @@ struct ContentView: View
         collectionID == nil || displayedWeekKey != nil
     }
 
+
     ///
     /// @fcn        ContentView.calendarOpeningDate
     /// @brief      Resolve calendar opening date for ContentView
@@ -593,6 +596,7 @@ struct ContentView: View
                          cleanMedia: planningCalendarAccess?.cleanDeletedMedia, save: deleteCard)
     }
 
+
     ///
     /// @fcn        ContentView.restoreSwipeDeletion(_:)
     /// @brief      Restore the deleted Card and bookmark through its owning save callback
@@ -611,6 +615,7 @@ struct ContentView: View
 
         return commitDeletion(snapshot, bookmarks: bookmarks)
     }
+
 
     @State var draggedCardID:    Int?                   /* Card identity participating in the native drag session    */
     @State var pendingListMove: BoardListMove?

@@ -116,6 +116,7 @@ struct FullMonthExampleStore: Sendable
             domainName: Bundle.main.bundleIdentifier!)
     }
 
+
     ///
     /// @fcn        FullMonthExampleStore.needsRecovery
     /// @brief      Check whether FullMonthExampleStore needs recovery
@@ -899,6 +900,7 @@ struct FullMonthExample: Sendable
 
         return Self(document: document, collections: collections)
     }
+
 
     ///
     /// @fcn        FullMonthExample.previewLists

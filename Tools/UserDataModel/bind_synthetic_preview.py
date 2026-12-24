@@ -148,6 +148,7 @@ def bind_preview(
             "payload": copy.deepcopy(payload),
         }
 
+
     ################################################################################################
     # @fcn        owned
     # @brief      Bind a draft to its synthetic owner.
@@ -161,6 +162,7 @@ def bind_preview(
     def owned(kind: str, draft: dict) -> dict:
 
         return document(kind, draft["id"], dict(draft["payload"], account_id=SYNTHETIC_ACCOUNT))
+
 
     bound = []
     if settings is not None:

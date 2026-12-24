@@ -63,6 +63,7 @@ class LifecyclePreparationTests(unittest.TestCase):
         self.assertIn("requesting_session_sha256 BINARY(32)", jobs)
         self.assertIn("UNIQUE KEY m1_lifecycle_account_operation", jobs)
 
+
     ################################################################################################
     # @fcn        test_import_fingerprint
     # @brief      Verify import fingerprint.

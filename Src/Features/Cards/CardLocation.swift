@@ -112,6 +112,7 @@ enum CardLocation
         return trimmed
     }
 
+
     ///
     /// @fcn        CardLocation.display(_:)
     /// @brief      Shorten display labels only. Keep the original query for Maps, editing and
@@ -279,7 +280,6 @@ struct CardLocationEditorSheet: View
     }
 
 
-
     ///
     /// @fcn        CardLocationEditorSheet.save(_:)
     /// @brief      Submit a normalized draft and dismiss only after acceptance
@@ -301,7 +301,6 @@ struct CardLocationEditorSheet: View
             saveFailed = true
         }
     }
-
 
 
     ///
@@ -449,6 +448,7 @@ enum CardLocationChoices
         card.locationOptions = choices.count > 1 ? choices : nil
     }
 
+
     ///
     /// @fcn        CardLocationChoices.selecting(_:alternatives:)
     /// @brief      Copy an address into a location draft without retaining a mutable profile
@@ -465,6 +465,7 @@ enum CardLocationChoices
         let address = CardLocation.normalized(place.address)
         return (address, values(active: nil, alternatives: alternatives + [address].compactMap { $0 }))
     }
+
 
     ///
     /// @fcn        CardLocationChoices.values(active:alternatives:)
@@ -556,6 +557,7 @@ struct CardLocationOptionsSheet: View
         _options = State(initialValue: CardLocationChoices.values(active: location, alternatives: options))
     }
 
+
     ///
     /// @fcn        CardLocationOptionsSheet.save
     /// @brief      Require an active choice for nonempty options and dismiss only after Save is
@@ -570,6 +572,7 @@ struct CardLocationOptionsSheet: View
         if onSave(active, options) { dismiss() }
         else { failed = true }
     }
+
 
     ///
     /// @fcn        CardLocationOptionsSheet.body

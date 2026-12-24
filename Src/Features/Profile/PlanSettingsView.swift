@@ -64,6 +64,7 @@ struct PlanSettingsView: View
         return true
     }
 
+
     ///
     /// @fcn        PlanSettingsView.commitAndDismiss
     /// @brief      Save the shared draft once from any preference page, then close Plan Settings

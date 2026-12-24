@@ -60,6 +60,7 @@ class ProtocolTests(unittest.TestCase):
             self.account, self.tx["workspace_id"], self.tx["epoch"], lambda rows: None
         )
 
+
     ################################################################################################
     # @fcn        raw
     # @brief      Represent the immutable bytes a client must save in its outbox before sending.
@@ -73,6 +74,7 @@ class ProtocolTests(unittest.TestCase):
     def raw(self, transaction: dict) -> bytes:
 
         return json.dumps(transaction, ensure_ascii=False, separators=(",", ":")).encode()
+
 
     ################################################################################################
     # @fcn        edit
@@ -92,6 +94,7 @@ class ProtocolTests(unittest.TestCase):
         value["operations"][0]["base_revision"] = base
         value["operations"][0]["document"]["payload"]["title"] = "A deliberate edit"
         return value
+
 
     ################################################################################################
     # @fcn        test_lost_response_retry_returns_same_receipt_without_extra_revision
@@ -114,6 +117,7 @@ class ProtocolTests(unittest.TestCase):
             "transaction-receipt.schema.json",
         )
 
+
     ################################################################################################
     # @fcn        test_same_key_with_different_formatting_is_a_mismatch
     # @brief      Even logically equivalent requests must reuse their original exact request
@@ -128,6 +132,7 @@ class ProtocolTests(unittest.TestCase):
         with self.assertRaisesRegex(ContractError, "idempotency_mismatch"):
             self.model.apply(json.dumps(self.tx, indent=2).encode(), self.account)
         self.assertEqual(self.model.sequence, 1)
+
 
     ################################################################################################
     # @fcn        test_concurrent_record_edits_keep_second_local_edit_for_resolution
@@ -149,6 +154,7 @@ class ProtocolTests(unittest.TestCase):
         self.assertEqual(original, self.raw(second))
         self.assertEqual(self.model.sequence, 2)
 
+
     ################################################################################################
     # @fcn        test_multi_record_failure_commits_nothing
     # @brief      A later conflict cannot leave an earlier operation partially applied.
@@ -169,6 +175,7 @@ class ProtocolTests(unittest.TestCase):
         with self.assertRaisesRegex(ContractError, "conflict"):
             self.model.apply(self.raw(value), self.account)
         self.assertEqual(self.model.snapshot(), before)
+
 
     ################################################################################################
     # @fcn        test_graph_callback_failure_is_atomic
@@ -193,11 +200,13 @@ class ProtocolTests(unittest.TestCase):
 
             raise ContractError("validation_failed")
 
+
         self.model.validate_state = reject
         with self.assertRaisesRegex(ContractError, "validation_failed"):
             self.model.apply(self.raw(self.tx), self.account)
         self.assertEqual(self.model.sequence, 0)
         self.assertEqual(self.model.receipts, {})
+
 
     ################################################################################################
     # @fcn        test_delete_marker_prevents_stale_recreation_after_cursor_expiry
@@ -221,6 +230,7 @@ class ProtocolTests(unittest.TestCase):
         with self.assertRaisesRegex(ContractError, "conflict"):
             self.model.apply(self.raw(recreation), self.account)
 
+
     ################################################################################################
     # @fcn        test_receipts_survive_change_log_compaction
     # @brief      Long-offline retry safety cannot depend on the finite change-feed retention
@@ -235,6 +245,7 @@ class ProtocolTests(unittest.TestCase):
         receipt = self.model.apply(data, self.account)
         self.model.expire_delta_history()
         self.assertEqual(self.model.apply(data, self.account), receipt)
+
 
     ################################################################################################
     # @fcn        test_restored_server_epoch_blocks_old_outbox_replay
@@ -251,6 +262,7 @@ class ProtocolTests(unittest.TestCase):
             self.model.apply(self.raw(self.tx), self.account)
         self.assertEqual(self.model.rows, {})
 
+
     ################################################################################################
     # @fcn        test_device_id_is_not_authorization
     # @brief      A valid device UUID never grants another principal access to this workspace.
@@ -262,6 +274,7 @@ class ProtocolTests(unittest.TestCase):
 
         with self.assertRaisesRegex(ContractError, "forbidden"):
             self.model.apply(self.raw(self.tx), str(uuid.uuid4()))
+
 
     ################################################################################################
     # @fcn        test_operation_id_cannot_be_reused_in_a_new_transaction
@@ -277,6 +290,7 @@ class ProtocolTests(unittest.TestCase):
         transaction["transaction_id"] = str(uuid.uuid4())
         with self.assertRaisesRegex(ContractError, "idempotency_mismatch"):
             self.model.apply(self.raw(transaction), self.account)
+
 
     ################################################################################################
     # @fcn        test_upload_identical_retry_and_integrity
@@ -298,6 +312,7 @@ class ProtocolTests(unittest.TestCase):
         self.assertEqual(upload.commit(), data)
         self.assertTrue(upload.verified)
 
+
     ################################################################################################
     # @fcn        test_truncated_or_replaced_chunks_never_become_verified
     # @brief      Reject bad bytes and incomplete uploads before claiming successful transfer.
@@ -318,6 +333,7 @@ class ProtocolTests(unittest.TestCase):
         with self.assertRaisesRegex(ContractError, "integrity_mismatch"):
             upload.commit()
         self.assertFalse(upload.verified)
+
 
     ################################################################################################
     # @fcn        test_zero_byte_asset_is_verified_only_against_empty_digest

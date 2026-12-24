@@ -48,6 +48,7 @@ enum DevelopmentSavedPlaces
         #endif
     }
 
+
     ///
     /// @fcn        DevelopmentSavedPlaces.applyingLocations(to:profile:bundle:)
     /// @brief      Resolve applying locations for DevelopmentSavedPlaces
@@ -72,6 +73,7 @@ enum DevelopmentSavedPlaces
         return template
         #endif
     }
+
 
     #if DEBUG
     ///
@@ -141,6 +143,7 @@ enum DevelopmentSavedPlaces
         return updated
     }
 
+
     ///
     /// @fcn        DevelopmentSavedPlaces.nameKey(_:)
     /// @brief      Resolve name key for DevelopmentSavedPlaces
@@ -155,6 +158,7 @@ enum DevelopmentSavedPlaces
         value.split(whereSeparator: \.isWhitespace).joined(separator: " ")
             .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "en_US_POSIX"))
     }
+
 
     ///
     /// @fcn        DevelopmentSavedPlaces.applyingLocations(_:to:profile:)

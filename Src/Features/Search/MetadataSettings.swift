@@ -63,6 +63,7 @@ struct KeywordCatalog {
         }
     }
 
+
     ///
     /// @fcn        KeywordCatalog.additions(_:)
     /// @brief      Only a new assignment counts. Editing the title should not promote an old
@@ -89,6 +90,8 @@ struct KeywordCatalog {
             guard let data, let value = try? JSONDecoder().decode(CardMetadata.self, from: data) else { return [] }
             return Set(value.keywords.map(CardMetadata.key))
         }
+
+
         for record in card.revisions {
             for change in record.changes where change.field == "metadata" {
                 for key in words(change.newValue).subtracting(words(change.previousValue)) {
@@ -98,6 +101,7 @@ struct KeywordCatalog {
         }
         return dates
     }
+
 
     ///
     /// @fcn        KeywordCatalog.replace(_:with:in:)
@@ -172,6 +176,8 @@ extension PlanningCalendarAccess {
             updated.lists[list].cards[index] = card.recordingEdits(from: target.card)
             return updated
         }
+
+
         if let key = target.weekKey {
             guard var week = resolveWeek?(target.collectionID), week.startKey == key,
                   let updated = updating(week.collection) else { return false }
@@ -387,6 +393,7 @@ struct KeywordSettings: View {
         catalog = KeywordCatalog(lists: lists)
     }
 
+
     ///
     /// @fcn        KeywordSettings.change(_:)
     /// @brief      Apply the selected keyword edit
@@ -400,6 +407,7 @@ struct KeywordSettings: View {
         guard let selected else { return }
         failed = access?.changeKeyword?(selected.name, name, selected.count) != true
     }
+
 
     ///
     /// @fcn        KeywordSettings.body
@@ -513,6 +521,7 @@ struct MetadataSearchMenu: View {
         scope = .all
         query = [query, MetadataQuery.token(field, text)].filter { !$0.isEmpty }.joined(separator: " ")
     }
+
 
     ///
     /// @fcn        MetadataSearchMenu.body

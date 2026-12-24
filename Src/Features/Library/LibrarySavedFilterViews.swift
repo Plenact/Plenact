@@ -95,6 +95,7 @@ struct LibraryFilterPicker: View
         }.buttonStyle(.plain)
     }
 
+
     ///
     /// @fcn        LibraryFilterPicker.row(_:symbol:selected:tint:)
     /// @brief      Present row in LibraryFilterPicker
@@ -307,6 +308,7 @@ struct LibrarySavedFilterEditor: View
         _catalog = State(initialValue: showBrew ? library.includingBrew : library)
     }
 
+
     ///
     /// @fcn        LibrarySavedFilterEditor.createLabel
     /// @brief      Create label for LibrarySavedFilterEditor
@@ -336,6 +338,7 @@ struct LibrarySavedFilterEditor: View
         }
         catch { self.error = error.localizedDescription }
     }
+
 
     ///
     /// @fcn        LibrarySavedFilterEditor.dirty

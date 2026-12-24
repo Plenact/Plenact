@@ -62,6 +62,7 @@ extension PlenactBoardDocumentTests
         XCTAssertFalse(pull.isOpen)
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testWeekShortcutIdleFadeAndInterruption
     /// @brief      Verify week shortcut idle fade and interruption
@@ -98,6 +99,7 @@ extension PlenactBoardDocumentTests
         XCTAssertFalse(pull.isOpen)
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testWeekShortcutsFollowTodayAndBrewContents
     /// @brief      Verify week shortcuts follow today and brew contents
@@ -127,6 +129,8 @@ extension PlenactBoardDocumentTests
         func links(_ week: Bool = true, _ today: Bool = true) -> [WorkspaceListDestination] {
             QuickListNavigation.weekShortcuts(isWeek: week, isToday: today, in: library)
         }
+
+
         XCTAssertTrue(links(false, true).isEmpty)
         XCTAssertTrue(links(true, false).isEmpty)
         XCTAssertEqual(links().map(\.owner.title), ["On the Table", "In the Queue", "Scheduled"])
@@ -140,6 +144,7 @@ extension PlenactBoardDocumentTests
         library[i].lists[0].cards.removeLast()
         XCTAssertEqual(links().last?.owner.title, "Scheduled")
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testTodayShortcutGridRendersTwoRowsWithoutOpeningOrEditing
@@ -810,6 +815,7 @@ extension PlenactBoardDocumentTests
                 }
             }
 
+
             let view =                                                                          /* View being rendered */
                 AdaptiveWorkspaceHeaderLayout(regularSpacing: 12, layoutDirection: direction)
             {
@@ -919,6 +925,7 @@ extension PlenactBoardDocumentTests
             }
             ?? view.subviews.flatMap(scrolls)
         }
+
 
         let long =                                      /* Long display text       */
                         """
@@ -1031,6 +1038,7 @@ extension PlenactBoardDocumentTests
                 }
                 ?? []) + view.subviews.flatMap(scrolls)
         }
+
 
         let title    =                                                                                  /* User-facing title      */
             "On the Table, and all the meaningful possibilities that I want to make room for today"
@@ -1424,6 +1432,7 @@ extension PlenactBoardDocumentTests
                 textViews(in: $0)
             }
         }
+
 
         let controller = UIHostingController(           /* Native view controller */
             rootView: ListInfoEditorSheet(list: list)
@@ -1977,6 +1986,8 @@ extension PlenactBoardDocumentTests
                (3...4).contains(list.numberOfItems(inSection: 0)) { return list }
             return view.subviews.lazy.compactMap { rows($0) }.first
         }
+
+
         let suite = "WeekCapture." + UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
@@ -2011,6 +2022,7 @@ extension PlenactBoardDocumentTests
         }
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testListCountDefaultsAndIndependentPreferences
     /// @brief      Verify list count defaults and independent preferences
@@ -2037,6 +2049,7 @@ extension PlenactBoardDocumentTests
         XCTAssertTrue(saved.visible(isWeek: true))
         XCTAssertFalse(saved.visible(isWeek: false))
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testWeekHeaderShortcutsFollowFilterAndActualZoom
@@ -2066,6 +2079,7 @@ extension PlenactBoardDocumentTests
         }
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testWeekHeaderRecognizesCurrentAndNavigatedWeeksWithoutIncludingPersonalBoards
     /// @brief      Verify week header recognizes current and navigated weeks without including
@@ -2081,6 +2095,7 @@ extension PlenactBoardDocumentTests
         XCTAssertTrue(ContentView.isWeekBoard(collectionID: UUID(), displayedWeekKey: "2026-12-14"))
         XCTAssertFalse(ContentView.isWeekBoard(collectionID: UUID(), displayedWeekKey: nil))
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testBoardHeaderSwipeAreaFillsAvailableWidth
@@ -2632,6 +2647,7 @@ private final class EmptyPictureDeletionFixture: ObservableObject
         lists = [KanbanList(id: 9, title: "Test day", cards: cards)]
     }
 
+
     ///
     /// @fcn        EmptyPictureDeletionFixture.delete(_:)
     /// @brief      Delete the fixture Card and bookmark from its synthetic Day List
@@ -2647,6 +2663,7 @@ private final class EmptyPictureDeletionFixture: ObservableObject
         return !lists.flatMap(\.cards).contains { $0.id == id }
     }
 }
+
 
 ///
 /// Empty picture deletion day host

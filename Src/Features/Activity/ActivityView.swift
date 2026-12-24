@@ -95,6 +95,7 @@ struct ActivityItemDeletion {
         return true
     }
 
+
     ///
     /// @fcn        ActivityItemDeletion.updatedOwner(_:)
     /// @brief      Resolve updated owner for ActivityItemDeletion
@@ -281,6 +282,7 @@ enum ActivityFocusSelection
         return .dueSoon
     }
 
+
     ///
     /// @fcn        ActivityFocusSelection.isDueSoon(_:now:calendar:)
     /// @brief      Check whether ActivityFocusSelection is due soon
@@ -296,6 +298,7 @@ enum ActivityFocusSelection
     {
         dueGroup(card, now: now, calendar: calendar) == .dueSoon
     }
+
 
     ///
     /// @fcn        ActivityFocusSelection.dueReason(_:now:calendar:)
@@ -734,6 +737,7 @@ struct SavedCardsView: View
         }
     }
 
+
     ///
     /// @fcn        SavedCardsView.moreButton(_:action:)
     /// @brief      Present more button in SavedCardsView
@@ -756,6 +760,7 @@ struct SavedCardsView: View
         }
         .buttonStyle(.plain)
     }
+
 
     ///
     /// @fcn        SavedCardsView.focusHeading
@@ -818,6 +823,7 @@ struct SavedCardsView: View
         .accessibilityIdentifier("activity.browser.collapse")
     }
 
+
     ///
     /// @fcn        SavedCardsView.expandBrowser
     /// @brief      Present expand browser in SavedCardsView
@@ -859,6 +865,7 @@ struct SavedCardsView: View
             onDelete: { deletingCard = target })
     }
 
+
     ///
     /// @fcn        SavedCardsView.acceptsRowTap
     /// @brief      Check whether SavedCardsView accepts row tap
@@ -874,6 +881,7 @@ struct SavedCardsView: View
         }
         return true
     }
+
 
     ///
     /// @fcn        SavedCardsView.focusContent(_:)
@@ -1069,6 +1077,7 @@ struct SavedCardsView: View
         }
     }
 
+
     ///
     /// @fcn        SavedCardsView.saveCompletion(_:checked:outcome:note:)
     /// @brief      Save completion through the item's current, owner-qualified workspace
@@ -1105,6 +1114,8 @@ struct SavedCardsView: View
             edited.cards[index].setOutcome(outcome, note: note)
             return edited
         }
+
+
         if var week = access.document.weeks.first(where: { $0.id == result.item.collectionID })
         {
             if week.startKey == access.document.currentWeekKey
@@ -1136,6 +1147,7 @@ struct SavedCardsView: View
         return access.saveLibrary(collection)
     }
 
+
     ///
     /// @fcn        SavedCardsView.undoCompletion(_:)
     /// @brief      Restore only the live completion state and remove its pending notice
@@ -1154,6 +1166,7 @@ struct SavedCardsView: View
             pendingCompletions.removeAll { $0.id == item.id }
         }
     }
+
 
     ///
     /// @fcn        SavedCardsView.completionNotice
@@ -1233,6 +1246,7 @@ struct SavedCardsView: View
         query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         || (title + " " + location).localizedStandardContains(query.trimmingCharacters(in: .whitespacesAndNewlines))
     }
+
 
     ///
     /// @fcn        SavedCardsView.recents
@@ -1328,6 +1342,7 @@ struct SavedCardsView: View
         guard acceptsRowTap() else { return }
         historicalTarget = result
     }
+
 
     ///
     /// @fcn        SavedCardsView.recentSection

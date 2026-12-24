@@ -1007,6 +1007,7 @@ extension PlenactBoardDocumentTests
             }
         }
 
+
         for (width, textSize) in [(CGFloat(320), DynamicTypeSize.large), (700, .large), (393, .accessibility3)]
         {
             let gallery = CardPhotoGallery(                     /* Gallery presentation state */
@@ -1466,6 +1467,7 @@ extension PlenactBoardDocumentTests
             return bytes[3]
         }
 
+
         XCTAssertEqual(try cornerAlpha(transparent), 0)
         XCTAssertEqual(try cornerAlpha(opaque), 255)
         XCTAssertEqual(try cornerAlpha(jpeg), 255)
@@ -1548,6 +1550,7 @@ extension PlenactBoardDocumentTests
                 }
                 ?? view.subviews.flatMap(canvases)
             }
+
 
             let canvas = try XCTUnwrap(canvases(host.view).first)       /* Editable drawing surface */
 
@@ -2156,6 +2159,7 @@ extension PlenactBoardDocumentTests
         XCTAssertNil(card.appearance?.headerPhoto)
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testHeaderPhotoRejectsInvalidSelectionsAtomically
     /// @brief      Reject missing/nonphoto attachments, invalid crops, and dividers without
@@ -2300,6 +2304,8 @@ extension PlenactBoardDocumentTests
                 onDeleteCard: {}, onArchiveCard: {}, onToggle: {}))
             return controller.sizeThatFits(in: CGSize(width: 300, height: 1000)).height
         }
+
+
         let covered = height(card, visible: true)
         let hidden = height(card, visible: false)
         // The uncovered row already reserves a 64-point minimum, absorbing some added height
@@ -2380,6 +2386,7 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(deleted.count, 1)
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testAutomaticNoteRetainsContentMetadataAndFailedDrafts
     /// @brief      Writing, photos, dates and checked save failures prevent destructive empty
@@ -2425,6 +2432,7 @@ extension PlenactBoardDocumentTests
                                     presentation: .note)
         XCTAssertFalse(rejected.finish(unrelated))
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testAutomaticNoteUsesRegularEditorWithoutExplicitAdd
@@ -2535,6 +2543,7 @@ extension PlenactBoardDocumentTests
         }
         XCTAssertTrue(moving.finish(moved, movedOwnerID: destination))
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testAutomaticNoteReturnRetriesFullUnsavedMediaSnapshot
@@ -2742,6 +2751,8 @@ extension PlenactBoardDocumentTests
         {
             (view as? UIButton).map { [$0] } ?? view.subviews.flatMap(buttons)
         }
+
+
         let button = try XCTUnwrap(buttons(window).first {
             $0.accessibilityIdentifier == "card.preview.viewCoverImage"
         }, "The cover must expose its own native button inside the navigation row")
@@ -2820,6 +2831,8 @@ extension PlenactBoardDocumentTests
             {
                 (view as? UIButton).map { [$0] } ?? view.subviews.flatMap(buttons)
             }
+
+
             let button = try XCTUnwrap(buttons(window).first {
                 $0.accessibilityIdentifier == "item.viewHeaderImage" && $0.bounds.height > 60
             })

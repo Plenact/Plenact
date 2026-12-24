@@ -39,6 +39,7 @@ extension PlanningRoutineLibrary
         (revisions ?? []).filter { $0.template.id == templateID }.reversed()
     }
 
+
     ///
     /// @fcn        PlanningRoutineLibrary.recordingChanges(from:at:restoring:)
     /// @brief      Preserve old snapshots and append only explicit, changed saves
@@ -73,6 +74,7 @@ extension PlanningRoutineLibrary
         result.revisions = history.isEmpty ? nil : history
         return result
     }
+
 
     ///
     /// @fcn        PlanningRoutineLibrary.changeSummary(from:to:)

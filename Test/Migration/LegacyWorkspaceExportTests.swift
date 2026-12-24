@@ -78,6 +78,7 @@ final class LegacyWorkspaceExportTests: XCTestCase
         }
     }
 
+
     ///
     /// @fcn        LegacyWorkspaceExportTests.testUserDataArchiveCreatesZIPAndReportsFailure
     /// @brief      Verify ZIP creation and failure reporting without removing the original backup
@@ -109,6 +110,7 @@ final class LegacyWorkspaceExportTests: XCTestCase
             XCTAssertTrue(FileManager.default.fileExists(atPath: source.path))
         }
     }
+
 
     ///
     /// @fcn        LegacyWorkspaceExportTests.bytes(_:in:)
@@ -345,6 +347,7 @@ final class LegacyWorkspaceExportTests: XCTestCase
             "Documents/CardAttachments/ok.bin"]).isEmpty)
     }
 }
+
 
 /// @section Purpose
 ///     Keep new header placement metadata and attached originals in the native backup

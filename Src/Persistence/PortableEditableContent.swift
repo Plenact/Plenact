@@ -640,6 +640,7 @@ struct PortableEditableContent
         return try JSONDecoder().decode(KanbanList.self, from: JSONSerialization.data(withJSONObject: raw))
     }
 
+
     ///
     /// @fcn        PortableEditableContent.collection(_:selections:accountID:timeZoneID:listDates:)
     /// @brief      Reconstruct collection ownership, exact List order and bookmarked Card

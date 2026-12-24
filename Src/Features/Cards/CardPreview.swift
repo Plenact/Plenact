@@ -778,6 +778,7 @@ struct KanbanCardView: View
         { expandsInactivePreview.toggle() }
     }
 
+
     ///
     /// @fcn        KanbanCardView.inactiveExpansionControl
     /// @brief      Present inactive expansion control in KanbanCardView
@@ -1106,6 +1107,7 @@ struct SingleListNoteRow: View
         }
     }
 
+
     ///
     /// @fcn        SingleListNoteRow.body
     /// @brief      Build the single list note row interface
@@ -1338,6 +1340,7 @@ struct CompletionAppearance: DynamicProperty
         }
     }
 
+
     ///
     /// @fcn        CompletionAppearance.rail(for:)
     /// @brief      Present rail in CompletionAppearance
@@ -1442,6 +1445,7 @@ func holdCompletionRow<ID: Hashable & Sendable>(_ id: ID, in pending: Binding<Se
     }
 }
 
+
 extension EnvironmentValues {
     @Entry var inactiveCardSelection: Binding<String> = .constant(InactiveCardStyle.quietPaper.rawValue)
     @Entry var quietPaperFold: Binding<PaperFold> = .constant(.natural)
@@ -1473,6 +1477,7 @@ struct InactiveAppearanceScope: ViewModifier {
         _selected = AppStorage(wrappedValue: fallback, key + "." + (profile?.uuidString ?? "guest"))
         _fold = AppStorage(wrappedValue: .natural, PaperFold.key(for: profile))
     }
+
 
     ///
     /// @fcn        InactiveAppearanceScope.body(content:)

@@ -133,6 +133,7 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
         if value == .open { isInactive = false }
     }
 
+
     ///
     /// @fcn        KanbanCard.copyResolution(from:)
     /// @brief      Copy resolution for KanbanCard
@@ -147,6 +148,7 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
         missedNote = source.missedNote
         decision = source.decision
     }
+
 
     ///
     /// @fcn        KanbanCard.setMissedNote(_:)
@@ -165,6 +167,7 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
         missedNote = note?.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+
     ///
     /// @fcn        KanbanCard.clearResolution
     /// @brief      Clear resolution for KanbanCard
@@ -173,6 +176,7 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
     /// @return     (Void) No return value
     ///
     mutating func clearResolution() { missedNote = nil; decision = nil }
+
 
     private var inactive: Bool? = nil
 
@@ -1202,6 +1206,7 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
         try values.encodeIfPresent(sectionLayout, forKey: .sectionLayout)
     }
 
+
     ///
     /// Existing persisted Card fields; completion metadata travels in opaque History
     ///
@@ -1652,6 +1657,7 @@ struct ItemCompletionEvent: Codable, Hashable, Identifiable, Sendable
         self.completedAt = completedAt
     }
 
+
     ///
     /// Coding keys for ItemCompletionEvent
     ///
@@ -1736,6 +1742,7 @@ extension KanbanCard
         return (history ?? []) + [carrier]
     }
 
+
     ///
     /// @fcn        KanbanCard.completionReflections
     /// @brief      Saved experiences appear newest first; unreflected check-offs do not clutter
@@ -1812,6 +1819,7 @@ extension KanbanCard
         return true
     }
 
+
     ///
     /// @fcn        KanbanCard.currentCompletion
     /// @brief      The latest completion can be reflected on only while the item remains checked
@@ -1847,6 +1855,7 @@ extension KanbanCard
         })
         return true
     }
+
 
     ///
     /// @fcn        KanbanCard.setCompletionReflection(eventID:rating:text:)
@@ -1973,6 +1982,8 @@ extension KanbanCard
                 second: parts.second ?? 0, of: day) else { return nil }
             return (mapped, .dateAndTime)
         }
+
+
         let endpoint = resolved(dueDate, dueDateKind) ?? resolved(startDate, startDateKind)
         guard let (date, kind) = endpoint else { return false }
         if kind.includesTime { return date < now }

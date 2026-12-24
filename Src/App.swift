@@ -240,6 +240,7 @@ enum PerformanceStack {
         if testing { print("PLINIT \((ProcessInfo.processInfo.systemUptime - started) * 1000)") }
     }
 
+
     ///
     /// @fcn        PerformanceStack.sample(_:)
     /// @brief      Record the current stack depth for the requested performance category
@@ -258,6 +259,7 @@ enum PerformanceStack {
             - withUnsafePointer(to: &marker) { Int(bitPattern: $0) }
         record(operation, used: used, size: pthread_get_stacksize_np(thread))
     }
+
 
     ///
     /// @fcn        PerformanceStack.record(_:used:size:)

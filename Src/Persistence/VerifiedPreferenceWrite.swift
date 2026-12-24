@@ -88,6 +88,7 @@ enum WorkspacePayload {
             ? "PlenactPayloads-v1" : "PlenactSuitePayloads-v1", isDirectory: true)
     }
 
+
     ///
     /// @fcn        WorkspacePayload.digest(_:key:)
     /// @brief      Resolve digest for WorkspacePayload
@@ -105,6 +106,7 @@ enum WorkspacePayload {
         return Data(hash.finalize())
     }
 
+
     ///
     /// @fcn        WorkspacePayload.filename(_:)
     /// @brief      Resolve filename for WorkspacePayload
@@ -120,6 +122,7 @@ enum WorkspacePayload {
         guard token.count == prefix.count + 32 else { throw CocoaError(.fileReadCorruptFile) }
         return token.suffix(32).map { String(format: "%02x", $0) }.joined() + ".blob"
     }
+
 
     ///
     /// @fcn        WorkspacePayload.resolve(_:key:in:)
@@ -142,6 +145,7 @@ enum WorkspacePayload {
         return bytes
     }
 
+
     ///
     /// @fcn        WorkspacePayload.read(_:in:)
     /// @brief      Read the persisted workspace payload
@@ -159,6 +163,7 @@ enum WorkspacePayload {
         guard let data = value as? Data else { throw CocoaError(.fileReadCorruptFile) }
         return try resolve(data, key: key, in: defaults)
     }
+
 
     ///
     /// @fcn        WorkspacePayload.prepare(_:key:in:)
@@ -187,6 +192,7 @@ enum WorkspacePayload {
         return token
     }
 
+
     ///
     /// @fcn        WorkspacePayload.write(_:key:in:)
     /// @brief      Write the workspace payload
@@ -207,6 +213,7 @@ enum WorkspacePayload {
             throw CocoaError(.fileWriteUnknown)
         }
     }
+
 
     ///
     /// @fcn        WorkspacePayload.write(_:key:history:in:)
@@ -235,6 +242,7 @@ enum WorkspacePayload {
         }
     }
 
+
     ///
     /// @fcn        WorkspacePayload.encodeDomain(_:in:)
     /// @brief      Encode domain for WorkspacePayload
@@ -257,6 +265,7 @@ enum WorkspacePayload {
         return result
     }
 
+
     ///
     /// @fcn        WorkspacePayload.decodeDomain(_:in:)
     /// @brief      Decode domain for WorkspacePayload
@@ -278,6 +287,7 @@ enum WorkspacePayload {
         }
         return result
     }
+
 
     // Only at cold launch, after interrupted operations have recovered. Workspace
     // switch snapshots keep their own Application Support directory.
@@ -304,6 +314,7 @@ enum WorkspacePayload {
             }
         }
     }
+
 
     ///
     /// @fcn        WorkspacePayload.pruneAtLaunch

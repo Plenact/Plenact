@@ -63,7 +63,6 @@ extension PlenactBoardDocumentTests
     }
 
 
-
     ///
     /// @fcn        PlenactBoardDocumentTests.testFocusChronologyHonorsTimeOnlyDateOnlyAndDueFallback
     /// @brief      Verify focus chronology honors time only date only and due fallback
@@ -101,6 +100,7 @@ extension PlenactBoardDocumentTests
         {
             calendar.date(from: DateComponents(year: 2026, month: 10, day: date, hour: hour))!
         }
+
 
         var cards = (1 ... 5).map       /* Card records under consideration */
         {
@@ -792,6 +792,7 @@ extension PlenactBoardDocumentTests
             calendar.date(byAdding: .day, value: days, to: now)!
         }
 
+
         var collection =                                                /* Synthetic collection fixture */
             PersonalCollection(title: "Projects", kind: .list)
         var important  =                                                /* Importance selection state   */
@@ -820,6 +821,7 @@ extension PlenactBoardDocumentTests
 
             return card
         }
+
 
         var completed = task(5, -4);    /* Completion state */
 
@@ -1327,6 +1329,7 @@ extension PlenactBoardDocumentTests
             TodayFocusEntry(card: card, sectionID: nil, heading: nil)
         }
 
+
         XCTAssertNil(entry().previewTime)
 
         card.dueDateKind = .time
@@ -1531,6 +1534,7 @@ extension PlenactBoardDocumentTests
                 collections(in: $0)
             }
         }
+
 
         let lists = (1 ... 3).map       /* Ordered List records */
         {
@@ -1776,6 +1780,8 @@ extension PlenactBoardDocumentTests
             LibraryPlateSelection.items(in: [snapshot], weeks: [week], important: [],
                                         now: now, calendar: calendar, limit: nil)
         }
+
+
         XCTAssertEqual(shelf().map(\.card.word), ["B"])
         a.presentation = .card
         // A stored clock's placeholder date must never determine eligibility.
@@ -1797,6 +1803,7 @@ extension PlenactBoardDocumentTests
             now: day.addingTimeInterval(86400), calendar: calendar)
         XCTAssertEqual(tomorrow.map(\.card.word), ["A"])
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testComingSoonRanksCardsAndNotesAcrossOwnersWithTenItemLimit
@@ -2040,6 +2047,8 @@ extension PlenactBoardDocumentTests
                        startDate: start, dueDate: end, startDateKind: .dateAndTime,
                        dueDateKind: .dateAndTime)
         }
+
+
         owner.lists[0].cards = [card(1, start: today), card(2),
                               card(3, start: tomorrow), card(4, start: tomorrow, end: today),
                               card(5, start: today.addingTimeInterval(-1)), card(6, start: tomorrow)]
@@ -2062,6 +2071,8 @@ extension PlenactBoardDocumentTests
                 now: now ?? today.addingTimeInterval(12 * 3600), calendar: calendar, limit: limit)
                 .map(\.card.id)
         }
+
+
         XCTAssertEqual(Set(selected()), [1, 4])
         XCTAssertEqual(selected(1).count, 1)
         XCTAssertEqual(selected(0), [])
@@ -2117,6 +2128,7 @@ extension PlenactBoardDocumentTests
             .isValid(calendar: calendar))
         XCTAssertTrue(QuickCaptureSchedule(start: start, stop: start).isValid(calendar: calendar))
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testExplicitDateShiftPreservesTimedDurationAcrossDaylightSaving
@@ -2175,6 +2187,7 @@ extension PlenactBoardDocumentTests
         XCTAssertTrue(LibraryPlateSwipe.commits(CGSize(width: 10, height: -80)))
         XCTAssertFalse(LibraryPlateSwipe.isUpward(CGSize(width: 100, height: -25)))
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testComingSoonDeletesOriginalAndUndoRestoresPositionAndBookmark
@@ -2290,6 +2303,7 @@ extension PlenactBoardDocumentTests
                                      finish: request.initialFinish))
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testTimedDropFitsDurationAndRemovesClocksWithoutLosingPlacement
     /// @brief      Verify timed drop fits duration and removes clocks without losing placement
@@ -2327,6 +2341,8 @@ extension PlenactBoardDocumentTests
             card.dueDateKind = .dateAndTime
             return card
         }
+
+
         let lower = block(1, 9, 30), upper = block(2, 10, 30)
         var moving = block(3, 17, 45)
         var reminders = PlanItemReminder()
@@ -2349,6 +2365,8 @@ extension PlenactBoardDocumentTests
             try XCTUnwrap(DayDropReschedule(source: [lower, upper, card], proposed: [lower, card, upper],
                 movedCardID: card.id, ownerID: week.id, listID: target, day: day, calendar: calendar))
         }
+
+
         var request = try draft(moving)
         XCTAssertNil(request.suggestedTime)
         request.originListID = origin
@@ -2377,6 +2395,7 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(first.initialFinish, lower.startDate)
         XCTAssertEqual(fits.updatedCard(start: fits.initialStart, finish: fits.initialFinish)?.planReminder, reminders)
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testTimedDropRescheduleHandlesInvertedNeighborsFinishOnlyAndLockedItems
@@ -2416,6 +2435,7 @@ extension PlenactBoardDocumentTests
             ownerID: UUID(), listID: 9, day: day, calendar: calendar))
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testTimedDropReschedulePreservesTimeOnlyDurationAcrossStoredDates
     /// @brief      Verify time-only storage dates do not accidentally create a multi-day duration
@@ -2443,6 +2463,7 @@ extension PlenactBoardDocumentTests
             movedCardID: 1, ownerID: UUID(), listID: 9, day: day, calendar: calendar))
         XCTAssertEqual(request.initialFinish.timeIntervalSince(request.initialStart), 3600)
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testTimedDropRescheduleKeepsSectionsAndRejectsFailedOrWrongOwnerSaves
@@ -2495,6 +2516,7 @@ extension PlenactBoardDocumentTests
         XCTAssertNil(request.saving(in: wrongOwner, start: request.initialStart, finish: nil)
         { _ in XCTFail("Wrong owner must never reach persistence"); return true })
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testTimedDropRescheduleUsesLiveOwnerAndPreservesUnrelatedCardEdits
@@ -2555,6 +2577,7 @@ extension PlenactBoardDocumentTests
         XCTAssertNil(access.resolveWeek?(UUID()),
             "A removed owner cannot fall back to the old snapshot")
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testTimedDropRescheduleAcceptsTodayRedrawTimestampsButRejectsAnotherDay
@@ -2737,6 +2760,7 @@ extension PlenactBoardDocumentTests
             }
         }
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testSingleSchedulePreviewKeepsDayRulesAndBothEndpointLabels
@@ -2974,6 +2998,7 @@ extension PlenactBoardDocumentTests
         XCTAssertTrue(selections.isEmpty, "Presentation and dismissal do not confirm navigation")
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testNavigationWeekReopensItsExplicitSelectedWeek
     /// @brief      Verify navigation week reopens its explicit selected week
@@ -2999,6 +3024,7 @@ extension PlenactBoardDocumentTests
             selectedWeekKey: week.startKey, opensDay: true) { _, _ in XCTFail("Opening must not select") }
         XCTAssertEqual(daySelector.initialDate, initial)
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testNavigationCalendarMonthBoundariesAndCivilDays
@@ -3062,6 +3088,7 @@ extension PlenactBoardDocumentTests
         XCTAssertNil(defaults.object(forKey: DailyReviewTransaction.key))
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testMatchingWeekLaunchRetainsCompactDatesWithoutRewritingBoard
     /// @brief      Verify matching week launch retains compact dates without rewriting board
@@ -3104,6 +3131,7 @@ extension PlenactBoardDocumentTests
         defaults.removeObject(forKey: "Plenact.Board.v1")
         XCTAssertTrue(try PlenactLaunchPreparation.calendar(legacy: lists, saved: [], date: day, defaults: defaults).requiresSave)
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testLaunchCalendarPreparationRejectsCorruptionWithoutReplacingIt
@@ -3227,6 +3255,7 @@ extension PlenactBoardDocumentTests
         XCTAssertFalse(inactive.isOutsideActivePlan)
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testMissedOccurrencePreservesPlansAndCanBeUndone
     /// @brief      Verify missed occurrence preserves plans and can be undone
@@ -3286,6 +3315,7 @@ extension PlenactBoardDocumentTests
         }
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testInactiveItemsRoundTripAndRetainStateAcrossMoves
     /// @brief      Verify inactive items round trip and retain state across moves
@@ -3319,6 +3349,7 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(activated, active)
         XCTAssertTrue(activated.recordingEdits(from: inactive).revisions.last?.changes.contains { $0.field == "inactive" } == true)
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testTemplateInactivatesOnlyElapsedNewInstancesAndRetainsOngoingFutureAndUndatedItems
@@ -3358,6 +3389,8 @@ extension PlenactBoardDocumentTests
                 dueDate: finish.map { day.addingTimeInterval($0 * 3600) },
                 presentation: note ? .note : .card, startDateKind: .dateAndTime, dueDateKind: .dateAndTime)
         }
+
+
         var source = PersonalCollection(title: "Routine", kind: .list)
         source.lists[0].cards = [card(1, "Wake", 5, 5.5), card(2, "Still underway", 14, 17),
             card(3, "Sleep", 21, 22), card(4, "Past start only", 6, nil, note: true),
@@ -3389,6 +3422,7 @@ extension PlenactBoardDocumentTests
         XCTAssertTrue(timeOnly.templateScheduleHasElapsed(at: now, calendar: calendar, on: day))
         XCTAssertFalse(timeOnly.templateScheduleHasElapsed(at: now, calendar: calendar))
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testInactiveItemsAreExcludedFromFocusShelfRemindersAndPlannedTimeUntilActivated
@@ -3459,6 +3493,7 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(parts.minute, 35)
         XCTAssertEqual(selected.timeIntervalSince(original), 23 * 3600, accuracy: 0.01)
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testScheduleDaySelectionRetainsRepeatedClockInstant
@@ -3578,6 +3613,8 @@ extension PlenactBoardDocumentTests
         ///
         func findPicker(_ view: UIView) -> UIDatePicker?
         { (view as? UIDatePicker) ?? view.subviews.compactMap { findPicker($0) }.first }
+
+
         let picker = try XCTUnwrap(findPicker(host.view))
         XCTAssertEqual(picker.datePickerMode, .time)
         XCTAssertEqual(picker.preferredDatePickerStyle, .wheels)
@@ -3689,6 +3726,8 @@ extension PlenactBoardDocumentTests
         ///
         func findPicker(_ view: UIView) -> UIDatePicker?
         { (view as? UIDatePicker) ?? view.subviews.compactMap { findPicker($0) }.first }
+
+
         let picker = try XCTUnwrap(findPicker(clock.view))
         XCTAssertEqual(picker.timeZone?.identifier, calendar.timeZone.identifier)
         XCTAssertEqual(picker.locale?.identifier, "en_NG")

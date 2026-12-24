@@ -7,6 +7,15 @@ Start with the [test operations and Support playbook](../Doc/Testing/README.md):
 Run `python3 Test/Runner/run_tests.py schedule_relocation` for the focused simulator checks.
 See [Scheduling](Scheduling/README.md) for the scenario matrix, stress workload and evidence.
 
+## Spacing after definitions
+
+Leave exactly two empty lines after a completed Swift or Python function, method,
+initializer or class before the next header, declaration or statement. Keep
+decorators and attributes with the declaration. No extra lines are needed at
+the end of a file, before a closing brace or before a continuing branch.
+The documentation checks enforce this convention, including for nested helpers.
+Run them after formatting, since Python formatters may shorten gaps inside classes.
+
 ## Python documentation
 
 Run `python3 Test/Runner/python_headers.py` from the repository root with Python

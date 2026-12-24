@@ -742,6 +742,7 @@ extension AppRootView
                 }
             }
 
+
             let receipt = try SectionTransfer.move(                                     /* Saved-operation verification */
                 heading: heading,
                 source: WorkspaceListReference(ownerID: sourceID, listID: sourceList.id),
@@ -1484,6 +1485,7 @@ extension AppRootView
         movePriorityForVision(source, destination: destination, showsConfirmation: false)
     }
 
+
     ///
     /// @fcn        AppRootView.movePriorityForVision(_:destination:showsConfirmation:)
     /// @brief      Move priority for vision
@@ -2109,6 +2111,7 @@ extension AppRootView
         swipeNavigation.perform { presentToolbarItem(presentation) }
     }
 
+
     ///
     /// @fcn        AppRootView.presentToolbarItem(_:)
     /// @brief      Present toolbar item
@@ -2177,6 +2180,7 @@ extension AppRootView
         if presentation == .note { centerNewNoteRequest = request }
         else { centerNewComposerRequest = request }
     }
+
 
     ///
     /// @fcn        AppRootView.openToolbarCollection(_:)
@@ -2857,6 +2861,7 @@ struct MoveWorkspaceState: Equatable
         return Self(generation: generation, document: calendar, lists: ordered, bookmarks: bookmarks, library: library)
     }
 
+
     ///
     /// @fcn        MoveWorkspaceState.restore(ifCurrent:matches:suiteName:allowsDayOrdering:additionalWrite:)
     /// @brief      Restore the previous workspace after a move
@@ -2986,6 +2991,7 @@ extension AppRootView
             return false
         }
     }
+
 
     ///
     /// @fcn        AppRootView.prepareMoveUndo

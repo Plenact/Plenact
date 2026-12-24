@@ -290,6 +290,7 @@ enum SectionTransfer
                 completedItemIndices: sourceChecklist.completedItemIndices)
         }
 
+
         var snapshot = owners           /* Working state snapshot */
         let moved    = block.map        /* Item after transfer    */
         {
@@ -353,6 +354,7 @@ enum SectionTransfer
 
                     return result
                 }
+
 
                 for listIndex in snapshot[index].lists.indices
                 {

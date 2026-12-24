@@ -62,6 +62,7 @@ class WriteValidationTests(unittest.TestCase):
             with self.assertRaises((v.ContractError, ValueError)):
                 v.validate_request(raw)
 
+
     ################################################################################################
     # @fcn        fixture
     # @brief      Prepare synthetic inputs for write validation.
@@ -94,6 +95,7 @@ class WriteValidationTests(unittest.TestCase):
             "heads": heads,
         }
 
+
     ################################################################################################
     # @fcn        test_complete_graph
     # @brief      Verify complete graph.
@@ -117,6 +119,7 @@ class WriteValidationTests(unittest.TestCase):
         card["document"] = json.dumps(doc)
         with self.assertRaises(v.ContractError):
             v.validate_candidate(value)
+
 
     ################################################################################################
     # @fcn        test_empty_invited_workspace

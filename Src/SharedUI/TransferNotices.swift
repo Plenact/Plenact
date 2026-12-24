@@ -87,6 +87,7 @@ final class TransferConfirmationPresenter
         }
     }
 
+
     ///
     /// @fcn        TransferConfirmationPresenter.visibleDock(in:)
     /// @brief      Resolve visible dock for TransferConfirmationPresenter
@@ -102,6 +103,7 @@ final class TransferConfirmationPresenter
         anchor.dock?.window = window
         return anchor.dock
     }
+
 
     private var window:      UIWindow?                          /* Scene window for rendering */
     private var dismissTask: Task<Void, Never>?                 /* Dismiss task               */
@@ -265,6 +267,7 @@ final class TransferConfirmationPresenter
         show(message: confirmation.message, target: confirmation.action == .moved ? target : nil,
              undo: confirmation.action == .moved ? undo : nil)
     }
+
 
     ///
     /// @fcn        TransferConfirmationPresenter.show(message:target:undo:)
@@ -455,6 +458,7 @@ struct TransferConfirmationToast: View
     /// @return     (Duration) duration
     ///
     static func duration(hasUndo: Bool) -> Duration { .seconds(hasUndo ? 6 : 3) }
+
 
     var open: (() -> Void)? = nil
     var undo: (() -> Void)? = nil
@@ -662,6 +666,7 @@ struct MovedItemTarget: Equatable
         createdAt = card.createdAt
     }
 
+
     ///
     /// @fcn        MovedItemTarget.init(_:)
     /// @brief      Initialize MovedItemTarget
@@ -685,6 +690,7 @@ struct MovedItemTarget: Equatable
         createdAt = decision.result.sourceCreatedAt
     }
 
+
     ///
     /// @fcn        MovedItemTarget.matches(_:)
     /// @brief      Check whether MovedItemTarget matches
@@ -699,6 +705,7 @@ struct MovedItemTarget: Equatable
     {
         card.id == cardID && card.createdAt == createdAt && !card.isSectionDivider
     }
+
 
     ///
     /// @fcn        MovedItemTarget.resolve(in:)
@@ -798,6 +805,7 @@ struct MovedItemListPresenter: UIViewRepresentable
             }
         }
 
+
         ///
         /// @fcn        MovedItemListPresenter.Anchor.open(_:)
         /// @brief      Open for Anchor
@@ -830,6 +838,7 @@ struct MovedItemListPresenter: UIViewRepresentable
         }
     }
 
+
     ///
     /// @fcn        MovedItemListPresenter.makeUIView(context:)
     /// @brief      Make the native view for MovedItemListPresenter
@@ -840,6 +849,7 @@ struct MovedItemListPresenter: UIViewRepresentable
     /// @return     (Anchor) make UI view
     ///
     func makeUIView(context: Context) -> Anchor { Anchor() }
+
 
     ///
     /// @fcn        MovedItemListPresenter.updateUIView(_:context:)

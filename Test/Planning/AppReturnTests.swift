@@ -699,6 +699,7 @@ final class AppReturnTests: XCTestCase
                 .environment(\.appReturnResetRequest, request)
             }
 
+
             let host   = UIHostingController(rootView: screen(0))       /* Synthetic SwiftUI host */
             let window = UIWindow(windowScene: scene)                   /* Synthetic scene window */
 
@@ -733,6 +734,7 @@ final class AppReturnTests: XCTestCase
                 return view.subviews.lazy.compactMap(find).first
             }
 
+
             let scroll = try XCTUnwrap(find(host.view))         /* Native scroll view */
 
             ///
@@ -747,6 +749,8 @@ final class AppReturnTests: XCTestCase
                 horizontal ? scroll.contentOffset.x + scroll.adjustedContentInset.left
                     : scroll.contentOffset.y + scroll.adjustedContentInset.top
             }
+
+
             XCTAssertEqual(offset(), 470, accuracy: 2)
             memory.resetScrollOffsets()
 
@@ -830,6 +834,7 @@ final class AppReturnTests: XCTestCase
                 .environment(\.appReturnTargetListID, target)
         }
 
+
         ///
         /// @fcn        AppReturnTests.testWeekReturnResetsTheActualBoardToFirstListTop.scrolls(_:)
         /// @brief      Collect native scroll views from the hosted view hierarchy
@@ -843,6 +848,7 @@ final class AppReturnTests: XCTestCase
         {
             ((view as? UIScrollView).map { [$0] } ?? []) + view.subviews.flatMap(scrolls)
         }
+
 
         let host = UIHostingController(rootView: screen(0))     /* Synthetic SwiftUI host */
 
@@ -1105,6 +1111,7 @@ extension AppReturnTests
             .environment(\.scenePhase, phase)
         }
 
+
         ///
         /// @fcn        AppReturnTests.testListSwipeResetRecreatesNativeRowsAndPreservesScrollPosition.nativeList(in:)
         /// @brief      Resolve native list
@@ -1120,6 +1127,8 @@ extension AppReturnTests
             { return scroll }
             return view.subviews.lazy.compactMap { nativeList(in: $0) }.first
         }
+
+
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let host = UIHostingController(rootView: screen(.active))
         let window = UIWindow(windowScene: scene)
@@ -1210,6 +1219,7 @@ extension AppReturnTests
             var deletions = 0
         }
 
+
         ///
         /// Fixture for testFocusDeleteSlidesClosedWithoutDeletingOrRebuildingList
         ///
@@ -1264,6 +1274,8 @@ extension AppReturnTests
                 total + (pixels[index] > 180 && pixels[index + 1] < 120 && pixels[index + 2] < 120 ? 1 : 0)
             }
         }
+
+
         let model = Model()
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let host = UIHostingController(rootView: Fixture(model: model))
@@ -1294,6 +1306,8 @@ extension AppReturnTests
             try image.pngData()?.write(to: FileManager.default.temporaryDirectory.appendingPathComponent(name + ".png"))
             return try redPixels(image)
         }
+
+
         // Wait for the native List to mount before sending the reset notification.
         // First-frame startup work can outlast the initial fixed presentation delay.
         var before = 0

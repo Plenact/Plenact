@@ -233,6 +233,7 @@ extension PlenactBoardDocumentTests
             [view] + view.subviews.flatMap(descendants)
         }
 
+
         for presentation in [ItemPresentation.card, .note]
         {
             let draftKey = suite + "." + presentation.rawValue
@@ -388,10 +389,8 @@ extension PlenactBoardDocumentTests
     ///
     /// @fcn        PlenactBoardDocumentTests.testNewCardDraftFieldsRemainEditableWhileSaving
     /// @brief      Verify new card draft fields remain editable while saving
-    /// @details    Exercises `ListCreationDraft.clear`,
-    ///             `UIApplication.shared.connectedScenes.compactMap`, `scene.windows.first`. Checks
-    ///             `XCTAssertTrue(subtitle.becomeFirstResponder())`;
-    ///             `XCTAssertTrue(subtitle.isFirstResponder)`
+    /// @details    Wait for each live editor to accept keyboard focus, then verify typing and
+    ///             flushing the draft preserve focus and restore both fields.
     ///
     /// @return     (Void) no return value
     ///
@@ -432,9 +431,6 @@ extension PlenactBoardDocumentTests
             previous?.makeKey()
         }
 
-        try await Task.sleep(for: .milliseconds(200))
-
-
         ///
         /// @fcn        PlenactBoardDocumentTests.testNewCardDraftFieldsRemainEditableWhileSaving.editors(_:)
         /// @brief      Find editors in the hosted view hierarchy
@@ -458,9 +454,37 @@ extension PlenactBoardDocumentTests
         }
 
 
-        let subtitle = try XCTUnwrap(editors(host.view).first {
-            $0.accessibilityIdentifier == "capture.card.subtitle"
-        })
+        ///
+        /// @fcn        PlenactBoardDocumentTests.testNewCardDraftFieldsRemainEditableWhileSaving.readyEditor(_:)
+        /// @brief      Find a mounted editor ready for one focus request
+        /// @details    Requery the form while UIKit lays out its rows during keyboard transitions.
+        ///             Fail if the requested field never becomes available.
+        ///
+        /// @param[in]  matches  Predicate identifying the requested editor
+        ///
+        /// @return     (UITextView) Live editor in the test window
+        ///
+        /// @throws     Cancellation or failure to locate a focusable editor within the deadline
+        ///
+        func readyEditor(_ matches: (UITextView) -> Bool) async throws -> UITextView
+        {
+            let deadline = ContinuousClock.now + .seconds(2)
+            repeat
+            {
+                if window.isKeyWindow, let editor = editors(host.view).first(where: {
+                    matches($0) && $0.window === window && $0.canBecomeFirstResponder
+                })
+                {
+                    return editor
+                }
+                try await Task.sleep(for: .milliseconds(20))
+            } while ContinuousClock.now < deadline
+
+            return try XCTUnwrap(nil as UITextView?, "Editor did not become focusable within two seconds")
+        }
+
+
+        let subtitle = try await readyEditor { $0.accessibilityIdentifier == "capture.card.subtitle" }
         XCTAssertTrue(subtitle.becomeFirstResponder())
         subtitle.insertText("Subtitle")
         try await Task.sleep(for: .milliseconds(100))
@@ -468,13 +492,9 @@ extension PlenactBoardDocumentTests
         XCTAssertTrue(TextEditSaveScheduler.flushAll())
         XCTAssertEqual(ListCreationDraft.load(key: key).subtitle, "Subtitle")
 
-        let description = try XCTUnwrap(        /* Supporting item description */
-            editors(host.view).first(where:
-                {
-                    $0.accessibilityLabel == "Notes or a first step (optional)"
-                }))
-
+        let description = try await readyEditor { $0.accessibilityLabel == "Notes or a first step (optional)" }
         XCTAssertTrue(description.becomeFirstResponder())
+        XCTAssertFalse(subtitle.isFirstResponder)
         for character in ["A", "B", "C"]
         {
             description.insertText(character)
@@ -564,6 +584,7 @@ extension PlenactBoardDocumentTests
                 findComment($0)
             } .first
         }
+
 
         let comment = try XCTUnwrap(findComment(host.view))     /* Saved discussion entry */
 
@@ -745,6 +766,7 @@ extension PlenactBoardDocumentTests
             [view] + view.subviews.flatMap(descendants)
         }
 
+
         var allowsSave  = false                         /* Allows save            */
         var finishCalls = 0                             /* Finish calls           */
         let host        = UIHostingController(          /* Synthetic SwiftUI host */
@@ -872,6 +894,7 @@ extension PlenactBoardDocumentTests
                 }
                 ?? []) + view.subviews.flatMap(fields)
         }
+
 
         let lists = [KanbanList(id: 4, title: "Today", cards: [])]      /* Ordered List records      */
         var saves = 0                                                   /* Number of requested saves */
@@ -1266,6 +1289,8 @@ extension PlenactBoardDocumentTests
             if let picker = view as? UIDatePicker { return picker }
             return view.subviews.compactMap { findPicker(in: $0) }.first
         }
+
+
         let picker = try XCTUnwrap(findPicker(in: host.view))
         XCTAssertGreaterThanOrEqual(picker.bounds.width, 220)
         XCTAssertGreaterThanOrEqual(picker.bounds.height, 36)
@@ -1329,6 +1354,8 @@ extension PlenactBoardDocumentTests
             if let picker = view as? UIDatePicker { return picker }
             return view.subviews.compactMap { findPicker(in: $0) }.first
         }
+
+
         let picker = try XCTUnwrap(findPicker(in: host.view))
         XCTAssertEqual(picker.minuteInterval, 5)
         XCTAssertEqual(picker.datePickerMode, .time)
@@ -1374,6 +1401,7 @@ extension PlenactBoardDocumentTests
         {
             [view] + view.subviews.flatMap(descendants)
         }
+
 
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
         let previousWindow = scene.windows.first(where: \.isKeyWindow)
@@ -1466,6 +1494,7 @@ extension PlenactBoardDocumentTests
             schedule: QuickCaptureSchedule(start: nil, stop: nil), sourceDay: tuesday))
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testWeekToolbarCaptureHonorsCurrentOrSelectedDayWithoutChangingSchedule
     /// @brief      Verify source-day and selected-day creation preserve the user's entered schedule
@@ -1513,6 +1542,7 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(future.week.list(on: nextWeek)?.cards.last?.word, capture.title)
         XCTAssertEqual(document.weeks.count, 1, "Preparation must not persist a new Week")
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testSchedulingCaptureDestinationsAreOrderedAndOwnerQualified
@@ -1738,6 +1768,7 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(cards.map(\.word), ["One", "Two"])
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testNoteFirstLineSplitPreservesRichBodyAndLineSeparators
     /// @brief      Verify note first line split preserves rich body and line separators
@@ -1793,6 +1824,8 @@ extension PlenactBoardDocumentTests
         {
             (view as? UITextView).map { [$0] } ?? view.subviews.flatMap(textViews)
         }
+
+
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let previous = scene.windows.first(where: \.isKeyWindow)
         let window = UIWindow(windowScene: scene)
@@ -1855,6 +1888,7 @@ extension PlenactBoardDocumentTests
         let onlyItems = try XCTUnwrap(CardCreationText.split("Title\n-first\n-second"))
         XCTAssertEqual(PlanRichText.plain(onlyItems.body), "")
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testStructuredCardCreationUsesOneItemAcrossListLibraryAndWeekCapture
@@ -1964,6 +1998,7 @@ extension PlenactBoardDocumentTests
         XCTAssertTrue(note.checklists.isEmpty)
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testCardBodyListPreservesRichProseAndCombinesExplicitSteps
     /// @brief      Verify card body list preserves rich prose and combines explicit steps
@@ -2028,6 +2063,8 @@ extension PlenactBoardDocumentTests
         {
             (view as? UIDatePicker) ?? view.subviews.compactMap { findPicker($0) }.first
         }
+
+
         for includesTime in [false, true]
         {
             let sheet = CardDateEditorSheet(title: "Start date", date: initial,
@@ -2136,6 +2173,8 @@ extension PlenactBoardDocumentTests
         /// @return     ([UIView]) descendants
         ///
         func descendants(_ view: UIView) -> [UIView] { [view] + view.subviews.flatMap(descendants) }
+
+
         let fields = descendants(host.view).compactMap { $0 as? UITextView }
         let title = try XCTUnwrap(fields.first { $0.accessibilityIdentifier == "capture.card.title" })
         let context = try XCTUnwrap(fields.first { $0.accessibilityIdentifier == "capture.card.subtitle" })
@@ -2196,6 +2235,7 @@ extension PlenactBoardDocumentTests
         add(snapshot)
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testNewCardShortcutDestinations
     /// @brief      Verify new card shortcut destinations
@@ -2254,6 +2294,7 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(restored.descriptionText, "")
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testNewCardAddWithFocusedTitleSubmitsOnceAndDismisses
     /// @brief      Verify new card add with focused title submits once and dismisses
@@ -2301,6 +2342,8 @@ extension PlenactBoardDocumentTests
         /// @return     ([UIView]) descendants
         ///
         func descendants(_ view: UIView) -> [UIView] { [view] + view.subviews.flatMap(descendants) }
+
+
         for _ in 0..<60
         {
             focusedTitle = descendants(host.view).compactMap { $0 as? UITextView }.first {
@@ -2322,6 +2365,7 @@ extension PlenactBoardDocumentTests
         XCTAssertNil(presenter.presentedViewController)
         XCTAssertFalse(title.isFirstResponder)
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testNewCardRepeatedLaunchPreservesTodayFocusAfterCheckedSave
@@ -2377,6 +2421,7 @@ extension PlenactBoardDocumentTests
         }
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testNewCaptureSundayToNextWednesdayUsesDestinationWeek
     /// @brief      Verify new capture sunday to next wednesday uses destination week
@@ -2420,6 +2465,7 @@ extension PlenactBoardDocumentTests
             XCTAssertEqual(kept.week.list(on: sunday)?.cards.last?.startDate, start)
         }
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testExplicitCaptureListOnlyAsksForANewConflictingDay
@@ -2494,6 +2540,7 @@ extension PlenactBoardDocumentTests {
         card.isTitleChecked = true
         XCTAssertFalse(TodayFocusEntry(card: card, sectionID: nil, heading: nil).isUpNext(at: end, calendar: calendar))
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testExpectedRequiresTwoOrderedDatedTimes

@@ -61,6 +61,7 @@ class SnapshotPreparationTests(unittest.TestCase):
         )
         self.assertIn("UNIQUE KEY m1_snapshot_record_identity", code)
 
+
     ################################################################################################
     # @fcn        test_exact_import_provenance
     # @brief      Verify exact import provenance.

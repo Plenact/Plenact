@@ -76,6 +76,7 @@ class SyntheticBindingTests(unittest.TestCase):
             "issues": [],
         }
 
+
     ################################################################################################
     # @fcn        test_settings_exact_payload_retry_and_input_independence
     # @brief      Verify settings exact payload retry and input independence.
@@ -105,6 +106,7 @@ class SyntheticBindingTests(unittest.TestCase):
         result["evidence"]["settings"]["issues"].append("Changed result")
         self.assertEqual(self.settings, original)
 
+
     ################################################################################################
     # @fcn        test_settings_pending_review_blocks
     # @brief      Verify settings pending review blocks.
@@ -121,6 +123,7 @@ class SyntheticBindingTests(unittest.TestCase):
         )
         with self.assertRaises(ContractError):
             bind_preview(self.records, originals={}, settings=self.settings)
+
 
     ################################################################################################
     # @fcn        test_unresolved_selection_never_becomes_false_or_zero
@@ -144,6 +147,7 @@ class SyntheticBindingTests(unittest.TestCase):
         with self.assertRaises(ContractError):
             bind_preview(self.records, originals={}, selections=self.selections)
 
+
     ################################################################################################
     # @fcn        test_uninventoried_original_blocks
     # @brief      Verify uninventoried original blocks.
@@ -157,6 +161,7 @@ class SyntheticBindingTests(unittest.TestCase):
             bind_preview(
                 self.records, originals={"Documents/CardAttachments/file.bin": b"original"}
             )
+
 
     ################################################################################################
     # @fcn        test_draft_cannot_override_account

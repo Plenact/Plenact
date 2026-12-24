@@ -341,6 +341,8 @@ struct PerspectiveSky
         /// @return     (Bool) Whether the condition holds
         ///
         func obscured(_ y: CGFloat) -> Bool { path.contains(CGPoint(x: x, y: y + radius * 0.15)) }
+
+
         guard obscured(high) else { return CGPoint(x: x, y: high) }
         for _ in 0..<9
         {
@@ -350,6 +352,7 @@ struct PerspectiveSky
         }
         return CGPoint(x: x, y: low)
     }
+
 
     ///
     /// @fcn        PerspectiveSky.landing(from:velocity:reduceMotion:)
@@ -476,6 +479,7 @@ final class PerspectiveSunTarget
     }
 }
 
+
 ///
 /// Perspective sun marker
 ///
@@ -501,6 +505,7 @@ private struct PerspectiveSunMarker: UIViewRepresentable
         view.isUserInteractionEnabled = false
         return view
     }
+
 
     ///
     /// @fcn        PerspectiveSunMarker.updateUIView(_:context:)

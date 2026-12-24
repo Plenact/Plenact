@@ -150,6 +150,7 @@ struct TodayListDetailView: View
             forward: forward, access: access)
     }
 
+
     ///
     /// @fcn        TodayListDetailView.openQuickDestination(_:)
     /// @brief      Navigate within a shared session, or begin one from a standalone Day/List
@@ -163,6 +164,7 @@ struct TodayListDetailView: View
     {
         swipeNavigation.perform { presentQuickDestination(reference) }
     }
+
 
     ///
     /// @fcn        TodayListDetailView.presentQuickDestination(_:)
@@ -178,6 +180,7 @@ struct TodayListDetailView: View
         if let onQuickNavigate { onQuickNavigate(reference) }
         else { openedCornerList = reference }
     }
+
 
     ///
     /// @fcn        TodayListDetailView.quickLeadingAction
@@ -216,6 +219,7 @@ struct TodayListDetailView: View
             ?? "today's Day view"
         return "Open " + title
     }
+
 
     @State private var showsDaySearch                 = false                           /* Day Search visibility    */
     @State private var guidanceInteractionRequest = 0
@@ -537,6 +541,7 @@ struct TodayListDetailView: View
         return movedItem.cardID
     }
 
+
     ///
     /// @fcn        TodayListDetailView.displayRows(_:hidingCompleted:reveal:)
     /// @brief      Resolve display rows for TodayListDetailView
@@ -560,6 +565,7 @@ struct TodayListDetailView: View
         }
         return DaySections.visible(visible, hidingCompleted: hidingCompleted, retaining: retained)
     }
+
 
     ///
     /// @fcn        TodayListDetailView.focusedList
@@ -2238,6 +2244,7 @@ struct TodayListDetailView: View
             before: before, after: lists[listIndex].cards[cardIndex], listID: listID)
     }
 
+
     ///
     /// @fcn        TodayListDetailView.confirmPastDayCompletion(_:)
     /// @brief      Confirm the original Day and item identity before marking an unfinished Card
@@ -2440,6 +2447,7 @@ struct TodayListDetailView: View
             && -drag.translation.width > abs(drag.translation.height) * 2
     }
 
+
     ///
     /// @fcn        TodayListDetailView.slideOutCard(_:)
     /// @brief      Animate the row offscreen before committing its swipe deletion
@@ -2472,6 +2480,7 @@ struct TodayListDetailView: View
         }
     }
 
+
     ///
     /// @fcn        TodayListDetailView.swipeDelete(_:)
     /// @brief      Delete the selected Card through the shared Undo history
@@ -2488,6 +2497,7 @@ struct TodayListDetailView: View
         swipeUndo.delete(card, from: focusedList, bookmarks: savedCardIDs, reduceMotion: reduceSummaryMotion,
                          cleanMedia: planningCalendarAccess?.cleanDeletedMedia, save: deleteCard)
     }
+
 
     ///
     /// @fcn        TodayListDetailView.restoreDayHistory(_:)
@@ -2515,6 +2525,7 @@ struct TodayListDetailView: View
         }) else { return false }
         return restore(snapshot, bookmarks)
     }
+
 
     ///
     /// @fcn        TodayListDetailView.restoreSwipeDeletion(_:)
@@ -2744,6 +2755,7 @@ struct DayDropPresentation: ViewModifier
         }
     }
 
+
     ///
     /// @fcn        DayDropPresentation.saveDayReschedule(_:start:finish:)
     /// @brief      Save day reschedule
@@ -2866,6 +2878,7 @@ struct DayDropRescheduleSheet: View
             && request.original.dueDateKind.includesTime)
     }
 
+
     ///
     /// @fcn        DayDropRescheduleSheet.summaryLabel(for:kind:)
     /// @brief      Resolve summary label for DayDropRescheduleSheet
@@ -2886,6 +2899,7 @@ struct DayDropRescheduleSheet: View
         style.locale = request.calendar.locale ?? .current
         return date.formatted(style)
     }
+
 
     ///
     /// @fcn        DayDropRescheduleSheet.isValid

@@ -115,6 +115,7 @@ def validate_records(records: list[dict]) -> int:
             for child in value:
                 yield from artwork_targets(child)
 
+
     for record in records:
         if record["record_type"] == "studio_artwork":
             for target in artwork_targets(record["payload"]):
@@ -501,6 +502,7 @@ def validate_asset_preview(
         elif isinstance(value, list):
             for index, child in enumerate(value):
                 walk(child, record, path + "/" + str(index))
+
 
     for record in list(records) + list(additional_records):
         if record["record_type"] != "unavailable_reference":

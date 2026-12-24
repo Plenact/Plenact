@@ -52,6 +52,7 @@ struct SharedCapture: Equatable, Sendable
             || type.conforms(to: .pdf) || ["docx", "doc"].contains(type.preferredFilenameExtension ?? "")
     }
 
+
     ///
     /// @fcn        SharedCapture.receive(_:destination:in:completion:)
     /// @brief      Some Files providers only vend a file URL. Resolve it while access is still
@@ -86,6 +87,7 @@ struct SharedCapture: Equatable, Sendable
             }
         } else { completion(false) }
     }
+
 
     ///
     /// @fcn        SharedCapture.stage(_:name:type:destination:in:)
@@ -131,6 +133,7 @@ struct SharedCapture: Equatable, Sendable
         return SharedCapture(destination: destination, file: final.appendingPathComponent(filename))
     }
 
+
     ///
     /// @fcn        SharedCapture.pending(in:)
     /// @brief      Resolve pending for SharedCapture
@@ -160,6 +163,7 @@ struct SharedCapture: Equatable, Sendable
             return SharedCapture(destination: target, file: file)
         }
     }
+
 
     ///
     /// @fcn        SharedCapture.remove

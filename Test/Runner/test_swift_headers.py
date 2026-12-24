@@ -96,6 +96,7 @@ class SwiftHeaderTests(unittest.TestCase):
         self.assertTrue(headers.validate_file("Example.swift", FILE + "// @author Someone"))
         self.assertTrue(headers.validate_file("Src/App.swift", FILE.replace("Example", "App")))
 
+
     ################################################################################################
     # @fcn        test_inventory_includes_new_files_and_skips_ignored_output
     # @brief      Verify inventory includes new files and skips ignored output.
@@ -115,6 +116,7 @@ class SwiftHeaderTests(unittest.TestCase):
             subprocess.run(["git", "add", "Tracked.swift"], cwd=root, check=True)
             (root / "New Item.swift").touch()
             self.assertEqual(headers.swift_files(root), ["New Item.swift", "Tracked.swift"])
+
 
     ################################################################################################
     # @fcn        test_swift_syntax_and_failure_diagnostics
@@ -146,7 +148,19 @@ enum Choice {}
 protocol Service {}
 """
             )
-            inventory = headers.parse(root, [path.name, other.name])
+            spacing = root / "Spacing.swift"
+            sample = EXAMPLE.replace("Example", "Spacing").replace("struct Spacing", "class Spacing")
+            sample = sample.replace("    }\n}", "    }\n\n\n    let next = 0\n}") + "\n\nlet last = 1\n"
+            spacing.write_text(sample)
+            inventory = headers.parse(root, [path.name, other.name, spacing.name])
+            spacing_rows = {spacing.name: inventory.pop(spacing.name)}
+            self.assertEqual(headers.audit(root, spacing_rows)["errors"], [])
+            for position in ("    let next", "let last"):
+                for gap in ("\n", "\n\n", "\n\n\n\n", "\n \n\n"):
+                    with self.subTest(position=position, gap=gap):
+                        spacing.write_text(sample.replace("\n\n\n" + position, gap + position))
+                        errors = headers.audit(root, spacing_rows)["errors"]
+                        self.assertIn("two blank lines", errors[0])
             kind, member = inventory[path.name]
             self.assertIsNone(headers.validate(kind))
             self.assertIsNone(headers.validate(member))

@@ -253,6 +253,7 @@ struct PlanningRoutineTemplate: Codable, Hashable, Identifiable
             return KanbanChecklist(id: source.id, title: source.title, subtitle: source.subtitle, style: source.style, showsCompletedCount: source.showsCompletedCount, items: items, completedItemIndices: [])
         }
 
+
         for index in collection.lists.indices
         {
             collection.lists[index].archivedCards = []
@@ -443,6 +444,7 @@ struct PlanningRoutineLibrary: Codable, Equatable
         return lists
     }
 
+
     ///
     /// @fcn        PlanningRoutineLibrary.routineAppearance(for:)
     /// @brief      Select the reusable image icon for a bundled activity
@@ -460,6 +462,7 @@ struct PlanningRoutineLibrary: Codable, Equatable
         appearance.customIcon = icon
         return appearance
     }
+
 
     ///
     /// @fcn        PlanningRoutineLibrary.updateRoutineIconsAndSleep(_:)
@@ -506,6 +509,7 @@ struct PlanningRoutineLibrary: Codable, Equatable
         return template
     }
 
+
     ///
     /// @fcn        PlanningRoutineLibrary.withJmrInactiveStyle(_:)
     /// @brief      Optional examples are added to the library without replacing an existing routine
@@ -533,6 +537,7 @@ struct PlanningRoutineLibrary: Codable, Equatable
         }
         return result
     }
+
 
     static let sectionExamples: [PlanningRoutineTemplate] =     /* Section examples */
     {
@@ -1204,6 +1209,7 @@ enum PlanningRoutineStore
         return library.templates + (library.revisions ?? []).map(\.template)
     }
 
+
     ///
     /// @fcn        PlanningRoutineStore.retainedFiles(from:)
     /// @brief      Collect files referenced by retained routine templates
@@ -1591,11 +1597,14 @@ enum PlanningTemplateApplication
                 }
                 return result
             }
+
+
             created.startSchedule.intent = instantiated(card.startSchedule.intent)
             created.finishSchedule.intent = instantiated(card.finishSchedule.intent)
             NewCardAppearanceDefaults.apply(to: &created, origin: .template(template.name))
             return created
         }
+
 
         if template.kind == .week && mode == .replace
         {
@@ -1753,6 +1762,7 @@ enum BuiltInTemplateHeaders
         if title.contains("work") || title.contains("focus") || title.contains("task") { return .workspace }
         return .calendarPlan
     }
+
 
     ///
     /// @fcn        BuiltInTemplateHeaders.applying(to:)

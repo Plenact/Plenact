@@ -34,6 +34,7 @@ struct PlanningTemplateHistoryView: View
         catch { message = "Version history couldn’t be read. Your saved data has been kept" }
     }
 
+
     ///
     /// @fcn        PlanningTemplateHistoryView.body
     /// @brief      Build the planning template history view interface

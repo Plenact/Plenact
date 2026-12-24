@@ -130,6 +130,8 @@ private struct SavedPlaceEditor: View
         self.isNew = isNew
         self.onAccept = onAccept
     }
+
+
     @Environment(\.dismiss) private var dismiss
 
     ///
@@ -272,6 +274,7 @@ struct SavedPlacesManager: View
             self.error = "Your saved places could not be updated. Your draft is still here. If your profile changed elsewhere, reopen Saved places and try again"
         }
     }
+
 
     ///
     /// @fcn        SavedPlacesManager.body

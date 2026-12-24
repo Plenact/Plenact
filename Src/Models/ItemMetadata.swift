@@ -713,6 +713,8 @@ enum CardScheduleRules
             return calendar.date(bySettingHour: parts.hour ?? 0, minute: parts.minute ?? 0,
                                  second: parts.second ?? 0, of: day)
         }
+
+
         guard let from = anchored(start, kind: startKind),
               let to = anchored(finish, kind: finishKind) else { return false }
         if !startKind.includesTime || !finishKind.includesTime
@@ -721,6 +723,7 @@ enum CardScheduleRules
         }
         return to > from
     }
+
 
     ///
     /// @fcn        CardScheduleRules.isValid(_:calendar:)
@@ -738,6 +741,7 @@ enum CardScheduleRules
         isValid(start: card.startDate, startKind: card.startDateKind, finish: card.dueDate,
                 finishKind: card.dueDateKind, calendar: calendar)
     }
+
 
     ///
     /// @fcn        CardScheduleRules.shifting(_:byDays:calendar:)

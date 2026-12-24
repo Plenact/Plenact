@@ -459,6 +459,7 @@ struct TodayFocusEntry: Identifiable
         return nil
     }
 
+
     ///
     /// @fcn        TodayFocusEntry.previewTimeLabel
     /// @brief      Resolve preview time label for TodayFocusEntry
@@ -565,6 +566,7 @@ struct TodayFocusEntry: Identifiable
 
             return value
         }
+
 
         let start  =                                                                            /* Range start            */
             resolved(card.startDate, kind: card.startDateKind, end: false)
@@ -737,7 +739,6 @@ enum DayListTimeOrder
     }
 
 
-
     ///
     /// @fcn        DayListTimeOrder.cards(_:calendar:)
     /// @brief      Sort each existing section by time while keeping its divider in place
@@ -785,7 +786,6 @@ enum DayListTimeOrder
         }
         return result
     }
-
 
 
     ///
@@ -1367,6 +1367,7 @@ struct DayDropReschedule: Identifiable
         return staged
     }
 
+
     let initialStart: Date
     let initialFinish: Date
 
@@ -1427,6 +1428,7 @@ struct DayDropReschedule: Identifiable
         }
     }
 
+
     ///
     /// @fcn        DayDropReschedule.matches(representedDay:listID:)
     /// @brief      Compare Day identity using the planning calendar, not redraw-dependent
@@ -1444,6 +1446,7 @@ struct DayDropReschedule: Identifiable
         guard let representedDay, listID == self.listID else { return false }
         return calendar.isDate(representedDay, inSameDayAs: day)
     }
+
 
     ///
     /// @fcn        DayDropReschedule.duration(of:day:calendar:)
@@ -1474,6 +1477,7 @@ struct DayDropReschedule: Identifiable
         return to.timeIntervalSince(from)
     }
 
+
     ///
     /// @fcn        DayDropReschedule.anchor(_:on:calendar:)
     /// @brief      Put a time-only endpoint on the shared civil day without retaining its storage
@@ -1492,6 +1496,7 @@ struct DayDropReschedule: Identifiable
         return calendar.date(bySettingHour: parts.hour ?? 0, minute: parts.minute ?? 0,
                              second: parts.second ?? 0, of: day)
     }
+
 
     ///
     /// @fcn        DayDropReschedule.suggestion(in:movedCardID:day:calendar:)
@@ -1551,6 +1556,7 @@ struct DayDropReschedule: Identifiable
         return nil
     }
 
+
     ///
     /// @fcn        DayDropReschedule.updatedCard(start:finish:base:)
     /// @brief      Apply selected timed endpoints while retaining untouched date-only metadata
@@ -1597,6 +1603,7 @@ struct DayDropReschedule: Identifiable
         guard CardScheduleRules.isValid(card, calendar: calendar) else { return nil }
         return card
     }
+
 
     ///
     /// Failure for DayDropReschedule
@@ -1657,6 +1664,7 @@ struct DayDropReschedule: Identifiable
         return contentFailure(in: list.cards, start: start, finish: finish)
     }
 
+
     ///
     /// @fcn        DayDropReschedule.contentFailure(in:start:finish:)
     /// @brief      Check ordering and endpoints while allowing unrelated history and appearance
@@ -1691,6 +1699,7 @@ struct DayDropReschedule: Identifiable
         return nil
     }
 
+
     ///
     /// @fcn        DayDropReschedule.saving(in:start:finish:save:)
     /// @brief      Validate the live Week owner and publish a candidate only after its save is
@@ -1716,6 +1725,7 @@ struct DayDropReschedule: Identifiable
         candidate.collection.lists[index].cards = updated
         return save(candidate) ? candidate : nil
     }
+
 
     ///
     /// @fcn        DayDropReschedule.applying(to:start:finish:)

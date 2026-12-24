@@ -59,6 +59,7 @@ class ContractTests(unittest.TestCase):
 
         self.assertGreaterEqual(run_fixtures()[1], 154)
 
+
     ################################################################################################
     # @fcn        test_card_coding_keys_have_explicit_transport_mapping
     # @brief      Fail if a new persisted Card field is absent from the reviewed mapping.
@@ -115,6 +116,8 @@ class ContractTests(unittest.TestCase):
             "locationOptions": "location_options",
             "routineOrigin": "routine_origin",
             "inactive": "inactive",
+            "missedNote": "missed_note",
+            "decision": "decision",
             "planReminder": "plan_reminder",
             "todayFocusTitle": "today_focus_title",
         }
@@ -132,6 +135,7 @@ class ContractTests(unittest.TestCase):
             set(payload), {value for value in mapping.values() if value} | {"list_id", "archived"}
         )
 
+
     ################################################################################################
     # @fcn        test_json_equivalence_keeps_null_false_and_order_distinct
     # @brief      Do not confuse false with numeric zero or reorder authored arrays.
@@ -145,6 +149,7 @@ class ContractTests(unittest.TestCase):
         self.assertFalse(equivalent_json({"subtitle": None}, {"subtitle": ""}))
         self.assertFalse(equivalent_json([1, 2], [2, 1]))
         self.assertTrue(equivalent_json({"zoom": 1}, {"zoom": 1.0}))
+
 
     ################################################################################################
     # @fcn        test_graph_references_require_explicit_external_evidence
@@ -171,6 +176,7 @@ class ContractTests(unittest.TestCase):
                 with self.assertRaisesRegex(ContractError, error):
                     validate_instance(candidate, schema, "content-graph.schema.json")
 
+
     ################################################################################################
     # @fcn        test_parent_membership_must_agree_in_both_directions
     # @brief      Prevent orphan Lists and wrong parent references even when all IDs are UUIDs.
@@ -187,6 +193,7 @@ class ContractTests(unittest.TestCase):
         graph["collections"][0]["payload"]["preferred_focused_list_id"] = None
         with self.assertRaisesRegex(ContractError, "list_membership_mismatch"):
             validate_instance(graph, schema, "content-graph.schema.json")
+
 
     ################################################################################################
     # @fcn        test_json_parser_rejects_ambiguous_and_nonportable_values
@@ -213,6 +220,7 @@ class ContractTests(unittest.TestCase):
             with self.assertRaises(UnicodeDecodeError):
                 load_json(path)
 
+
     ################################################################################################
     # @fcn        test_record_write_support_requires_read_support
     # @brief      Block a client that advertises writing a type it cannot read.
@@ -228,6 +236,7 @@ class ContractTests(unittest.TestCase):
         schema = load_json(CONTRACTS / "client-capabilities.schema.json")
         with self.assertRaisesRegex(ContractError, "write_type_without_read"):
             validate_instance(value, schema, "client-capabilities.schema.json")
+
 
     ################################################################################################
     # @fcn        test_unknown_record_type_does_not_inherit_model_write_access
@@ -246,6 +255,7 @@ class ContractTests(unittest.TestCase):
             record_capabilities(value, "content_selection"), {"can_read": True, "can_write": True}
         )
 
+
     ################################################################################################
     # @fcn        test_explicit_model_support_beats_app_version
     # @brief      A larger application version alone never enables incompatible model writes.
@@ -258,6 +268,7 @@ class ContractTests(unittest.TestCase):
         value = load_json(CONTRACTS / "Fixtures/newer-client-no-fallback.json")
         value["application_version"] = "999.0"
         self.assertEqual(compatibility(value), {"can_read": False, "can_write": False})
+
 
     ################################################################################################
     # @fcn        test_timezone_database_is_not_silently_substituted
@@ -273,6 +284,7 @@ class ContractTests(unittest.TestCase):
         schema = load_json(CONTRACTS / "date-value.schema.json")
         with self.assertRaisesRegex(ContractError, "unsupported_tzdb"):
             validate_instance(value, schema, "date-value.schema.json")
+
 
     ################################################################################################
     # @fcn        test_repeated_occurrence_cannot_be_applied_to_unique_time

@@ -1140,6 +1140,7 @@ struct CardHeaderCropEditor: View
         _draft = State(initialValue: placement)
     }
 
+
     ///
     /// @fcn        CardHeaderCropEditor.body
     /// @brief      Offer focal positioning and zoom without saving on every slider change

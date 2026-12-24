@@ -144,6 +144,8 @@ final class ChecklistMigrationTests: XCTestCase
             if let field = view as? UITextField, field.placeholder == "Item" { return field }
             return view.subviews.lazy.compactMap { checklistField($0) }.first
         }
+
+
         let field = try XCTUnwrap(checklistField(host.view))
         // The previous location keyboard may still be resigning on a cold simulator.
         for _ in 0..<20 where !field.isFirstResponder { try await Task.sleep(for: .milliseconds(50)) }
@@ -157,6 +159,7 @@ final class ChecklistMigrationTests: XCTestCase
         try await Task.sleep(for: .milliseconds(100))
         XCTAssertFalse(field.isFirstResponder, "A removed field must not reclaim focus")
     }
+
 
     ///
     /// @fcn        ChecklistMigrationTests.testChecklistTypingKeepsNativeKeyboardFocus
@@ -209,6 +212,7 @@ final class ChecklistMigrationTests: XCTestCase
             }
             return view.subviews.lazy.compactMap { editor(in: $0) }.first
         }
+
 
         let field = try XCTUnwrap(editor(in: host.view))        /* Native input field */
 
@@ -663,6 +667,7 @@ extension ChecklistMigrationTests
         XCTAssertNil(raw["subtitle"])
     }
 
+
     ///
     /// @fcn        ChecklistMigrationTests.testChecklistSubtitlesSurviveNestedCheckmarkResetAndRestore
     /// @brief      Verify nested checklist subtitles survive completion reset and restoration
@@ -690,6 +695,7 @@ extension ChecklistMigrationTests
         XCTAssertTrue(restored[0].checklists[0].items[0].isCompleted)
     }
 
+
     ///
     /// @fcn        ChecklistMigrationTests.testTemplateCapturePreservesChecklistSubtitlesAndClearsCompletion
     /// @brief      Verify template capture retains checklist subtitles while clearing completed
@@ -716,6 +722,7 @@ extension ChecklistMigrationTests
         XCTAssertEqual(copied.showsCompletedCount, false)
         XCTAssertEqual(copied.completed, 0)
     }
+
 
     ///
     /// @fcn        ChecklistMigrationTests.testPortableChecklistAcceptsSubtitleAndRejectsUnknownMetadata
@@ -769,6 +776,7 @@ extension ChecklistMigrationTests
         XCTAssertTrue(ChecklistCompletedCountVisibility.resolve(app: true, checklist: override))
         XCTAssertFalse(ChecklistCompletedCountVisibility.resolve(app: false, checklist: override))
     }
+
 
     ///
     /// @fcn        ChecklistMigrationTests.testCompletedCountOverridesRoundTripWithoutLosingExplicitFalse
@@ -849,6 +857,7 @@ extension ChecklistMigrationTests
         let newList = KanbanList(id: 90, title: "Later List", cards: [], creationPreferences: app)
         XCTAssertEqual(newList.appearance?.showsChecklistCompletedCount, true)
     }
+
 
     ///
     /// @fcn        ChecklistMigrationTests.testLegacyCountSnapshotIsStableAcrossParentChangesAndRelaunch
@@ -940,6 +949,8 @@ extension ChecklistMigrationTests
                 || (text.accessibilityLabel ?? "").isEmpty) { return text }
             return view.subviews.lazy.compactMap { entry(in: $0) }.first
         }
+
+
         let field = try XCTUnwrap(entry(in: host.view))
         XCTAssertTrue(field.becomeFirstResponder())
         // Use the native paste pipeline without reading or changing the user's clipboard
@@ -1013,6 +1024,7 @@ extension ChecklistMigrationTests
         }
     }
 
+
     ///
     /// @fcn        ChecklistMigrationTests.testUnnamedNumberedListUsesChecklistInEitherField
     /// @brief      Verify unnamed numbered list uses checklist in either field
@@ -1043,6 +1055,7 @@ extension ChecklistMigrationTests
         }
     }
 
+
     ///
     /// @fcn        ChecklistMigrationTests.testChecklistHeadingRequiresNumberedActionsAndRespectsNotes
     /// @brief      Verify checklist heading requires numbered actions and respects notes
@@ -1067,6 +1080,7 @@ extension ChecklistMigrationTests
         XCTAssertEqual(PlanRichText.plain(result.body), "Intro\nAfter")
         XCTAssertEqual(result.actions, ["Write", "Read"])
     }
+
 
     ///
     /// @fcn        ChecklistMigrationTests.testNumberedCardCaptureAndStylePersistence
@@ -1116,6 +1130,7 @@ extension ChecklistMigrationTests
         XCTAssertTrue(list.makeItem(id: 4, title: "Note", description: body,
                                    presentationOverride: .note).checklists.isEmpty)
     }
+
 
     ///
     /// @fcn        ChecklistMigrationTests.testStepConversionCreatesOneIndependentCardAndKeepsIdentity
@@ -1244,6 +1259,7 @@ extension ChecklistMigrationTests
         XCTAssertNil(selection.replacing(in: encoded, with: "file:///secret"))
         XCTAssertNil(DescriptionLink(body: original, range: NSRange(location: 0, length: 0)))
     }
+
 
     ///
     /// @fcn        ChecklistMigrationTests.testDescriptionLinkCreationAndOwnerIdentity

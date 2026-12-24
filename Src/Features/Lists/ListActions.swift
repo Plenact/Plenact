@@ -520,6 +520,7 @@ struct CopyListDestinationSheet: View
         }
     }
 
+
     ///
     /// @fcn        CopyListDestinationSheet.body
     /// @brief      Build the copy list destination sheet interface
@@ -662,6 +663,7 @@ struct MoveListDestinationSheet: View
 
         dismiss()
     }
+
 
     ///
     /// @fcn        MoveListDestinationSheet.body

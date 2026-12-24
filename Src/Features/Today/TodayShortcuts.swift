@@ -173,6 +173,7 @@ struct TodayShortcutEditor: View
         self.onSave = onSave
     }
 
+
     ///
     /// @fcn        TodayShortcutEditor.available
     /// @brief      Resolve available for TodayShortcutEditor
@@ -469,6 +470,7 @@ struct TodayShortcutFadeCurtain: UIViewRepresentable
         return view
     }
 
+
     ///
     /// @fcn        TodayShortcutFadeCurtain.updateUIView(_:context:)
     /// @brief      Keep the initial snapshot and one-shot fade intact during SwiftUI updates
@@ -480,6 +482,7 @@ struct TodayShortcutFadeCurtain: UIViewRepresentable
     /// @return     (Void) No return value
     ///
     func updateUIView(_ uiView: CurtainView, context: Context) {}
+
 
     ///
     /// Curtain view for TodayShortcutFadeCurtain

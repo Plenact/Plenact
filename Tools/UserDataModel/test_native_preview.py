@@ -57,6 +57,7 @@ class NativePreviewValidatorTests(unittest.TestCase):
             )
         ]
 
+
     ################################################################################################
     # @fcn        test_shared_contract_values_validate
     # @brief      Verify shared contract values validate.
@@ -68,6 +69,7 @@ class NativePreviewValidatorTests(unittest.TestCase):
 
         self.assertEqual(validate_records(self.records()), 3)
         self.assertEqual(validate_records([]), 0)
+
 
     ################################################################################################
     # @fcn        test_duplicate_identity_and_missing_category_rejected
@@ -84,6 +86,7 @@ class NativePreviewValidatorTests(unittest.TestCase):
         with self.assertRaises(ContractError):
             validate_records(records[1:])
 
+
     ################################################################################################
     # @fcn        test_false_is_not_numeric_zero
     # @brief      Verify false is not numeric zero.
@@ -97,6 +100,7 @@ class NativePreviewValidatorTests(unittest.TestCase):
         records[2]["payload"]["card_covers_enabled"] = 0
         with self.assertRaises(ContractError):
             validate_records(records)
+
 
     ################################################################################################
     # @fcn        test_unsupported_slice_and_workspace_mismatch_rejected
@@ -113,6 +117,7 @@ class NativePreviewValidatorTests(unittest.TestCase):
         records[2]["workspace_id"] = "90000000-0000-4000-8000-000000000009"
         with self.assertRaises(ContractError):
             validate_records(records)
+
 
     ################################################################################################
     # @fcn        content_records
@@ -146,6 +151,7 @@ class NativePreviewValidatorTests(unittest.TestCase):
             )
         return records
 
+
     ################################################################################################
     # @fcn        test_content_membership_and_external_evidence
     # @brief      Verify content membership and external evidence.
@@ -165,6 +171,7 @@ class NativePreviewValidatorTests(unittest.TestCase):
         with self.assertRaises(ContractError):
             validate_records(records)
 
+
     ################################################################################################
     # @fcn        test_unavailable_target_cannot_impersonate_a_real_record
     # @brief      Verify unavailable target cannot impersonate a real record.
@@ -179,6 +186,7 @@ class NativePreviewValidatorTests(unittest.TestCase):
         declaration["payload"]["target_id"] = records[0]["id"]
         with self.assertRaises(ContractError):
             validate_records(records)
+
 
     ################################################################################################
     # @fcn        test_pinned_transition_projection_matches_reference_rules
@@ -318,6 +326,7 @@ class CalendarTemplatePreviewTests(unittest.TestCase):
             records += graph[key]
         return records
 
+
     ################################################################################################
     # @fcn        test_metadata_slice_validates_without_an_invented_account
     # @brief      Verify metadata slice validates without an invented account.
@@ -330,6 +339,7 @@ class CalendarTemplatePreviewTests(unittest.TestCase):
         records = self.records()
         self.assertEqual(validate_records(records), len(records))
         self.assertFalse(any("account_id" in r["payload"] for r in records))
+
 
     ################################################################################################
     # @fcn        test_metadata_rejects_wrong_owner_and_missing_current_week
@@ -350,6 +360,7 @@ class CalendarTemplatePreviewTests(unittest.TestCase):
         week["payload"]["collection_id"] = "90000000-0000-4000-8000-000000000009"
         with self.assertRaises(ContractError):
             validate_records(records)
+
 
     ################################################################################################
     # @fcn        test_metadata_rejects_dangling_default_focus_and_checklist_links
@@ -449,6 +460,7 @@ class AssetPreviewTests(unittest.TestCase):
         ]
         return preview, records, {path: data}
 
+
     ################################################################################################
     # @fcn        test_bytes_and_content_reference_must_match
     # @brief      Verify bytes and content reference must match.
@@ -477,6 +489,7 @@ class AssetPreviewTests(unittest.TestCase):
             with self.assertRaises(ContractError):
                 validate_asset_preview(candidate, content, originals)
 
+
     ################################################################################################
     # @fcn        test_missing_original_has_no_fabricated_hash
     # @brief      Verify missing original has no fabricated hash.
@@ -498,6 +511,7 @@ class AssetPreviewTests(unittest.TestCase):
         entry["sha256"] = "0" * 64
         with self.assertRaises(ContractError):
             validate_asset_preview(preview, records, {})
+
 
     ################################################################################################
     # @fcn        test_preserved_unreferenced_file_cannot_disappear
@@ -566,6 +580,7 @@ class SettingsPreviewTests(unittest.TestCase):
             "ready_for_binding": True,
         }
 
+
     ################################################################################################
     # @fcn        test_settings_constraints_and_account_boundary
     # @brief      Verify settings constraints and account boundary.
@@ -593,6 +608,7 @@ class SettingsPreviewTests(unittest.TestCase):
         with self.assertRaises(ContractError):
             validate_settings_preview(preview, [])
 
+
     ################################################################################################
     # @fcn        test_unresolved_default_must_remain_explicit_review
     # @brief      Verify unresolved default must remain explicit review.
@@ -615,6 +631,7 @@ class SettingsPreviewTests(unittest.TestCase):
         preview["ready_for_binding"] = True
         with self.assertRaises(ContractError):
             validate_settings_preview(preview, [])
+
 
     ################################################################################################
     # @fcn        test_shortcuts_require_the_actual_list_owner
@@ -682,6 +699,7 @@ class StudioPreviewTests(unittest.TestCase):
         }
         return preview, [artwork]
 
+
     ################################################################################################
     # @fcn        test_artwork_membership_and_explicit_empty_source
     # @brief      Verify artwork membership and explicit empty source.
@@ -700,6 +718,7 @@ class StudioPreviewTests(unittest.TestCase):
             validate_studio_preview(preview, records)
         preview["artwork_store_present"] = False
         self.assertEqual(validate_studio_preview(preview, []), [])
+
 
     ################################################################################################
     # @fcn        test_studio_payload_and_account_boundary
@@ -725,6 +744,7 @@ class StudioPreviewTests(unittest.TestCase):
         payload["palette"] = ["abcdef"]
         with self.assertRaises(ContractError):
             validate_studio_preview(preview, records)
+
 
     ################################################################################################
     # @fcn        test_global_theme_mapping_gap_cannot_be_hidden
@@ -786,6 +806,7 @@ class PlanningHistoryPreviewTests(unittest.TestCase):
             records += graph[key]
         return records
 
+
     ################################################################################################
     # @fcn        test_planning_history_schema_and_relationships
     # @brief      Verify planning history schema and relationships.
@@ -801,6 +822,7 @@ class PlanningHistoryPreviewTests(unittest.TestCase):
         daily["payload"]["priorities"][0]["card_id"] = "90000000-0000-4000-8000-000000000009"
         with self.assertRaises(ContractError):
             validate_records(records)
+
 
     ################################################################################################
     # @fcn        test_progress_and_historical_counts_are_not_normalized
@@ -821,6 +843,7 @@ class PlanningHistoryPreviewTests(unittest.TestCase):
         review["payload"]["start_date"] = "2026-02-30"
         with self.assertRaises(ContractError):
             validate_records(records)
+
 
     ################################################################################################
     # @fcn        test_empty_coverage_does_not_claim_actions_or_scheduling

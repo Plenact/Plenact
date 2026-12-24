@@ -165,6 +165,7 @@ enum MigrationContentGuard
         return result
     }
 
+
     ///
     /// @fcn        MigrationContentGuard.richText(_:portable:)
     /// @brief      Retain supported rich text, treating malformed prefixes literally and blocking

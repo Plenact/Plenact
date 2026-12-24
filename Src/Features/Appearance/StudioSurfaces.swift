@@ -84,7 +84,6 @@ enum StudioArtworkStore
     }
 
 
-
     ///
     /// @fcn        StudioArtworkStore.importImage(_:)
     /// @brief      Store one orientation-corrected, bounded user image
@@ -106,7 +105,6 @@ enum StudioArtworkStore
         try prepared.write(to: directory().appendingPathComponent(name), options: .atomic)
         return name
     }
-
 
 
     ///
@@ -171,6 +169,7 @@ enum CardBackgroundPortfolio
     {
         String(format: "CardBackground%02d", index + 1)
     }
+
 
     ///
     /// @fcn        CardBackgroundPortfolio.surface(at:directory:)
@@ -249,6 +248,7 @@ enum PaperBackgroundPortfolio
         String(format: "PaperBackground%02d", index + 1)
     }
 
+
     ///
     /// @fcn        PaperBackgroundPortfolio.surface(at:directory:)
     /// @brief      Resolve surface for PaperBackgroundPortfolio
@@ -294,6 +294,7 @@ enum RenderedBackgroundPortfolio
     {
         String(format: "RenderedBackground%02d", index + 1)
     }
+
 
     ///
     /// @fcn        RenderedBackgroundPortfolio.surface(at:directory:)
@@ -387,7 +388,6 @@ struct StudioSurfaceView: View
         return Color(red: Double((value >> 16) & 255) / 255,
             green: Double((value >> 8) & 255) / 255, blue: Double(value & 255) / 255)
     }
-
 
 
     ///

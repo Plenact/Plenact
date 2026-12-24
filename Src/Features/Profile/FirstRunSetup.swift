@@ -76,6 +76,7 @@ enum FirstRunSetup
         return Progress(freshWorkspace: true)
     }
 
+
     ///
     /// @fcn        FirstRunSetup.save(_:to:)
     /// @brief      Store only setup navigation and explicit template-selection metadata
@@ -92,6 +93,7 @@ enum FirstRunSetup
     {
         defaults.set(try JSONEncoder().encode(progress), forKey: key)
     }
+
 
     ///
     /// @fcn        FirstRunSetup.skip(_:in:)
@@ -112,6 +114,7 @@ enum FirstRunSetup
         completed.step = .finished
         try save(completed, to: defaults)
     }
+
 
     ///
     /// @fcn        FirstRunSetup.finish(_:in:)

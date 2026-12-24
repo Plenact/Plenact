@@ -109,6 +109,7 @@ enum TodayListSelection
         return week.collection.lists.first { $0.id == listID && !$0.isArchived }
     }
 
+
     ///
     /// @fcn        TodayListSelection.currentDayList(in:date:calendar:)
     /// @brief      Resolve the active Week list for the supplied local day
@@ -590,6 +591,7 @@ struct WorkspacePinnedListView: View
         else { dismiss() }
     }
 
+
     ///
     /// @fcn        WorkspacePinnedListView.navigate(_:)
     /// @brief      Replace the visible owner without stacking another full-screen presentation
@@ -653,6 +655,7 @@ struct PinnedListDayContent: View
 
         return access?.saveLibrary(collection) == true
     }
+
 
     ///
     /// @fcn        PinnedListDayContent.body

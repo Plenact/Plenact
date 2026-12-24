@@ -351,6 +351,7 @@ struct AppReturnWindowProbe: UIViewRepresentable
         }
     }
 
+
     ///
     /// @fcn        AppReturnWindowProbe.makeUIView(context:)
     /// @brief      Create a noninteractive scene-window probe
@@ -370,6 +371,7 @@ struct AppReturnWindowProbe: UIViewRepresentable
 
         return view
     }
+
 
     ///
     /// @fcn        AppReturnWindowProbe.updateUIView(_:context:)

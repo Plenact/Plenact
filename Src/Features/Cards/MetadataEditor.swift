@@ -93,6 +93,7 @@ struct MetadataEditor: View {
         _draft = State(initialValue: existing ?? CardMetadata())
     }
 
+
     ///
     /// @fcn        MetadataEditor.result
     /// @brief      Resolve result for MetadataEditor
@@ -241,6 +242,7 @@ enum CreationPrecision: String, CaseIterable {
                       locale: Locale(identifier: "en_US_POSIX"), coordinate.latitude, coordinate.longitude)
     }
 
+
     ///
     /// @fcn        CreationPrecision.legacyCity(_:)
     /// @brief      Resolve legacy city for CreationPrecision
@@ -255,6 +257,7 @@ enum CreationPrecision: String, CaseIterable {
     private func legacyCity(_ location: CLLocation) async -> String? {
         try? await CLGeocoder().reverseGeocodeLocation(location).first?.locality
     }
+
 
     ///
     /// @fcn        CreationPrecision.resolve(_:)

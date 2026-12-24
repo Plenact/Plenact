@@ -30,6 +30,7 @@ extension ScheduleRelocationTests {
             now: try day("2026-11-01"), calendar: calendar)
     }
 
+
     ///
     /// @fcn        ScheduleRelocationTests.testShiftReplacesEarlyAlertsAlarmAndFollowUpWhileKeepRetainsTimes
     /// @brief      Verify shift replaces early alerts alarm and follow up while keep retains times
@@ -61,6 +62,7 @@ extension ScheduleRelocationTests {
             }
         }
     }
+
 
     ///
     /// @fcn        ScheduleRelocationTests.testTimeOnlyFollowsOwnerAndDateOnlyUsesChosenClock
@@ -94,6 +96,7 @@ extension ScheduleRelocationTests {
             XCTAssertEqual(shifted.startDateKind, .date)
         }
     }
+
 
     ///
     /// @fcn        ScheduleRelocationTests.testFlexibleReminderStaysAnchoredAndBrewPausesUntilReturn
@@ -135,6 +138,8 @@ extension ScheduleRelocationTests {
                     to: CardMoveDestination(collectionID: destination.id, listID: destination.lists[0].id,
                         title: destination.title, group: "Plans"), week: &lists, collections: &library, saved: &saved)
             }
+
+
             let paused = try transfer(card, from: nil, to: brew)
             XCTAssertEqual(paused.planReminder, card.planReminder)
             XCTAssertTrue(PlanReminderPlanner.items(document: nil, library: library).isEmpty)

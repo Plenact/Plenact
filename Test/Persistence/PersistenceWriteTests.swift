@@ -33,6 +33,7 @@ private final class VerifiedWriteTestDefaults: UserDefaults
         acceptsSynchronization && super.synchronize()
     }
 
+
     ///
     /// @fcn        VerifiedWriteTestDefaults.set(_:forKey:)
     /// @brief      Corrupt one candidate Data write while allowing rollback to use the real store
@@ -90,6 +91,7 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(defaults.string(forKey: "other"), "unrelated")
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testVerifiedPreferenceWriteRejectsMismatchedReadbackAndAllowsRetry
     /// @brief      A changed readback cannot report success, and a later valid write succeeds
@@ -119,6 +121,7 @@ extension PlenactBoardDocumentTests
         XCTAssertTrue(VerifiedPreferenceWrite.save(candidate, forKey: "existing", to: defaults))
         XCTAssertEqual(defaults.data(forKey: "existing"), candidate)
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testPlanningStoresRetainWriteErrorsAndOriginalDocuments
@@ -167,6 +170,7 @@ extension PlenactBoardDocumentTests
             }
             XCTAssertEqual(defaults.data(forKey: key), before)
         }
+
 
         defaults.acceptsSynchronization = false
         rejected(DailyPlanStore.key) {

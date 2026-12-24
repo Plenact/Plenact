@@ -119,6 +119,7 @@ struct LibrarySavedFilter: Codable, Equatable, Identifiable
         return match == .any ? !assigned.isDisjoint(with: wanted) : wanted.isSubset(of: assigned)
     }
 
+
     ///
     /// @fcn        LibrarySavedFilter.results(in:availableLabelIDs:parents:query:)
     /// @brief      Resolve results for LibrarySavedFilter
@@ -242,6 +243,7 @@ enum LibrarySavedFilterStore
         try result.validate(); return result
     }
 
+
     ///
     /// @fcn        LibrarySavedFilterStore.save(_:replacing:to:)
     /// @brief      Persist the Library filter document
@@ -310,6 +312,7 @@ final class LibrarySavedFilterState: ObservableObject
         catch { self.error = error.localizedDescription }
     }
 
+
     ///
     /// @fcn        LibrarySavedFilterState.commit(_:)
     /// @brief      Apply changes to the saved filters
@@ -332,6 +335,7 @@ final class LibrarySavedFilterState: ObservableObject
         catch { self.error = error.localizedDescription; return false }
     }
 }
+
 
 ///
 /// Merge a row's intent into its exact live owner without altering another Card with a reused ID
@@ -393,6 +397,7 @@ extension LibrarySavedFilterState
         return access.library.first { $0.id == id && $0.isActive }
     }
 
+
     ///
     /// @fcn        LibrarySavedFilterState.saveOwner(_:access:)
     /// @brief      Save owner for LibrarySavedFilterState
@@ -413,6 +418,7 @@ extension LibrarySavedFilterState
         return access.saveLibrary(owner)
     }
 
+
     ///
     /// @fcn        LibrarySavedFilterState.representedDay(_:access:)
     /// @brief      Resolve represented day for LibrarySavedFilterState
@@ -431,6 +437,7 @@ extension LibrarySavedFilterState
               let key = week.dayListIDs.first(where: { $0.value == result.listID })?.key else { return nil }
         return PlanningDate.date(key, calendar: access.document.calendar)
     }
+
 
     ///
     /// @fcn        LibrarySavedFilterState.setOutcome(_:note:for:access:)
@@ -453,6 +460,7 @@ extension LibrarySavedFilterState
         owner.lists[list].cards[index].setOutcome(outcome, note: note)
         if !saveOwner(owner, access: access) { DatabaseActivity.shared.report("Could not save the outcome") }
     }
+
 
     ///
     /// @fcn        LibrarySavedFilterState.toggleCompletion(_:access:confirmsPastDay:)
@@ -487,6 +495,7 @@ extension LibrarySavedFilterState
         completionSuggestion = CompletionReflectionRequest(before: before, after: after, listID: result.listID)
     }
 
+
     ///
     /// @fcn        LibrarySavedFilterState.undoShelfCompletion(_:access:)
     /// @brief      The shelf hides completed Cards, so offer the reverse action on its live
@@ -507,6 +516,7 @@ extension LibrarySavedFilterState
         toggleCompletion(completed, access: access)
     }
 
+
     ///
     /// @fcn        LibrarySavedFilterState.reflectionCard(_:access:)
     /// @brief      Resolve reflection card for LibrarySavedFilterState
@@ -524,6 +534,7 @@ extension LibrarySavedFilterState
               let card = request.card(in: owner.lists), card.createdAt == source.card.createdAt else { return nil }
         return card
     }
+
 
     ///
     /// @fcn        LibrarySavedFilterState.deleteEarlierCompletion(_:event:access:)
@@ -545,6 +556,7 @@ extension LibrarySavedFilterState
               request.deleteEarlier(in: &owner.lists, event: event) else { return false }
         return saveOwner(owner, access: access)
     }
+
 
     ///
     /// @fcn        LibrarySavedFilterState.saveReflection(_:eventID:rating:text:access:)

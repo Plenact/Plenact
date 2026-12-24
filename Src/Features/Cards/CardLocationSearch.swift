@@ -90,7 +90,6 @@ struct CardLocationSearchResult: Identifiable, Hashable, Sendable
     }
 
 
-
     ///
     /// @fcn        CardLocationSearchResult.init(item:)
     /// @brief      Extract a place's name, formatted address, and valid coordinate from MapKit
@@ -218,7 +217,6 @@ final class CardLocationSearchModel: ObservableObject
     }
 
 
-
     ///
     /// @fcn        CardLocationSearchModel.cancel
     /// @brief      Invalidate pending results and clear the previous selection
@@ -234,7 +232,6 @@ final class CardLocationSearchModel: ObservableObject
         selectedID = nil
         phase = .idle
     }
-
 
 
     ///
@@ -296,7 +293,6 @@ final class CardLocationSearchModel: ObservableObject
     }
 
 
-
     ///
     /// @fcn        CardLocationSearchModel.findPlaces(_:region:)
     /// @brief      Perform an Apple Maps search for an explicit place or address
@@ -342,7 +338,6 @@ final class CardLocationSearchModel: ObservableObject
 }
 
 
-
 ///
 /// Lets a user find a place on Apple Maps before filling the location draft
 ///
@@ -381,7 +376,6 @@ struct CardLocationSearchView: View
         self.onSelect = onSelect
         self._model = StateObject(wrappedValue: model ?? CardLocationSearchModel(query: query))
     }
-
 
 
     ///
@@ -675,6 +669,7 @@ final class CardMapLocationLocator: NSObject, ObservableObject, @preconcurrency 
         self.init(manager: CLLocationManager())
     }
 
+
     ///
     /// @fcn        CardMapLocationLocator.init(manager:)
     /// @brief      Initialize CardMapLocationLocator
@@ -691,6 +686,7 @@ final class CardMapLocationLocator: NSObject, ObservableObject, @preconcurrency 
         manager.delegate = self
         manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
     }
+
 
     ///
     /// @fcn        CardMapLocationLocator.find
@@ -714,6 +710,7 @@ final class CardMapLocationLocator: NSObject, ObservableObject, @preconcurrency 
         }
     }
 
+
     ///
     /// @fcn        CardMapLocationLocator.requestFix
     /// @brief      Handle request fix for CardMapLocationLocator
@@ -731,6 +728,7 @@ final class CardMapLocationLocator: NSObject, ObservableObject, @preconcurrency 
         manager.requestLocation()
     }
 
+
     ///
     /// @fcn        CardMapLocationLocator.cancel
     /// @brief      Cancel the current location request
@@ -745,6 +743,7 @@ final class CardMapLocationLocator: NSObject, ObservableObject, @preconcurrency 
         isLocating = false
         manager.stopUpdatingLocation()
     }
+
 
     ///
     /// @fcn        CardMapLocationLocator.fail(_:)
@@ -761,6 +760,7 @@ final class CardMapLocationLocator: NSObject, ObservableObject, @preconcurrency 
         cancel()
         errorMessage = message
     }
+
 
     ///
     /// @fcn        CardMapLocationLocator.locationManagerDidChangeAuthorization(_:)
@@ -782,6 +782,7 @@ final class CardMapLocationLocator: NSObject, ObservableObject, @preconcurrency 
         default: break
         }
     }
+
 
     ///
     /// @fcn        CardMapLocationLocator.locationManager(_:didUpdateLocations:)
@@ -806,6 +807,7 @@ final class CardMapLocationLocator: NSObject, ObservableObject, @preconcurrency 
         coordinate = CardLocationSearchResult(name: "", address: "",
             latitude: location.coordinate.latitude, longitude: location.coordinate.longitude)
     }
+
 
     ///
     /// @fcn        CardMapLocationLocator.locationManager(_:didFailWithError:)

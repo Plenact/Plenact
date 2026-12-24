@@ -155,6 +155,7 @@ enum CardAttachmentStore
         undoMedia[token] = files
     }
 
+
     ///
     /// @fcn        CardAttachmentStore.releaseUndoMedia(token:)
     /// @brief      Release attachment protection for a completed Undo session
@@ -170,6 +171,7 @@ enum CardAttachmentStore
         defer { undoMediaLock.unlock() }
         undoMedia.removeValue(forKey: token)
     }
+
 
     ///
     /// @fcn        CardAttachmentStore.coverThumbnail(for:)
@@ -486,6 +488,7 @@ enum CardAttachmentStore
         if kind == .document { attachment.caption = file.lastPathComponent }
         return attachment
     }
+
 
     ///
     /// @fcn        CardAttachmentStore.attachmentsDirectory

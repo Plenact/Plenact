@@ -38,6 +38,7 @@ final class CardMetadataTests: XCTestCase {
         return card.recordingEdits(from: original, at: now, author: author)
     }
 
+
     ///
     /// @fcn        CardMetadataTests.testSearchAndScopeIsolation
     /// @brief      Verify search and scope isolation
@@ -64,6 +65,8 @@ final class CardMetadataTests: XCTestCase {
                 TodaySearchIndex.results(query: query, scope: scope,
                     lists: [KanbanList(id: 1, title: "Tuesday", cards: [card])], library: .starter).count == 1
             }
+
+
             for query in ["Old friends", "Workshop", "cafe", "keyword:cafe Coffee",
                           "keyword:\"Old friends\" author:Alex", "captured:Oshkosh location:Madison",
                           "editor:Smith field:Workshop", "origin:Here"] {
@@ -76,6 +79,7 @@ final class CardMetadataTests: XCTestCase {
             XCTAssertFalse(matches("has:no-keywords"))
         }
     }
+
 
     ///
     /// @fcn        CardMetadataTests.testDatesAndMissingHistory
@@ -96,6 +100,7 @@ final class CardMetadataTests: XCTestCase {
         XCTAssertTrue(MetadataQuery("has:no-keywords").accepts(old))
         XCTAssertEqual(MetadataQuery("https://example.com").text, "https://example.com")
     }
+
 
     ///
     /// @fcn        CardMetadataTests.testHistoryUndoClearCopyAndMove
@@ -125,6 +130,7 @@ final class CardMetadataTests: XCTestCase {
         }
     }
 
+
     ///
     /// @fcn        CardMetadataTests.testCompletionCarrierAndMetadataCoexist
     /// @brief      Verify completion carrier and metadata coexist
@@ -144,6 +150,7 @@ final class CardMetadataTests: XCTestCase {
             XCTAssertEqual(try JSONDecoder().decode(KanbanCard.self, from: data), card)
         }
     }
+
 
     ///
     /// @fcn        CardMetadataTests.testMergeRemoveAndLock
@@ -169,6 +176,7 @@ final class CardMetadataTests: XCTestCase {
         XCTAssertEqual(lists[0].cards[0].metadata, card.metadata)
     }
 
+
     ///
     /// @fcn        CardMetadataTests.testNewNoteRetainsIntentionalMetadataButIgnoresAutomaticPlace
     /// @brief      Verify new note retains intentional metadata but ignores automatic place
@@ -183,6 +191,7 @@ final class CardMetadataTests: XCTestCase {
         note.metadata?.keywords = ["Friends"]
         XCTAssertTrue(NewNoteSession.hasContent(note))
     }
+
 
     ///
     /// @fcn        CardMetadataTests.testAccountEditorsPreserveTheOtherSectionWhenClearingValues
@@ -207,6 +216,7 @@ final class CardMetadataTests: XCTestCase {
         XCTAssertEqual(MetadataEditor.Scope.metadata.result(draft: cleared, entry: "", existing: original), withoutFields)
         XCTAssertNil(MetadataEditor.Scope.combined.result(draft: cleared, entry: "", existing: original))
     }
+
 
     ///
     /// @fcn        CardMetadataTests.testSecondaryScreensRenderWithoutSaving
@@ -239,6 +249,7 @@ final class CardMetadataTests: XCTestCase {
                 .frame(width: width, height: height)
         }
 
+
         ///
         /// @fcn        CardMetadataTests.testSecondaryScreensRenderWithoutSaving.iconScreen(_:)
         /// @brief      Present icon screen in testSecondaryScreensRenderWithoutSaving
@@ -256,6 +267,8 @@ final class CardMetadataTests: XCTestCase {
                     onRemoveProfile: { saved = true })
             }
         }
+
+
         let screens = [
             AnyView(iconScreen(UIImage(systemName: "person.fill")?.pngData())),
             AnyView(iconScreen(nil)),
@@ -292,6 +305,7 @@ final class CardMetadataTests: XCTestCase {
         }
     }
 
+
     ///
     /// @fcn        CardMetadataTests.testCatalogCountsEachItemOnceAndIgnoresUnrelatedEdits
     /// @brief      Verify catalog counts each item once and ignores unrelated edits
@@ -309,6 +323,7 @@ final class CardMetadataTests: XCTestCase {
         XCTAssertEqual(catalog.words["cafe"]?.count, 2)
         XCTAssertEqual(catalog.words["cafe"]?.latest, now)
     }
+
 
     ///
     /// @fcn        CardMetadataTests.testAccountMetadataUsesLiveOwnerAndProtectsOtherItems
@@ -366,6 +381,7 @@ final class CardMetadataTests: XCTestCase {
         XCTAssertFalse(access.saveItemMetadata(value, for: first))
     }
 
+
     ///
     /// @fcn        CardMetadataTests.testCreationPrivacy
     /// @brief      Verify creation privacy
@@ -382,6 +398,7 @@ final class CardMetadataTests: XCTestCase {
         XCTAssertEqual(CreationPrecision.precise.coordinates(coordinate), "44.12345, -88.54321")
     }
 }
+
 
 extension MigrationContentTests {
     ///

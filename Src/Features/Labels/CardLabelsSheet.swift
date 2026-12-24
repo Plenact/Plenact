@@ -314,6 +314,7 @@ struct CardLabelsSheet: View
         }
     }
 
+
     ///
     /// @fcn        CardLabelsSheet.body
     /// @brief      Build the categorized label assignment interface
@@ -450,6 +451,7 @@ private struct NewSublabelSheet: View
         self.add = add
         _color = State(initialValue: parent.color)
     }
+
 
     ///
     /// @fcn        NewSublabelSheet.body

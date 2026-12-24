@@ -379,6 +379,7 @@ extension AppRootView
         return PlanningDate.date(key, calendar: calendarDocument?.calendar ?? .current)
     }
 
+
     ///
     /// @fcn        AppRootView.saveToolbarCapture(_:destinationDay:)
     /// @brief      Save a toolbar draft to its chosen Week and reveal the saved List only after
@@ -464,6 +465,7 @@ extension AppRootView
         }
     }
 
+
     ///
     /// @fcn        AppRootView.makeNewNoteSession(ownerID:listID:title:body:subtitle:)
     /// @brief      Persist one new blank Note, allocating its identity inside the intended owner
@@ -537,6 +539,7 @@ extension AppRootView
             saveNewNote(edited, ownerID: destination, deleting: deleting)
         }
     }
+
 
     ///
     /// @fcn        AppRootView.saveNewNote(_:ownerID:deleting:)

@@ -43,6 +43,7 @@ extension MigrationContentTests {
         }
     }
 
+
     ///
     /// @fcn        MigrationContentTests.testPortableRichDescriptionAndTimingSurviveReconstruction
     /// @brief      Verify portable rich description and timing survive reconstruction
@@ -151,6 +152,7 @@ extension MigrationContentTests {
         }
     }
 
+
     ///
     /// @fcn        MigrationContentTests.testPortableContentRejectsUnknownFieldsAndMissingFiles
     /// @brief      Keep unsupported content from silently entering the native editor
@@ -237,6 +239,8 @@ extension MigrationStudioTests {
                 let files = try XCTUnwrap(folder.fileWrappers?["PortableTestPackage"])
                 return try PortableWorkspaceCandidate.prepare(PortablePackageReview.review(files: files))
             }
+
+
             let preview = try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: "America/Chicago")
             let original = try read(MigrationTestPackage.prepare(preview))
             let root = url.deletingLastPathComponent().appendingPathComponent("FocusContainer")
@@ -266,6 +270,7 @@ extension MigrationStudioTests {
             XCTAssertEqual(cards[2].resolvedTodayFocusTitle, "Call ☕️")
         }
     }
+
 
     ///
     /// @fcn        MigrationStudioTests.testEditedTemplateRichLinkAndScheduleReopen
@@ -298,6 +303,8 @@ extension MigrationStudioTests {
                 let files = try XCTUnwrap(folder.fileWrappers?["PortableTestPackage"])
                 return try PortableWorkspaceCandidate.prepare(PortablePackageReview.review(files: files))
             }
+
+
             let original = try read(package)
             let root = url.deletingLastPathComponent().appendingPathComponent("RichContainer")
             let stage = url.deletingLastPathComponent().appendingPathComponent("RichStage")

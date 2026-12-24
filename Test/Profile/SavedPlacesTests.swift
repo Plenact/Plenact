@@ -41,6 +41,7 @@ final class SavedPlacesTests: XCTestCase
         try body(defaults, domain)
     }
 
+
     ///
     /// @fcn        SavedPlacesTests.testLegacyProfileOmitsPlacesAndStillDecodes
     /// @brief      Verify legacy profile omits places and still decodes
@@ -59,6 +60,7 @@ final class SavedPlacesTests: XCTestCase
         XCTAssertNil(try JSONDecoder().decode(LocalProfile.self, from: bytes).savedPlaces)
         XCTAssertNil(LocalProfile(displayName: "Jordan", savedPlaces: []).savedPlaces)
     }
+
 
     ///
     /// @fcn        SavedPlacesTests.testNamedAddressValidationAndNormalizationKeepIdentity
@@ -82,6 +84,7 @@ final class SavedPlacesTests: XCTestCase
         let query = try XCTUnwrap(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems)
         XCTAssertTrue(query.contains { $0.value == place.normalized.address })
     }
+
 
     ///
     /// @fcn        SavedPlacesTests.testProfileSaveReloadRetainsOrderEditsAndOtherProfileFields
@@ -116,6 +119,7 @@ final class SavedPlacesTests: XCTestCase
         }
     }
 
+
     ///
     /// @fcn        SavedPlacesTests.testSelectingPlaceCopiesAddressForCardsAndNotesAndDeduplicatesOptions
     /// @brief      Verify selecting place copies address for cards and notes and deduplicates
@@ -147,6 +151,7 @@ final class SavedPlacesTests: XCTestCase
         }
     }
 
+
     ///
     /// @fcn        SavedPlacesTests.testDeletingSavedPlaceDoesNotChangeExistingItemOrWorkspace
     /// @brief      Verify deleting saved place does not change existing item or workspace
@@ -171,6 +176,7 @@ final class SavedPlacesTests: XCTestCase
             XCTAssertEqual(defaults.data(forKey: "Plenact.SavedPlaceTest.Item"), bytes)
         }
     }
+
 
     ///
     /// @fcn        SavedPlacesTests.testNativeBackupKeepsNamedAddressesInProfileBytes
@@ -197,6 +203,7 @@ final class SavedPlacesTests: XCTestCase
             XCTAssertEqual(try JSONDecoder().decode(LocalProfile.self, from: bytes).savedPlaces, [home, work])
         }
     }
+
 
     ///
     /// @fcn        SavedPlacesTests.testSavedPlacesAndLocationPickerRenderWithoutSavingOrOpeningMaps
@@ -239,6 +246,8 @@ final class SavedPlacesTests: XCTestCase
             XCTAssertEqual(UserDefaults.standard.data(forKey: LocalProfileStore.storageKey), before)
         }
     }
+
+
     #if DEBUG
     ///
     /// @fcn        SavedPlacesTests.developmentDefaults
@@ -282,6 +291,7 @@ final class SavedPlacesTests: XCTestCase
         XCTAssertEqual(DevelopmentSavedPlaces.applying(developmentDefaults, to: another, isNew: true), another)
     }
 
+
     ///
     /// @fcn        SavedPlacesTests.testDevelopmentDefaultsNeverOverwriteEditedOrClearedPlaces
     /// @brief      Verify development defaults never overwrite edited or cleared places
@@ -300,6 +310,7 @@ final class SavedPlacesTests: XCTestCase
         profile.savedPlaces = []
         XCTAssertEqual(DevelopmentSavedPlaces.applying(developmentDefaults, to: profile, isNew: false), profile)
     }
+
 
     ///
     /// @fcn        SavedPlacesTests.testInvalidDevelopmentDefaultsLeaveProfileUntouched
@@ -323,6 +334,7 @@ final class SavedPlacesTests: XCTestCase
         invalid.profileName = " "
         XCTAssertEqual(DevelopmentSavedPlaces.applying(invalid, to: profile, isNew: true), profile)
     }
+
 
     ///
     /// @fcn        SavedPlacesTests.testOptionalBundledDevelopmentConfigurationAppliesWithoutSaving
@@ -371,6 +383,7 @@ final class SavedPlacesTests: XCTestCase
         XCTAssertEqual(UserDefaults.standard.data(forKey: LocalProfileStore.storageKey), before)
     }
 
+
     ///
     /// @fcn        SavedPlacesTests.routineDevelopmentDefaults
     /// @brief      Resolve routine development defaults for SavedPlacesTests
@@ -417,6 +430,7 @@ final class SavedPlacesTests: XCTestCase
         let result = DevelopmentSavedPlaces.applying(routineDevelopmentDefaults, to: profile, isNew: true)
         XCTAssertEqual(result.savedPlaces?.map(\.name), ["Home", "Work"])
     }
+
 
     ///
     /// @fcn        SavedPlacesTests.testJmrDevelopmentLocationsFillEveryMatchingCardWithoutChangingTemplate
@@ -466,6 +480,7 @@ final class SavedPlacesTests: XCTestCase
         })
         XCTAssertEqual(existing.collection.lists[0].cards[0].location, "A retained personal address")
     }
+
 
     ///
     /// @fcn        SavedPlacesTests.testDevelopmentRoutineLocationsSkipOtherProfilesTemplatesAndAuthoredPlaces
@@ -535,6 +550,7 @@ extension SavedPlacesTests
         }
     }
 
+
     ///
     /// @fcn        SavedPlacesTests.testDirectPlacesSaveRejectsChangedPlacesOrRemovedProfile
     /// @brief      Verify direct places save rejects changed places or removed profile
@@ -560,6 +576,7 @@ extension SavedPlacesTests
             XCTAssertNil(LocalProfileStore.load(from: defaults))
         }
     }
+
 
     ///
     /// @fcn        SavedPlacesTests.testDirectPlacesCanClearWithoutChangingExistingItemLocation

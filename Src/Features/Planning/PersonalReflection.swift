@@ -148,6 +148,7 @@ enum PersonalReflectionStore
         return result
     }
 
+
     ///
     /// @fcn        PersonalReflectionStore.save(_:replacing:to:)
     /// @brief      Store the updated reflection document
@@ -172,6 +173,7 @@ enum PersonalReflectionStore
         guard value != previous else { return }
         guard VerifiedPreferenceWrite.save(data, forKey: key, to: defaults) else { throw Failure.write }
     }
+
 
     ///
     /// @fcn        PersonalReflectionStore.saveEntry(_:replacing:at:to:)
@@ -203,6 +205,7 @@ enum PersonalReflectionStore
         return value
     }
 
+
     ///
     /// @fcn        PersonalReflectionStore.deleteEntry(_:from:)
     /// @brief      Delete entry for PersonalReflectionStore
@@ -223,6 +226,7 @@ enum PersonalReflectionStore
         try save(next, replacing: previous, to: defaults)
     }
 
+
     ///
     /// @fcn        PersonalReflectionStore.dayKey(_:calendar:)
     /// @brief      Resolve day key for PersonalReflectionStore
@@ -239,6 +243,7 @@ enum PersonalReflectionStore
         return "\(p.era ?? 0)-\(p.year ?? 0)-\(p.month ?? 0)-\(p.day ?? 0)"
     }
 
+
     ///
     /// @fcn        PersonalReflectionStore.weekKey(_:calendar:)
     /// @brief      Resolve week key for PersonalReflectionStore
@@ -253,6 +258,7 @@ enum PersonalReflectionStore
     {
         dayKey(calendar.dateInterval(of: .weekOfYear, for: date)?.start ?? calendar.startOfDay(for: date), calendar: calendar)
     }
+
 
     ///
     /// @fcn        PersonalReflectionStore.question(in:at:calendar:)
@@ -278,6 +284,7 @@ enum PersonalReflectionStore
         return PersonalReflectionQuestion.all[((weeks % count) + count) % count]
     }
 
+
     ///
     /// @fcn        PersonalReflectionStore.shouldInvite(_:at:calendar:)
     /// @brief      Check whether PersonalReflectionStore should invite
@@ -294,6 +301,7 @@ enum PersonalReflectionStore
         value.invitationsEnabled && value.lastAnsweredWeek != weekKey(date, calendar: calendar)
             && value.dismissedDay != dayKey(date, calendar: calendar)
     }
+
 
     ///
     /// @fcn        PersonalReflectionStore.chooseAnother(_:at:calendar:)

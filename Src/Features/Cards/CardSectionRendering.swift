@@ -539,6 +539,7 @@ enum CompletedCardSectionPolicy
         defaults.object(forKey: key) as? Bool ?? true
     }
 
+
     ///
     /// @fcn        CompletedCardSectionPolicy.sections(for:layout:enabled:hasAdditionalActivity:)
     /// @brief      Keep configured order while suppressing only empty sections of a completed Card
@@ -607,6 +608,7 @@ enum CardContentExpansionPolicy
     {
         defaults.object(forKey: key) as? Bool ?? true
     }
+
 
     ///
     /// @fcn        CardContentExpansionPolicy.sections(before:after:enabled:)
@@ -702,6 +704,7 @@ final class DescriptionLinkDestination: Identifiable {
     init(_ result: PlanningSearchResult) { self.result = result }
 }
 
+
 ///
 /// Description link presentation
 ///
@@ -771,6 +774,7 @@ private struct DescriptionLinkEditor: View {
     private func commit(_ choice: DescriptionLinkChoice) {
         if save(choice) { dismiss() } else { failed = true }
     }
+
 
     ///
     /// @fcn        DescriptionLinkEditor.body

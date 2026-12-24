@@ -1120,6 +1120,7 @@ struct PreviewTextColorsSection: View
         }
     }
 
+
     ///
     /// @fcn        PreviewTextColorsSection.body
     /// @brief      Build the preview text colors section interface
@@ -1306,6 +1307,7 @@ struct EmojiIconPicker: View
         catch { message = "Could not prepare this emoji icon. Please try again" }
     }
 
+
     ///
     /// @fcn        EmojiIconPicker.body
     /// @brief      Build the emoji icon picker interface
@@ -1393,6 +1395,7 @@ struct ItemIconPicker: View
         self.title = title
     }
 
+
     ///
     /// @fcn        ItemIconPicker.addCustomIcon(_:title:)
     /// @brief      Save an imported icon and select it in the appearance draft
@@ -1412,6 +1415,7 @@ struct ItemIconPicker: View
         selection.customIcon = icon
         selection.icon = nil
     }
+
 
     ///
     /// @fcn        ItemIconPicker.customIconLabel(_:)
@@ -1433,6 +1437,7 @@ struct ItemIconPicker: View
             }
         }
     }
+
 
     ///
     /// @fcn        ItemIconPicker.body

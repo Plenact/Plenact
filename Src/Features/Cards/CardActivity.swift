@@ -389,6 +389,7 @@ struct ItemReactionPicker: View
         dismiss()
     }
 
+
     ///
     /// @fcn        ItemReactionPicker.body
     /// @brief      Build the item reaction picker interface
@@ -622,6 +623,7 @@ struct CompletionReflectionSheet: View
         _reflection = State(initialValue: card.currentCompletion?.reflection ?? "")
     }
 
+
     ///
     /// @fcn        CompletionReflectionSheet.body
     /// @brief      Present an optional reflection, explicit Save, and retained past completions
@@ -823,6 +825,7 @@ struct CompletionReflectionRequest: Identifiable, Equatable
         id = event.id
     }
 
+
     ///
     /// @fcn        CompletionReflectionRequest.card(in:)
     /// @brief      Resolve the exact live item so moving, deleting, or unchecking cannot target
@@ -837,6 +840,7 @@ struct CompletionReflectionRequest: Identifiable, Equatable
     {
         lists.first { $0.id == listID }?.cards.first { $0.id == cardID }
     }
+
 
     ///
     /// @fcn        CompletionReflectionRequest.save(in:eventID:rating:text:)
@@ -861,6 +865,7 @@ struct CompletionReflectionRequest: Identifiable, Equatable
         return true
     }
 
+
     ///
     /// @fcn        CompletionReflectionRequest.save(in:eventID:rating:text:)
     /// @brief      Respect owner bindings that refuse an update, keeping the editor draft on
@@ -884,6 +889,7 @@ struct CompletionReflectionRequest: Identifiable, Equatable
         return card(in: lists.wrappedValue)?.currentCompletion == card(in: updated)?.currentCompletion
     }
 
+
     ///
     /// @fcn        CompletionReflectionRequest.deleteEarlier(in:event:)
     /// @brief      Delete earlier for CompletionReflectionRequest
@@ -904,6 +910,7 @@ struct CompletionReflectionRequest: Identifiable, Equatable
         lists[owner].cards[item] = updated
         return true
     }
+
 
     ///
     /// @fcn        CompletionReflectionRequest.deleteEarlier(in:event:)
@@ -1045,6 +1052,7 @@ struct CompletionReflectionSuggestion: ViewModifier
             }
             .onDisappear { request = nil }
     }
+
 
     ///
     /// @fcn        CompletionReflectionSuggestion.liveCompletionID

@@ -202,6 +202,17 @@ def check_file(path: Path, source: str) -> tuple[int, list[str]]:
         if isinstance(node, DECLARATIONS):
             count += 1
             issue = declaration_error(node, source_lines)
+            end = node.end_lineno
+            following = end
+            while following < len(source_lines) and not source_lines[following].strip():
+                following += 1
+            if (
+                not issue
+                and following < len(source_lines)
+                and not re.match(r"\s*(?:elif|else|except|finally)\b", source_lines[following])
+                and source_lines[end:following] != ["", ""]
+            ):
+                issue = "expected two blank lines after the definition"
             if issue:
                 errors.append(f"{path}:{node.lineno}: {node.name}: {issue}")
     return count, errors

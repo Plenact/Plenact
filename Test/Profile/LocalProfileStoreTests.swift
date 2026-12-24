@@ -322,6 +322,7 @@ final class LocalProfileStoreTests: XCTestCase
     }
 }
 
+
 extension LocalProfileStoreTests
 {
     ///
@@ -375,6 +376,8 @@ extension LocalProfileStoreTests
             }
             return nil
         }
+
+
         XCTAssertEqual(hexField(host.view)?.text, "#008080")
         let image = UIGraphicsImageRenderer(bounds: host.view.bounds).image { _ in
             host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: true)
@@ -383,6 +386,7 @@ extension LocalProfileStoreTests
         try XCTUnwrap(image.pngData()).write(to: url)
         print("Wheel review image: " + url.path)
     }
+
 
     ///
     /// @fcn        LocalProfileStoreTests.testWheelHexRoundTripAndInvalidDraft
@@ -408,6 +412,7 @@ extension LocalProfileStoreTests
             XCTAssertEqual(draft.color.hexString, "#0033FF")
         }
     }
+
 
     ///
     /// @fcn        LocalProfileStoreTests.testWheelOrientationClampAndBrightness

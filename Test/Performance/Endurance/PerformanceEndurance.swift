@@ -117,6 +117,7 @@ final class PerformanceEnduranceTests: XCTestCase {
     }
 }
 
+
 ///
 /// Frame monitor
 ///

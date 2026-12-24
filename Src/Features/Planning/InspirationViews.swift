@@ -184,6 +184,7 @@ struct InspirationHome: View {
         do { try store.change(update) } catch { message = error.localizedDescription }
     }
 
+
     ///
     /// @fcn        InspirationHome.revisit(_:)
     /// @brief      Handle revisit for InspirationHome
@@ -199,6 +200,7 @@ struct InspirationHome: View {
         save { $0.put(updated) }
     }
 
+
     ///
     /// @fcn        InspirationHome.show(_:)
     /// @brief      Present the selected inspiration
@@ -212,6 +214,7 @@ struct InspirationHome: View {
         revisit(item)
         path.append(.item(item.id))
     }
+
 
     ///
     /// @fcn        InspirationHome.another
@@ -227,6 +230,7 @@ struct InspirationHome: View {
         revisit(next)
     }
 
+
     ///
     /// @fcn        InspirationHome.carry(_:)
     /// @brief      Handle carry for InspirationHome
@@ -240,6 +244,7 @@ struct InspirationHome: View {
         save { $0.carry(item.id, on: day) }
         selected = item.id
     }
+
 
     ///
     /// @fcn        InspirationHome.body
@@ -473,6 +478,7 @@ struct InspirationHome: View {
         }.padding(10).background(PlanningFormPalette.panel(for: scheme), in: RoundedRectangle(cornerRadius: 16))
     }
 
+
     ///
     /// @fcn        InspirationHome.heart(_:)
     /// @brief      Present heart in InspirationHome
@@ -491,6 +497,7 @@ struct InspirationHome: View {
             Image(systemName: item.favorite ? "heart.fill" : "heart").foregroundStyle(.pink).frame(width: 44, height: 44)
         }.accessibilityLabel(item.favorite ? "Remove from favorites" : "Add to favorites")
     }
+
 
     ///
     /// @fcn        InspirationHome.hero(_:browse:)
@@ -531,6 +538,7 @@ struct InspirationHome: View {
         .clipShape(RoundedRectangle(cornerRadius: 21))
     }
 
+
     ///
     /// @fcn        InspirationHome.carryButton(_:)
     /// @brief      Present carry button in InspirationHome
@@ -553,6 +561,7 @@ struct InspirationHome: View {
             }.buttonStyle(.bordered)
         }
     }
+
 
     ///
     /// @fcn        InspirationHome.rhythm
@@ -596,6 +605,7 @@ struct InspirationHome: View {
         }.padding().frame(maxWidth: .infinity, alignment: .leading)
             .background(.background, in: RoundedRectangle(cornerRadius: 16))
     }
+
 
     ///
     /// @fcn        InspirationHome.detail(_:)
@@ -708,6 +718,8 @@ private struct InspirationLandscape: View {
             /// @return     (CGPoint) point
             ///
             func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x*w, y: y*h) }
+
+
             context.fill(Path(CGRect(origin: .zero, size: size)), with: .linearGradient(
                 Gradient(colors: [.orange.opacity(0.8), Color(red: 1, green: 0.89, blue: 0.66), .teal]),
                 startPoint: .zero, endPoint: point(0, 1)))

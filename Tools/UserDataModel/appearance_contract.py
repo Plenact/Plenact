@@ -158,6 +158,7 @@ def validate_links(
                 for child in value:
                     walk(child)
 
+
         walk(appearance["payload"])
 
 
@@ -206,6 +207,7 @@ def validate_workspace(value: Any) -> bool:
         elif isinstance(value, list):
             for child in value:
                 yield from documents(child)
+
 
     validate_links(
         value["workspace_appearance"],

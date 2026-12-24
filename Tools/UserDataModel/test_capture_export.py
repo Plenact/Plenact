@@ -75,6 +75,7 @@ class ReadOnlyCaptureTests(unittest.TestCase):
         }
         self.write_preferences()
 
+
     ################################################################################################
     # @fcn        write_preferences
     # @brief      Write synthetic fixture input before running the read-only subject.
@@ -87,6 +88,7 @@ class ReadOnlyCaptureTests(unittest.TestCase):
         (self.source / "Preferences.plist").write_bytes(
             plistlib.dumps(self.preferences, fmt=plistlib.FMT_BINARY)
         )
+
 
     ################################################################################################
     # @fcn        fingerprint
@@ -102,6 +104,7 @@ class ReadOnlyCaptureTests(unittest.TestCase):
             for p in self.source.rglob("*")
             if p.is_file()
         }
+
 
     ################################################################################################
     # @fcn        test_portable_runtime_cannot_be_dropped_by_legacy_capture
@@ -123,6 +126,7 @@ class ReadOnlyCaptureTests(unittest.TestCase):
         self.assertFalse(output.exists())
         self.assertEqual(evidence.read_bytes(), b"retained synthetic canonical baseline")
 
+
     ################################################################################################
     # @fcn        test_native_migration_state_is_not_silently_dropped
     # @brief      Keep newer native journal/preview evidence in its original folder until capture
@@ -143,6 +147,7 @@ class ReadOnlyCaptureTests(unittest.TestCase):
         self.assertEqual(str(error.exception), "capture_v1_cannot_preserve_native_migration_state")
         self.assertFalse(output.exists())
         self.assertEqual(evidence.read_bytes(), b"synthetic retained identity evidence")
+
 
     ################################################################################################
     # @fcn        test_capture_preserves_bytes_and_never_claims_conversion
@@ -168,6 +173,7 @@ class ReadOnlyCaptureTests(unittest.TestCase):
         self.assertEqual(output.stat().st_mode & 0o777, 0o700)
         self.assertEqual((output / "manifest.json").stat().st_mode & 0o777, 0o600)
 
+
     ################################################################################################
     # @fcn        test_wrong_saved_boolean_type_is_not_coerced
     # @brief      A saved integer flag remains an integer and requires review rather than
@@ -187,6 +193,7 @@ class ReadOnlyCaptureTests(unittest.TestCase):
         self.assertIs(
             type(plistlib.loads((output / entry["value_file"]).read_bytes())["value"]), int
         )
+
 
     ################################################################################################
     # @fcn        test_corrupt_json_is_retained_without_examples_or_defaults
@@ -208,6 +215,7 @@ class ReadOnlyCaptureTests(unittest.TestCase):
             plistlib.loads((output / entry["value_file"]).read_bytes())["value"], b"not valid json"
         )
 
+
     ################################################################################################
     # @fcn        test_unknown_preferences_are_reported_without_copying_values
     # @brief      Unclassified keys block completeness and potential credentials stay out.
@@ -228,6 +236,7 @@ class ReadOnlyCaptureTests(unittest.TestCase):
             b"".join(p.read_bytes() for p in output.rglob("*") if p.is_file()),
         )
 
+
     ################################################################################################
     # @fcn        test_pending_recovery_is_captured_but_not_executed
     # @brief      Recovery state needs app-level handling; exporting must not run it.
@@ -246,6 +255,7 @@ class ReadOnlyCaptureTests(unittest.TestCase):
         self.assertEqual(self.fingerprint(), before)
         self.assertIn("pending_recovery_transaction", [e["code"] for e in manifest["diagnostics"]])
 
+
     ################################################################################################
     # @fcn        test_missing_media_is_reported_without_deleting_metadata
     # @brief      An unavailable original remains a reference, not an invented empty file.
@@ -260,6 +270,7 @@ class ReadOnlyCaptureTests(unittest.TestCase):
         self.assertEqual(manifest["files"], [])
         self.assertIn("missing_media_file", [e["code"] for e in manifest["diagnostics"]])
 
+
     ################################################################################################
     # @fcn        test_missing_store_does_not_create_starter_data
     # @brief      An absent calendar/profile remains absent in the capture inventory.
@@ -273,6 +284,7 @@ class ReadOnlyCaptureTests(unittest.TestCase):
         keys = {e["key"] for e in manifest["stores"]}
         self.assertNotIn("Plenact.CalendarWeeks.v1", keys)
         self.assertNotIn("Plenact.LocalProfile.v1", keys)
+
 
     ################################################################################################
     # @fcn        test_existing_output_and_input_overlap_are_rejected
@@ -290,6 +302,7 @@ class ReadOnlyCaptureTests(unittest.TestCase):
         with self.assertRaisesRegex(ContractError, "input_output_overlap"):
             capture(self.source, self.source / "capture")
 
+
     ################################################################################################
     # @fcn        test_symlink_source_media_is_rejected
     # @brief      Never follow a media link into credentials or unrelated folders.
@@ -305,6 +318,7 @@ class ReadOnlyCaptureTests(unittest.TestCase):
         with self.assertRaisesRegex(ContractError, "symlink_not_allowed"):
             capture(self.source, self.root / "capture")
         self.assertFalse((self.root / "capture").exists())
+
 
     ################################################################################################
     # @fcn        test_injected_copy_failure_removes_only_new_output
@@ -322,6 +336,7 @@ class ReadOnlyCaptureTests(unittest.TestCase):
         self.assertEqual(self.fingerprint(), before)
         self.assertFalse((self.root / "capture").exists())
 
+
     ################################################################################################
     # @fcn        test_truncated_export_fails_integrity_verification
     # @brief      Detect corruption after capture rather than trusting manifest status.
@@ -336,6 +351,7 @@ class ReadOnlyCaptureTests(unittest.TestCase):
         (output / manifest["files"][0]["blob_file"]).write_bytes(b"truncated")
         with self.assertRaisesRegex(ContractError, "capture_integrity_mismatch"):
             validate_capture(output)
+
 
     ################################################################################################
     # @fcn        test_manifest_cannot_read_outside_capture
@@ -352,6 +368,7 @@ class ReadOnlyCaptureTests(unittest.TestCase):
         (output / "manifest.json").write_text(json.dumps(manifest))
         with self.assertRaisesRegex(ContractError, "unsafe_capture_path"):
             validate_capture(output)
+
 
     ################################################################################################
     # @fcn        test_manifest_symlink_and_unsafe_source_paths_are_rejected
@@ -374,6 +391,7 @@ class ReadOnlyCaptureTests(unittest.TestCase):
         with self.assertRaisesRegex(ContractError, "symlink_not_allowed"):
             validate_capture(output)
 
+
     ################################################################################################
     # @fcn        test_future_store_version_is_preserved_and_reported
     # @brief      Do not decode unsupported documents through fallback defaults.
@@ -387,6 +405,7 @@ class ReadOnlyCaptureTests(unittest.TestCase):
         self.write_preferences()
         manifest = capture(self.source, self.root / "capture")
         self.assertIn("unsupported_store_version", [e["code"] for e in manifest["diagnostics"]])
+
 
     ################################################################################################
     # @fcn        test_external_source_change_aborts_without_publishing_capture
@@ -416,6 +435,7 @@ class ReadOnlyCaptureTests(unittest.TestCase):
             self.write_preferences()
             return result
 
+
         with patch.object(capture_export, "copy_media", side_effect=changed_source):
             with self.assertRaisesRegex(ContractError, "source_changed_during_capture"):
                 capture(self.source, self.root / "capture")
@@ -426,6 +446,7 @@ class ReadOnlyCaptureTests(unittest.TestCase):
             ],
             [],
         )
+
 
     ################################################################################################
     # @fcn        test_all_media_areas_preserve_duplicate_bytes_and_distinct_paths
@@ -450,6 +471,7 @@ class ReadOnlyCaptureTests(unittest.TestCase):
             if entry["source_relative_path"].endswith("shared.bin")
         ]
         self.assertEqual(len(set(shared)), 1)
+
 
     ################################################################################################
     # @fcn        test_new_workspace_definitions_are_closed_and_valid

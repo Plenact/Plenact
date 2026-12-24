@@ -774,6 +774,7 @@ enum BuiltInCardSubtitles
         }
     }
 
+
     ///
     /// @fcn        BuiltInCardSubtitles.collection(_:)
     /// @brief      Return a seed collection whose active Cards carry authored or derived subtitles
@@ -789,6 +790,7 @@ enum BuiltInCardSubtitles
         result.lists = lists(result.lists)
         return result
     }
+
 
     ///
     /// @fcn        BuiltInCardSubtitles.enriched(_:)
@@ -883,9 +885,12 @@ enum BuiltInCardLabels
                 }
             } }?.0
         }
+
+
         result.labelIDs = [match(source.word) ?? match(source.listTitle) ?? "day-personal"]
         return result
     }
+
 
     ///
     /// @fcn        BuiltInCardLabels.lists(_:)
@@ -906,6 +911,7 @@ enum BuiltInCardLabels
             return list
         }
     }
+
 
     ///
     /// @fcn        BuiltInCardLabels.collection(_:)

@@ -226,6 +226,8 @@ enum MigrationAssetPreview
                 }
             }
         }
+
+
         for record in records where record["record_type"] as? String != "unavailable_reference"
         {
             walk(record["payload"]!, record: record["id"] as! String, path: "/payload")

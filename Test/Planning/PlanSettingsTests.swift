@@ -33,6 +33,7 @@ final class PlanSettingsTests: XCTestCase
         XCTAssertEqual(pages.count, Set(pages).count)
     }
 
+
     ///
     /// @fcn        PlanSettingsTests.testDefaultCardLayoutSeedsNewCardsAndResetsForFutureCards
     /// @brief      Verify default card layout seeds new cards and resets for future cards
@@ -397,6 +398,7 @@ extension PlanSettingsTests
         XCTAssertNotNil(FirstRunSetup.pending(in: defaults), "Personalization can be reopened explicitly")
     }
 
+
     ///
     /// @fcn        PlanSettingsTests.testFreshWeekIsNeutralAndJmrRequiresExplicitSelection
     /// @brief      Keep fresh Weeks empty while retaining Jmr and every other existing template
@@ -434,6 +436,7 @@ extension PlanSettingsTests
             "Selecting a template does not create a local profile or online account")
     }
 
+
     ///
     /// @fcn        PlanSettingsTests.testFirstRunFailedDefaultChoiceDoesNotCompleteOrRewriteTemplates
     /// @brief      Reject an unavailable selected routine while retaining progress and saved
@@ -462,6 +465,7 @@ extension PlanSettingsTests
         XCTAssertEqual(FirstRunSetup.pending(in: defaults), progress)
         XCTAssertEqual(defaults.data(forKey: PlanningRoutineStore.key), bytes)
     }
+
 
     ///
     /// @fcn        PlanSettingsTests.testFirstRunScreensRenderWithoutWriting
@@ -584,6 +588,7 @@ extension PlanSettingsTests
         XCTAssertEqual(draft.template?.name, "My next version")
     }
 
+
     ///
     /// @fcn        PlanSettingsTests.testGuidedWeekAnchorsAndSavedOnlyDefault
     /// @brief      Map each weekday correctly and permit an explicitly saved Week as the future
@@ -624,6 +629,7 @@ extension PlanSettingsTests
         XCTAssertTrue(try PlanningRoutineStore.newWeek(for: .now, calendar: .current,
             defaults: defaults).hasContent)
     }
+
 
     ///
     /// @fcn        PlanSettingsTests.testGuidedRoutineScreensRenderWithoutPublishing
@@ -781,6 +787,7 @@ extension PlanSettingsTests
         XCTAssertFalse(try XCTUnwrap(FirstRunSetup.pending(in: defaults)).useAsDefault)
     }
 
+
     ///
     /// @fcn        PlanSettingsTests.testTurningFutureWeeksOffClearsPriorDefaultWithoutChangingCurrentPlans
     /// @brief      Verify turning future weeks off clears prior default without changing current
@@ -853,6 +860,7 @@ extension PlanSettingsTests
         XCTAssertEqual(draft, review)
     }
 
+
     ///
     /// @fcn        PlanSettingsTests.testShapeWeekResumesBeforePublishingAndMapsLocalTimes
     /// @brief      Verify shape week resumes before publishing and maps local times
@@ -907,6 +915,7 @@ extension PlanSettingsTests
         XCTAssertTrue(try PlanningRoutineStore.load(from: defaults).templates.contains { $0.id == template.id })
         XCTAssertNil(defaults.object(forKey: PlanningCalendarStore.key))
     }
+
 
     ///
     /// @fcn        PlanSettingsTests.testShapeWeekRequiresValidActivitiesAndSupportsOlderDrafts
@@ -969,6 +978,7 @@ extension PlanSettingsTests {
         return (library, PlanningCalendarDocument(currentWeekKey: weeks[2].startKey, firstWeekday: 2, weeks: weeks))
     }
 
+
     ///
     /// @fcn        PlanSettingsTests.testRoutineProvenanceSurvivesMovesAndCodingButCopiesAreIndependent
     /// @brief      Verify routine provenance survives moves and coding but copies are independent
@@ -999,6 +1009,7 @@ extension PlanSettingsTests {
         XCTAssertNil(try JSONDecoder().decode(KanbanCard.self, from: JSONEncoder().encode(old)).routineOrigin)
     }
 
+
     ///
     /// @fcn        PlanSettingsTests.testRoutineReflectionRequiresDistinctWeeksAndNeverRewritesLivePlans
     /// @brief      Verify routine reflection requires distinct weeks and never rewrites live plans
@@ -1024,6 +1035,8 @@ extension PlanSettingsTests {
         func report() -> RoutineLookBack {
             RoutineLookBack.read(document, week: document.currentWeekKey, library: library, calendar: calendar, now: now)
         }
+
+
         XCTAssertNil(report().suggestion)
         for i in document.weeks.indices {
             var week = document.weeks[i]
@@ -1052,6 +1065,7 @@ extension PlanSettingsTests {
         XCTAssertNil(suggestion.preview(in: preview))
     }
 
+
     ///
     /// @fcn        PlanSettingsTests.testRoutineTimePatternSkipsDuplicatesAndPreservesDuration
     /// @brief      Verify routine time pattern skips duplicates and preserves duration
@@ -1077,6 +1091,8 @@ extension PlanSettingsTests {
             RoutineLookBack.read(document, week: document.currentWeekKey, library: library,
                                  calendar: document.calendar, now: now).suggestion
         }
+
+
         for i in document.weeks.indices {
             let day = try XCTUnwrap(document.weeks[i].collection.lists.firstIndex { !$0.cards.isEmpty })
             var card = document.weeks[i].collection.lists[day].cards[0]

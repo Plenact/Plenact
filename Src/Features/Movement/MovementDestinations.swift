@@ -65,6 +65,7 @@ struct CardMoveResult
             return true
         }
 
+
         if var week = access.document.weeks.first(where: { $0.id == ownerID })
         {
             return apply(to: &week.collection) && access.saveWeek(week)
@@ -508,6 +509,7 @@ struct CardDestinationMenu: View
         return (destination.columnTitle ?? destination.title) == card.listTitle
     }
 
+
     ///
     /// @fcn        CardDestinationMenu.completeMove(_:)
     /// @brief      Report a completed Card move or dismiss the original presentation
@@ -529,6 +531,7 @@ struct CardDestinationMenu: View
             onMoved()
         }
     }
+
 
     ///
     /// @fcn        CardDestinationMenu.body

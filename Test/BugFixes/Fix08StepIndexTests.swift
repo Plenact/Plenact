@@ -45,6 +45,8 @@ final class Fix08StepIndexTests: XCTestCase {
             /// @return     ([PlanningSearchResult]) load
             ///
             func load() -> [PlanningSearchResult] { builds += 1; return sources }
+
+
             let start = ContinuousClock.now
             for _ in 0..<10 {
                 let graph = cache.graph(owner: owner, cardID: 1, sources: load(), overrides: [:])

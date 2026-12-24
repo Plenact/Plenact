@@ -95,6 +95,7 @@ struct PlanningCalendarAccess
         return true
     }
 
+
     ///
     /// @fcn        PlanningCalendarAccess.allRetainedLists
     /// @brief      Resolve all retained lists for PlanningCalendarAccess
@@ -129,6 +130,7 @@ struct PlanningCalendarAccess
         stepCache.graph(owner: owner, cardID: cardID, sources: searchableItems,
                         overrides: document.checklistLinkWeeks ?? [:])
     }
+
 
     ///
     /// @fcn        PlanningCalendarAccess.searchableItems

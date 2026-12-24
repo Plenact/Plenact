@@ -48,6 +48,7 @@ struct RoutineOriginSection: View {
         value.intent.when?.expression.title ?? value.date.map { value.kind.label(for: $0) } ?? "Flexible"
     }
 
+
     ///
     /// @fcn        RoutineOriginSection.body
     /// @brief      Build the routine origin section interface
@@ -246,6 +247,7 @@ struct RoutineLookBack {
         return calendar.component(.hour, from: date) * 60 + calendar.component(.minute, from: date)
     }
 
+
     ///
     /// @fcn        RoutineLookBack.read(_:week:library:calendar:now:)
     /// @brief      Read past activity for the routine review
@@ -362,6 +364,7 @@ struct RoutineReflection: View {
         }
         report = RoutineLookBack.read(document, week: week, library: library, calendar: calendar)
     }
+
 
     ///
     /// @fcn        RoutineReflection.body

@@ -45,7 +45,6 @@ enum StudioUnsplash
     }
 
 
-
     ///
     /// @fcn        StudioUnsplash.saveKey(_:)
     /// @brief      Store or clear the provider access key securely
@@ -98,7 +97,6 @@ enum StudioUnsplash
     }
 
 
-
     ///
     /// @fcn        StudioUnsplash.request(_:)
     /// @brief      Send one credential-bearing provider API request
@@ -133,7 +131,6 @@ enum StudioUnsplash
 
         return data
     }
-
 
 
     ///

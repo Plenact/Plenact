@@ -62,6 +62,7 @@ struct RoutineShape: Codable, Equatable
         goal = Activity(days: [calendar.firstWeekday == 1 ? 7 : calendar.firstWeekday - 1])
     }
 
+
     ///
     /// @fcn        RoutineShape.weekdays(_:)
     /// @brief      Resolve weekdays for RoutineShape
@@ -75,6 +76,7 @@ struct RoutineShape: Codable, Equatable
     {
         (0..<7).map { (calendar.firstWeekday - 1 + $0) % 7 + 1 }
     }
+
 
     ///
     /// @fcn        RoutineShape.activities
@@ -125,6 +127,7 @@ struct RoutineShape: Codable, Equatable
         activities.filter { $0.days.contains(day) }
             .sorted { ($0.minutes ?? 1440) < ($1.minutes ?? 1440) }
     }
+
 
     ///
     /// @fcn        RoutineShape.count

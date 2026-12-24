@@ -182,6 +182,7 @@ enum KanbanBoardPersistence
         scheduleDrain()
     }
 
+
     ///
     /// @fcn        KanbanBoardPersistence.scheduleDrain
     /// @brief      Drain pending Board snapshots on the serial persistence queue
@@ -196,6 +197,7 @@ enum KanbanBoardPersistence
             while let batch = batches.take() { write(batch) }
         }
     }
+
 
     ///
     /// @fcn        KanbanBoardPersistence.write(_:)
@@ -325,6 +327,7 @@ final class BoardSaveBatcher: @unchecked Sendable
         return true
     }
 
+
     ///
     /// @fcn        BoardSaveBatcher.take
     /// @brief      Claim the next queued domain unless a checked-save barrier is active
@@ -338,6 +341,7 @@ final class BoardSaveBatcher: @unchecked Sendable
         guard barriers == 0, !order.isEmpty else { draining = false; return nil }
         return pending.removeValue(forKey: order.removeFirst())
     }
+
 
     ///
     /// @fcn        BoardSaveBatcher.beginBarrier
@@ -355,6 +359,7 @@ final class BoardSaveBatcher: @unchecked Sendable
         order.removeAll()
         return captured
     }
+
 
     ///
     /// @fcn        BoardSaveBatcher.endBarrier

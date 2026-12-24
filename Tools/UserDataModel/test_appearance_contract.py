@@ -52,6 +52,7 @@ class AppearanceModelTests(unittest.TestCase):
 
         return load_json(CONTRACTS_11 / "Fixtures/complete-workspace.json")
 
+
     ################################################################################################
     # @fcn        test_composition_keeps_the_base_version_unchanged
     # @brief      Verify composition keeps the base version unchanged.
@@ -75,6 +76,7 @@ class AppearanceModelTests(unittest.TestCase):
                 "workspace-export.schema.json",
             )
 
+
     ################################################################################################
     # @fcn        test_global_default_and_explicit_empty_library
     # @brief      Verify global default and explicit empty library.
@@ -93,6 +95,7 @@ class AppearanceModelTests(unittest.TestCase):
         value["workspace_appearance"]["payload"]["week_board_defaults"]["subtitle_italic"] = 0
         with self.assertRaises(ContractError):
             validate_workspace(value)
+
 
     ################################################################################################
     # @fcn        test_order_membership_workspace_and_identity
@@ -117,6 +120,7 @@ class AppearanceModelTests(unittest.TestCase):
             with self.assertRaises(ContractError):
                 validate_workspace(value)
 
+
     ################################################################################################
     # @fcn        test_old_clients_cannot_strip_the_metadata
     # @brief      Verify old clients cannot strip the metadata.
@@ -139,6 +143,7 @@ class AppearanceModelTests(unittest.TestCase):
         value["artwork_library"] = None
         self.assertEqual(downgrade(value), value["base_workspace"])
 
+
     ################################################################################################
     # @fcn        test_base_and_new_records_do_not_mix_in_the_legacy_stream
     # @brief      Verify base and new records do not mix in the legacy stream.
@@ -153,6 +158,7 @@ class AppearanceModelTests(unittest.TestCase):
         with self.assertRaises(ContractError):
             validate_records([self.fixture()["artwork_library"]])
 
+
     ################################################################################################
     # @fcn        test_registry_and_all_examples
     # @brief      Verify registry and all examples.
@@ -165,6 +171,7 @@ class AppearanceModelTests(unittest.TestCase):
         from appearance_contract import check_definition
 
         self.assertEqual(check_definition(), (3, 3))
+
 
     ################################################################################################
     # @fcn        test_authored_order_is_not_sorted_or_repainted
@@ -187,6 +194,7 @@ class AppearanceModelTests(unittest.TestCase):
         self.assertTrue(validate_workspace(value))
         self.assertEqual(value["artwork_library"]["payload"]["artwork_ids"], expected)
         self.assertEqual(value["base_workspace"], before)
+
 
     ################################################################################################
     # @fcn        test_pending_local_deletions_retain_records_and_refuse_downgrade

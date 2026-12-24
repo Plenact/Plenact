@@ -140,6 +140,7 @@ extension PlenactBoardDocumentTests
             preferences.todayFocusEntries(in: cards, importantCardIDs: important, bookmarkedCardIDs: saved)
         }
 
+
         XCTAssertEqual(entries().map(\.id), [1, 4])
         XCTAssertEqual(entries().first?.heading, "Important to me")
 
@@ -208,6 +209,7 @@ extension PlenactBoardDocumentTests
         {
             calendar.date(from: DateComponents(year: 2026, month: 10, day: day, hour: hour))!
         }
+
 
         var cards = (0 ..< 8).map       /* Card records under consideration */
         {
@@ -454,6 +456,7 @@ extension PlenactBoardDocumentTests
             PlanningDate.date(key, calendar: calendar)!
         }
 
+
         var prior = PeriodicReviewRecord(       /* Prior comparison fixture */
             title: "First quarter", start: date("2026-01-01"), end: date("2026-03-31"), calendar: calendar)
 
@@ -551,6 +554,7 @@ extension PlenactBoardDocumentTests
             calendar.date(from: DateComponents(year: 2026, month: 10, day: day, hour: hour, minute: minute))!
         }
 
+
         var preferences = ReviewRhythmPreferences()     /* Planning and display choices */
 
         XCTAssertTrue(preferences.dailyInvitations);
@@ -581,6 +585,7 @@ extension PlenactBoardDocumentTests
                 kind, now: now, preferences: preferences, calendar: calendar, completed: completed,
                 deferredUntil: deferred)
         }
+
 
         XCTAssertFalse(due(.daily, date(19, 20, 29)))
         XCTAssertTrue(due(.daily, date(19, 20, 30)))
@@ -2071,6 +2076,7 @@ extension PlenactBoardDocumentTests
             }
         }
 
+
         for dark in [false, true]
         {
             XCTAssertNil(TodayFocusFilterColor.rgb(upNext: false, important: false, bookmarked: false, dark: dark))
@@ -2170,6 +2176,7 @@ extension PlenactBoardDocumentTests
         XCTAssertTrue(try DayListHistoryStore.load(from: reopened, now: .now.addingTimeInterval(31 * 86400)).isEmpty)
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testDayHistoryTracksEditsAndMovesWithoutTreatingMovesAsDeletions
     /// @brief      Verify Day history records edits and moves without misclassifying moved items as
@@ -2205,6 +2212,7 @@ extension PlenactBoardDocumentTests
         XCTAssertFalse(history.contains(where: { $0.deletedCard != nil }))
         XCTAssertTrue(history.allSatisfy { $0.ownerID == week.id })
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testDayHistoryRollsBackWithFailedCalendarTransaction
@@ -2306,6 +2314,7 @@ private final class JournalPreparationTestDefaults: UserDefaults
         acceptsSynchronization && super.synchronize()
     }
 }
+
 
 /// @section Purpose
 ///     Cover Day History rollback and recovery-journal compatibility using isolated preferences
@@ -2410,6 +2419,7 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(library.lists[0].cards.count, 3, "Candidate selection does not mutate the workspace")
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testBrewQuietDestinationAndCapture
     /// @brief      Verify brew quiet destination and capture
@@ -2452,6 +2462,7 @@ extension PlenactBoardDocumentTests
             XCTAssertFalse(updated.appearsInLibrary)
         }
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testBrewMovePreservesScheduleAndRediscoveryIsOptional
@@ -2502,6 +2513,7 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(restored.planReminder, card.planReminder)
         XCTAssertFalse(library[0].appearsInLibrary)
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testNextRecommendationsUseDatesAndOwnerQualifiedMoveHistory
@@ -2652,6 +2664,7 @@ extension PlenactBoardDocumentTests
         ///
         func descendants(_ view: UIView) -> [UIView] { [view] + view.subviews.flatMap(descendants) }
 
+
         ///
         /// @fcn        PlenactBoardDocumentTests.testVisionReturnAdvancesThenDismissesWithoutSaving.field(_:)
         /// @brief      Resolve field
@@ -2668,6 +2681,8 @@ extension PlenactBoardDocumentTests
             try XCTUnwrap(descendants(host.view).compactMap { $0 as? UITextView }
                 .first { $0.accessibilityIdentifier == "vision." + name })
         }
+
+
         let first = try field("intention")
         XCTAssertTrue(first.becomeFirstResponder())
         try await Task.sleep(for: .milliseconds(400))
@@ -2737,6 +2752,8 @@ extension PlenactBoardDocumentTests
             return PlanningSearchResult(weekKey: week.startKey, collectionID: week.id,
                 collectionTitle: week.rangeTitle, listID: try XCTUnwrap(week.dayListIDs[day]), listTitle: day, card: card)
         }
+
+
         let monday = try item(1, "2026-12-14", routine: template)
         let tuesday = try item(2, "2026-12-15", routine: template)
         let friday = try item(3, "2026-12-18", routine: template)
@@ -2763,6 +2780,8 @@ extension PlenactBoardDocumentTests
         {
             PriorityChoices(sources: sources, weeks: [week], target: target, priorities: selected, query: query)
         }
+
+
         let result = choices(day)
         XCTAssertEqual(result.routines.count, 3)
         XCTAssertEqual(result.other, [independent])

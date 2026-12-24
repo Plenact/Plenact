@@ -28,6 +28,7 @@ final class LibrarySavedFilterTests: XCTestCase
     private func filter() -> LibrarySavedFilter
     { var f = LibrarySavedFilter(); f.name = "Plenact"; f.labelIDs = ["plenact"]; return f }
 
+
     ///
     /// @fcn        LibrarySavedFilterTests.card(_:labels:note:)
     /// @brief      Resolve card for LibrarySavedFilterTests
@@ -41,6 +42,7 @@ final class LibrarySavedFilterTests: XCTestCase
     ///
     private func card(_ id: Int = 1, labels: [String] = ["plenact"], note: Bool = false) -> KanbanCard
     { KanbanCard(id: id, word: "A useful idea", listTitle: "Ideas", labelIDs: labels, presentation: note ? .note : .card) }
+
 
     ///
     /// @fcn        LibrarySavedFilterTests.owner(_:)
@@ -58,6 +60,7 @@ final class LibrarySavedFilterTests: XCTestCase
         return result
     }
 
+
     ///
     /// @fcn        LibrarySavedFilterTests.defaults
     /// @brief      Resolve defaults for LibrarySavedFilterTests
@@ -66,6 +69,7 @@ final class LibrarySavedFilterTests: XCTestCase
     /// @return     (UserDefaults) defaults
     ///
     private func defaults() -> UserDefaults { UserDefaults(suiteName: "Plenact.SavedFilterTests." + UUID().uuidString)! }
+
 
     ///
     /// @fcn        LibrarySavedFilterTests.testBrewFiltersKeepListOrderAndMapVisibleMoves
@@ -101,6 +105,7 @@ final class LibrarySavedFilterTests: XCTestCase
         }
     }
 
+
     ///
     /// @fcn        LibrarySavedFilterTests.testAnyEveryAndKindsRespectStableLabels
     /// @brief      Verify any every and kinds respect stable labels
@@ -123,6 +128,7 @@ final class LibrarySavedFilterTests: XCTestCase
         XCTAssertFalse(f.includes(card(labels: ["plenact", "bug"], note: true), availableLabelIDs: available))
     }
 
+
     ///
     /// @fcn        LibrarySavedFilterTests.testMissingLabelsNeverBroadenEveryRuleOrMatchStaleAssignments
     /// @brief      Verify missing labels never broaden every rule or match stale assignments
@@ -143,6 +149,7 @@ final class LibrarySavedFilterTests: XCTestCase
         XCTAssertFalse(f.includes(stale, availableLabelIDs: ["plenact"]))
     }
 
+
     ///
     /// @fcn        LibrarySavedFilterTests.testResultsRetainOwnersAndExcludeArchivesAndDividers
     /// @brief      Verify results retain owners and exclude archives and dividers
@@ -161,6 +168,7 @@ final class LibrarySavedFilterTests: XCTestCase
         XCTAssertEqual(Set(results.map(\.collectionID)), [a.id, b.id])
         XCTAssertEqual(Set(results.map(\.id)).count, 2)
     }
+
 
     ///
     /// @fcn        LibrarySavedFilterTests.testQueryNarrowingAndLiveMembershipDoNotChangeSource
@@ -181,6 +189,7 @@ final class LibrarySavedFilterTests: XCTestCase
         source.lists[0].cards[0].labelIDs = []
         XCTAssertEqual(f.results(in: [source], availableLabelIDs: ["plenact"]).count, 1)
     }
+
 
     ///
     /// @fcn        LibrarySavedFilterTests.testDefinitionsRoundTripOrderAndRemovalWithoutSourceChanges
@@ -207,6 +216,7 @@ final class LibrarySavedFilterTests: XCTestCase
         try LibrarySavedFilterStore.save(removed, replacing: reordered, to: d)
         XCTAssertEqual(try LibrarySavedFilterStore.load(from: d).filters, [next.filters[0]])
     }
+
 
     ///
     /// @fcn        LibrarySavedFilterTests.testInvalidDuplicateAndFutureDefinitionsAreRejectedWithoutOverwriting
@@ -237,6 +247,7 @@ final class LibrarySavedFilterTests: XCTestCase
         XCTAssertEqual(d.data(forKey: LibrarySavedFilterStore.key), future)
     }
 
+
     ///
     /// @fcn        LibrarySavedFilterTests.result(_:index:)
     /// @brief      Resolve result for LibrarySavedFilterTests
@@ -250,6 +261,7 @@ final class LibrarySavedFilterTests: XCTestCase
     private func result(_ owner: PersonalCollection, index: Int = 0) -> PlanningSearchResult
     { .init(weekKey: nil, collectionID: owner.id, collectionTitle: owner.title, listID: owner.lists[0].id,
             listTitle: owner.lists[0].title, card: owner.lists[0].cards[index]) }
+
 
     ///
     /// @fcn        LibrarySavedFilterTests.testCompletionPreservesOwnerAndRecordsCompleteAndReopen
@@ -276,6 +288,7 @@ final class LibrarySavedFilterTests: XCTestCase
         XCTAssertFalse(original.lists[0].cards[0].isTitleChecked)
     }
 
+
     ///
     /// @fcn        LibrarySavedFilterTests.testCompletionRejectsLockedNotesArchivedAndReusedIdentity
     /// @brief      Verify completion rejects locked notes archived and reused identity
@@ -296,6 +309,7 @@ final class LibrarySavedFilterTests: XCTestCase
         changed = original; changed.lists[0].isArchived = true
         XCTAssertNil(LibrarySavedFilterCompletion.updatedOwner(for: source, in: changed, completed: true))
     }
+
 
     ///
     /// @fcn        LibrarySavedFilterTests.testCompletionUsesCheckedLibrarySaveAndSharedReflection
@@ -332,6 +346,7 @@ final class LibrarySavedFilterTests: XCTestCase
         XCTAssertNil(state.completionSuggestion)
     }
 
+
     ///
     /// @fcn        LibrarySavedFilterTests.testDatedCompletionConfirmsPastDayAndSavesOnlyItsWeek
     /// @brief      Verify dated completion confirms past day and saves only its week
@@ -363,6 +378,7 @@ final class LibrarySavedFilterTests: XCTestCase
         state.toggleCompletion(source, access: access, confirmsPastDay: true)
         XCTAssertEqual(saves, 1, "A stale confirmation must not undo or repeat completion")
     }
+
 
     ///
     /// @fcn        LibrarySavedFilterTests.testFilteredCardAndNoteDeletionUseSharedUndoAndRestoreBookmarks
@@ -398,6 +414,7 @@ final class LibrarySavedFilterTests: XCTestCase
         }
     }
 
+
     ///
     /// @fcn        LibrarySavedFilterTests.testFilteredDeletionRejectsStaleLockedAndArchivedTargetsAndFailedSave
     /// @brief      Verify filtered deletion rejects stale locked and archived targets and failed
@@ -425,6 +442,7 @@ final class LibrarySavedFilterTests: XCTestCase
         XCTAssertTrue(history.deletions.isEmpty, "A rejected save must not offer an Undo for a deletion that never happened")
         XCTAssertEqual(original.lists[0].cards.count, 1)
     }
+
 
     ///
     /// @fcn        LibrarySavedFilterTests.testResultPresentationIsRetainedOutsideLazyListRows
@@ -459,6 +477,7 @@ final class LibrarySavedFilterTests: XCTestCase
         { try await Task.sleep(for: .milliseconds(100)) }
         XCTAssertNil(controller.presentedViewController)
     }
+
 
     ///
     /// @fcn        LibrarySavedFilterTests.testNativeMenuManagerAndEditorRenderWithoutWrites
@@ -499,6 +518,7 @@ final class LibrarySavedFilterTests: XCTestCase
 
 }
 
+
 extension LibrarySavedFilterTests
 {
     ///
@@ -532,6 +552,7 @@ extension LibrarySavedFilterTests
         XCTAssertTrue(query.includes(item, availableLabelIDs: Set(catalog.labels.map(\.id))))
     }
 
+
     ///
     /// @fcn        LibrarySavedFilterTests.testFilterLabelCreationReusesCaseInsensitiveNameWithoutChangingColorOrIdentity
     /// @brief      Verify filter label creation reuses case insensitive name without changing color
@@ -552,6 +573,7 @@ extension LibrarySavedFilterTests
         XCTAssertEqual(selected, existing)
         XCTAssertEqual(catalog, baseline)
     }
+
 
     ///
     /// @fcn        LibrarySavedFilterTests.testFilterLabelCreationValidatesBeforeChangingCatalogAndSupportsEmptyCatalog
@@ -628,6 +650,8 @@ extension LibrarySavedFilterTests
         func ids() -> [Int] {
             query.results(in: owners, availableLabelIDs: membership.ids, parents: membership.parents).map(\.card.id)
         }
+
+
         query.labelIDs = [roots[0].id]
         XCTAssertEqual(ids(), [1, 3, 4])
         query.labelIDs = [children[1].id]
@@ -638,6 +662,7 @@ extension LibrarySavedFilterTests
         XCTAssertEqual(restored.brewMatches(cards, categoryID: nil, saved: query).map(\.id), [1, 3])
         XCTAssertEqual(cards[0].labelIDs, assigned)
     }
+
 
     ///
     /// @fcn        LibrarySavedFilterTests.testSublabelsLeaveLegacyDottedNamesIndependentAndRejectInvalidParents
@@ -701,6 +726,8 @@ extension LibrarySavedFilterTests
         /// @return     ([LibraryPlateItem]) shelf
         ///
         func shelf() -> [LibraryPlateItem] { LibraryPlateSelection.items(in: [live], important: [], now: now) }
+
+
         let tile = try XCTUnwrap(shelf().first)
         XCTAssertTrue(tile.canToggleCompletion)
         let state = LibrarySavedFilterState()
@@ -721,6 +748,7 @@ extension LibrarySavedFilterTests
         XCTAssertEqual(saves, 3, "A previous Undo must never reopen a later completion")
         XCTAssertTrue(shelf().isEmpty)
     }
+
 
     ///
     /// @fcn        LibrarySavedFilterTests.testComingSoonHoldExcludesNotesLockedAndInactiveCards

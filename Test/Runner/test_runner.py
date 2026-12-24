@@ -64,6 +64,7 @@ class RunnerTests(unittest.TestCase):
         self.assertIn("Incomplete scale 1000", sample["errors"])
         self.assertTrue(perf.summarize("", "quick")["errors"])
 
+
     ################################################################################################
     # @fcn        test_performance_selection_and_delta
     # @brief      Verify performance selection and delta.
@@ -85,6 +86,7 @@ class RunnerTests(unittest.TestCase):
             "Unexpected workload quick",
             perf.summarize("PLPERF quick search 100 7 4 100 210", "weekly")["errors"],
         )
+
 
     ################################################################################################
     # @fcn        test_schedule_suite_includes_each_file_and_requires_stress_evidence
@@ -114,6 +116,7 @@ class RunnerTests(unittest.TestCase):
             "Incomplete schedule relocation",
             qa.performance.summarize(sample.replace("1000", "999"), "quick")["errors"],
         )
+
 
     ################################################################################################
     # @fcn        test_capture_save_does_not_force_keyboard_layout
@@ -152,6 +155,7 @@ class RunnerTests(unittest.TestCase):
                         "Leave keyboard dismissal to the composer after saving",
                     )
 
+
     ################################################################################################
     # @fcn        test_numbered_outputs_never_overwrite_and_are_race_safe
     # @brief      Verify numbered outputs never overwrite and are race safe.
@@ -171,6 +175,7 @@ class RunnerTests(unittest.TestCase):
             self.assertEqual(len(set(paths)), 12)
             self.assertEqual((p / "out_0001/evidence").read_text(), "retained")
 
+
     ################################################################################################
     # @fcn        test_inventory_and_every_profile_have_unique_real_methods
     # @brief      Verify inventory and every profile have unique real methods.
@@ -187,6 +192,7 @@ class RunnerTests(unittest.TestCase):
             self.assertTrue(selected)
             self.assertTrue(set(t["id"] for t in selected) <= set(t["id"] for t in tests))
         self.assertEqual(qa.select("production_test", tests), tests)
+
 
     ################################################################################################
     # @fcn        test_stability_includes_inline_actor_and_rejects_missing_tests
@@ -215,6 +221,7 @@ class RunnerTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "Missing stability tests"):
                 qa.select("stability_01_03", [t for t in inventory if t["id"] != removed])
 
+
     ################################################################################################
     # @fcn        test_stability_04_09_fails_closed
     # @brief      Verify stability 04 09 fails closed.
@@ -230,6 +237,7 @@ class RunnerTests(unittest.TestCase):
         for removed in selected:
             with self.assertRaisesRegex(RuntimeError, "Missing stability tests"):
                 qa.select("stability_04_09", [t for t in tests if t != removed])
+
 
     ################################################################################################
     # @fcn        test_zero_missing_failed_and_skipped_results_fail_closed
@@ -249,6 +257,7 @@ class RunnerTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 qa.verify_summary(s, 2)
         self.assertEqual(qa.verify_summary({"result": "Passed", "passedTests": 2}, 2)["passed"], 2)
+
 
     ################################################################################################
     # @fcn        test_manual_evidence_requires_exact_commit_build_and_every_check
@@ -276,6 +285,7 @@ class RunnerTests(unittest.TestCase):
         evidence["checks"][qa.MANUAL[0]]["status"] = "pending"
         self.assertTrue(qa.evidence_errors(evidence, "abc", "1.8 (10)"))
 
+
     ################################################################################################
     # @fcn        test_failed_commands_preserve_exit_code_and_log
     # @brief      Verify failed commands preserve exit code and log.
@@ -294,6 +304,7 @@ class RunnerTests(unittest.TestCase):
             self.assertEqual(run.steps[0]["exitCode"], 7)
             self.assertIn("diagnostic", (Path(d) / "failure.log").read_text())
 
+
     ################################################################################################
     # @fcn        test_command_timeout_is_not_a_pass
     # @brief      Verify command timeout is not a pass.
@@ -310,6 +321,7 @@ class RunnerTests(unittest.TestCase):
             with self.assertRaises(subprocess.TimeoutExpired):
                 run.command("timeout", [qa.sys.executable, "-c", "import time;time.sleep(10)"])
             self.assertEqual(run.steps[0]["exitCode"], 124)
+
 
     ################################################################################################
     # @fcn        test_reports_escape_html_and_produce_machine_failure
@@ -336,6 +348,7 @@ class RunnerTests(unittest.TestCase):
             self.assertEqual(json.loads((p / "summary.json").read_text())["exitCode"], 1)
             self.assertIn('failures="1"', (p / "gate-junit.xml").read_text())
 
+
     ################################################################################################
     # @fcn        test_plan_reports_are_not_test_passes
     # @brief      Verify plan reports are not test passes.
@@ -360,6 +373,7 @@ class RunnerTests(unittest.TestCase):
             self.assertIn("<skipped", (p / "gate-junit.xml").read_text())
             self.assertIn("native-tests", json.loads((p / "summary.json").read_text())["notRun"])
             self.assertIn("release-notes", json.loads((p / "summary.json").read_text())["notRun"])
+
 
     ################################################################################################
     # @fcn        test_native_timeout_stops_before_xcode_restart

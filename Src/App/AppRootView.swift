@@ -185,6 +185,7 @@ struct AppRootView: View
         if !launchOverlayVisible { returnToTodayFadeID = UUID() }
     }
 
+
     ///
     /// @fcn        AppRootView.body
     /// @brief      Load the Week snapshot before exposing the navigation shell
@@ -1141,6 +1142,7 @@ struct AppRootView: View
         return access.saveLibrary(updated)
     }
 
+
     ///
     /// @fcn        AppRootView.restoreActivityItem(_:)
     /// @brief      Merge into the live owner. Never overwrite unrelated edits with a pre-delete
@@ -1168,6 +1170,7 @@ struct AppRootView: View
               let restored = deletion.restoredActivityOwner(owner) else { return false }
         return access.saveLibrary(restored)
     }
+
 
     ///
     /// @fcn        AppRootView.planningCalendarAccess
@@ -1724,6 +1727,7 @@ private extension AppRootView
         catch { return false }
     }
 
+
     ///
     /// @fcn        AppRootView.saveFirstRunPreferences(_:_:)
     /// @brief      Save Week boundaries and chronological preferences without requiring a profile
@@ -1748,6 +1752,7 @@ private extension AppRootView
         return true
     }
 
+
     ///
     /// @fcn        AppRootView.saveFirstRunRoutineDraft(_:)
     /// @brief      Retain or discard the routine draft while preserving other setup choices
@@ -1763,6 +1768,7 @@ private extension AppRootView
         progress.routineDraft = draft
         return saveFirstRunProgress(progress)
     }
+
 
     ///
     /// @fcn        AppRootView.saveFirstRunRoutine(_:)
@@ -1786,6 +1792,7 @@ private extension AppRootView
         return saveFirstRunProgress(progress)
     }
 
+
     ///
     /// @fcn        AppRootView.skipFirstRunSetup
     /// @brief      Open the Week without creating a profile, applying a template, or clearing plans
@@ -1805,6 +1812,7 @@ private extension AppRootView
         }
         catch { return false }
     }
+
 
     ///
     /// @fcn        AppRootView.finishFirstRunSetup

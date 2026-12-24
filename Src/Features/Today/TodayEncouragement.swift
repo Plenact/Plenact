@@ -432,7 +432,6 @@ enum TodayFocusPresentation
     }
 
 
-
     ///
     /// @fcn        TodayFocusPresentation.context(important:bookmarked:upNext:chronological:)
     /// @brief      Explain why the visible Focus items were selected
@@ -702,6 +701,7 @@ final class TodaySloganMelody: ObservableObject
         catch { player = nil }
     }
 
+
     ///
     /// @fcn        TodaySloganMelody.stop
     /// @brief      Stop the slogan melody and release its player
@@ -714,6 +714,7 @@ final class TodaySloganMelody: ObservableObject
         player?.stop()
         player = nil
     }
+
 
     ///
     /// @fcn        TodaySloganMelody.phrase
@@ -761,6 +762,8 @@ final class TodaySloganMelody: ObservableObject
         {
             for n in 0..<bytes { data.append(UInt8((value >> (n * 8)) & 255)) }
         }
+
+
         data.append(contentsOf: "RIFF".utf8)
         word(UInt32(36 + samples.count), bytes: 4)
         data.append(contentsOf: "WAVEfmt ".utf8)

@@ -65,6 +65,7 @@ indirect enum PortableJSONValue: Codable
         }
     }
 
+
     ///
     /// @fcn        PortableJSONValue.encode(to:)
     /// @brief      Encode retained JSON without reducing nested content to known fields
@@ -233,6 +234,7 @@ func roundTripFixtures(fixtures: URL, output: URL) throws -> Int
     }
     return count
 }
+
 
 // Execute only as a standalone tooling probe, outside the Plenact app target
 do

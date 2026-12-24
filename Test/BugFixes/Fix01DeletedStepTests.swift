@@ -52,6 +52,7 @@ extension ChecklistMigrationTests {
         XCTAssertEqual(workspace.target(try XCTUnwrap(items.last))?.card.word, "Replacement")
     }
 
+
     ///
     /// @fcn        ChecklistMigrationTests.testDescriptionCreationAndNoteMoveRespectMissingStepInArchivedCard
     /// @brief      Verify description creation and note move respect missing step in archived card
@@ -92,6 +93,7 @@ extension ChecklistMigrationTests {
         XCTAssertEqual(collections[1].lists[0].archivedCards, [archived])
     }
 
+
     ///
     /// @fcn        ChecklistMigrationTests.testStepMoveRespectsCollectionAndRenumberedTarget
     /// @brief      Verify step move respects collection and renumbered target
@@ -117,6 +119,7 @@ extension ChecklistMigrationTests {
         XCTAssertEqual(updated.items[1], steps.items[1])
         XCTAssertTrue(overrides.isEmpty)
     }
+
 
     ///
     /// @fcn        ChecklistMigrationTests.testLinkedStepsUseQualifiedIDsRejectCyclesAndReflectReopening
@@ -148,6 +151,8 @@ extension ChecklistMigrationTests {
             PlanningSearchResult(weekKey: nil, collectionID: owner, collectionTitle: "Plans",
                                  listID: 1, listTitle: "Ideas", card: card)
         }
+
+
         var child = KanbanCard(id: 1, word: "Read", listTitle: "Ideas", checklists: [])
         var steps = KanbanChecklist(title: "Steps", style: .steps)
         XCTAssertTrue(steps.linkStep(child, owner: other, replacing: nil))
@@ -169,6 +174,8 @@ extension ChecklistMigrationTests {
         {
             StepWorkspace(owner: owner, cardID: 1, sources: [source(home, parent), source(home, ancestor), source(other, child)])
         }
+
+
         let target = graph(other)
         XCTAssertEqual(target.parents.map(\.card.word), ["Prepare"])
         XCTAssertEqual(target.excluded.count, 3)
@@ -274,6 +281,8 @@ extension ChecklistMigrationTests {
                                                 listID: 1, listTitle: "A", card: parent))
             return StepWorkspace(owner: external, cardID: 2, sources: sources).target(link)?.card.word
         }
+
+
         XCTAssertEqual(target(), "Original")
         var saved = Set<Int>()
         BoardContentDeletion.card(8, in: &owner.lists, savedCardIDs: &saved)

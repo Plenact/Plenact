@@ -196,6 +196,7 @@ struct KanbanList: Identifiable, Hashable, Codable, Sendable
         Self.fixedIconColor(for: title) ?? appearance?.iconColor ?? collectionColor
     }
 
+
     ///
     /// @fcn        KanbanList.hasFixedHeaderIcon
     /// @brief      Check whether KanbanList has fixed header icon
@@ -760,6 +761,7 @@ extension KanbanList {
         return maximum
     }
 
+
     ///
     /// @fcn        KanbanList.reservedCardIDs(_:)
     /// @brief      Moves can bring in any number, including a gap below the highest live ID
@@ -774,6 +776,7 @@ extension KanbanList {
         visitReservedCardIDs(lists) { ids.insert($0) }
         return ids
     }
+
 
     ///
     /// @fcn        KanbanList.visitReservedCardIDs(_:visit:)
@@ -799,6 +802,7 @@ extension KanbanList {
             if id < Int.max - 10000 { visit(id) }
         }
 
+
         ///
         /// @fcn        KanbanList.visitReservedCardIDs.scan(_:)
         /// @brief      Handle scan for visitReservedCardIDs
@@ -817,6 +821,8 @@ extension KanbanList {
                 }
             }
         }
+
+
         for list in lists {
             for id in list.retiredCardIDs { include(id) }
             for card in list.allCards {

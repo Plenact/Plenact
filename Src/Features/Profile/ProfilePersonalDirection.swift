@@ -53,6 +53,7 @@ struct ProfilePersonalDirection: Codable, Hashable
         return result
     }
 
+
     ///
     /// @fcn        ProfilePersonalDirection.init(values:becoming:reminder:)
     /// @brief      Initialize ProfilePersonalDirection
@@ -66,6 +67,7 @@ struct ProfilePersonalDirection: Codable, Hashable
     ///
     init(values: [String] = [], becoming: String = "", reminder: String = "")
     { self.values = values; self.becoming = becoming; self.reminder = reminder }
+
 
     ///
     /// Coding keys for ProfilePersonalDirection
@@ -130,6 +132,7 @@ struct ProfilePersonalDirectionFields: View
         _showsBecoming = State(initialValue: initiallyExpanded)
         _showsReminder = State(initialValue: initiallyExpanded)
     }
+
 
     ///
     /// @fcn        ProfilePersonalDirectionFields.body

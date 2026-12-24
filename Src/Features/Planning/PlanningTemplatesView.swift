@@ -173,6 +173,7 @@ struct PlanningTemplateLibraryRows: View
         }
     }
 
+
     ///
     /// @fcn        PlanningTemplateLibraryRows.body
     /// @brief      Build the planning template library rows interface
@@ -581,6 +582,7 @@ struct PlanningTemplateEditor: View
         self.original = template
         self.onSave = onSave
     }
+
 
     @State private var failed = false                   /* Rejected operation result      */
     @Environment(\.dismiss) private var dismiss         /* Close the current presentation */
@@ -1245,6 +1247,7 @@ struct PlanningTemplateApplyView: View
         }
     }
 
+
     ///
     /// @fcn        PlanningTemplateApplyView.body
     /// @brief      Build the planning template apply view interface
@@ -1614,6 +1617,7 @@ struct LibraryQuickTemplateComposer: View
             return false
         }
     }
+
 
     ///
     /// @fcn        LibraryQuickTemplateComposer.body

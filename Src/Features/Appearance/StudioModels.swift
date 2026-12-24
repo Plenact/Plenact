@@ -172,7 +172,6 @@ struct StudioSettings: Codable, Equatable
     }
 
 
-
     ///
     /// @fcn        StudioSettings.apply(to:settings:defaults:)
     /// @brief      Apply creation defaults once without repainting existing records

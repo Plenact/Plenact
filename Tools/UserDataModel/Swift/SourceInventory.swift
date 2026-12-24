@@ -50,6 +50,7 @@ final class Inventory: SyntaxVisitor
         return names.joined(separator: ".")
     }
 
+
     ///
     /// @fcn        Inventory.collect(name:parent:inheritance:members:)
     /// @brief      Record direct stored members of an explicitly Codable source declaration
@@ -112,6 +113,7 @@ final class Inventory: SyntaxVisitor
                        "fields": fields, "cases": cases])
     }
 
+
     ///
     /// @fcn        Inventory.visit(_:)
     /// @brief      Inspect Codable structs and continue into nested declarations
@@ -127,6 +129,7 @@ final class Inventory: SyntaxVisitor
         return .visitChildren
     }
 
+
     ///
     /// @fcn        Inventory.visit(_:)
     /// @brief      Inspect Codable enums and continue into nested declarations
@@ -141,6 +144,7 @@ final class Inventory: SyntaxVisitor
         collect(name: node.name.text, parent: owner(node), inheritance: node.inheritanceClause, members: node.memberBlock.members)
         return .visitChildren
     }
+
 
     ///
     /// @fcn        Inventory.visit(_:)
@@ -163,6 +167,7 @@ final class Inventory: SyntaxVisitor
         return .visitChildren
     }
 }
+
 
 let root                       =                        /* Workspace or view root    */
     URL(fileURLWithPath: CommandLine.arguments[1])

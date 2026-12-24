@@ -123,6 +123,7 @@ struct QuickNoteComposer: View
         catch { return false }
     }
 
+
     @State private var contextFocused = false
     @State private var bodyFocused = false
     @FocusState private var titleFocused: Bool
@@ -369,6 +370,7 @@ struct QuickNoteComposer: View
         if offerStartPlacement(completesCreation: true) { return }
         commitCreation(destinationDay: chosenStartDestination)
     }
+
 
     ///
     /// @fcn        QuickNoteComposer.startDay
@@ -634,6 +636,7 @@ struct QuickNoteComposer: View
         format.calendar = creationCalendar
         return day.formatted(format)
     }
+
 
     ///
     /// @fcn        QuickNoteComposer.destinationPicker
@@ -1836,6 +1839,7 @@ struct NewPersonalNoteComposer: View
         _destinationIDs = State(initialValue: PersonalListNoteDraft.destinations(in: availablePersonalLists).map(\.id))
     }
 
+
     ///
     /// @fcn        NewPersonalNoteComposer.destinations
     /// @brief      Resolve destinations for NewPersonalNoteComposer
@@ -1904,6 +1908,7 @@ struct NewPersonalNoteComposer: View
         }
     }
 
+
     ///
     /// @fcn        NewPersonalNoteComposer.body
     /// @brief      Build the new personal note composer interface
@@ -1958,6 +1963,7 @@ private struct ComposerTitleSwipeArea: UIViewRepresentable
         TitleView()
     }
 
+
     ///
     /// @fcn        ComposerTitleSwipeArea.updateUIView(_:context:)
     /// @brief      Refresh the displayed title and expansion callback
@@ -1973,6 +1979,7 @@ private struct ComposerTitleSwipeArea: UIViewRepresentable
         view.text = title
         view.onSwipe = onSwipe
     }
+
 
     ///
     /// Title view for ComposerTitleSwipeArea
@@ -2009,6 +2016,7 @@ private struct ComposerTitleSwipeArea: UIViewRepresentable
             pan.cancelsTouchesInView = false
         }
 
+
         ///
         /// @fcn        ComposerTitleSwipeArea.TitleView.init(coder:)
         /// @brief      Disable storyboard construction for this programmatic title
@@ -2022,6 +2030,7 @@ private struct ComposerTitleSwipeArea: UIViewRepresentable
         {
             fatalError("Use init(frame:)")
         }
+
 
         ///
         /// @fcn        ComposerTitleSwipeArea.TitleView.didMoveToWindow
@@ -2038,6 +2047,7 @@ private struct ComposerTitleSwipeArea: UIViewRepresentable
             gestureWindow = window
             window?.addGestureRecognizer(pan)
         }
+
 
         ///
         /// @fcn        ComposerTitleSwipeArea.TitleView.gestureRecognizerShouldBegin(_:)
@@ -2060,6 +2070,7 @@ private struct ComposerTitleSwipeArea: UIViewRepresentable
                 && abs(velocity.y) > abs(velocity.x)
         }
 
+
         ///
         /// @fcn        ComposerTitleSwipeArea.TitleView.gestureRecognizer(_:shouldRecognizeSimultaneouslyWith:)
         /// @brief      Allow the system sheet recognizer to track the same swipe
@@ -2077,6 +2088,7 @@ private struct ComposerTitleSwipeArea: UIViewRepresentable
         {
             true
         }
+
 
         ///
         /// @fcn        ComposerTitleSwipeArea.TitleView.handlePan(_:)
@@ -2131,6 +2143,7 @@ private struct AutomaticNewNoteEditor: View
             onCreated()
         }
     }
+
 
     ///
     /// @fcn        AutomaticNewNoteEditor.body
@@ -2301,6 +2314,7 @@ struct AdvancingTextField: UIViewRepresentable
             super.insertText(text)
         }
 
+
         ///
         /// @fcn        AdvancingTextField.TextView.layoutSubviews
         /// @brief      Handle layout subviews for TextView
@@ -2317,6 +2331,7 @@ struct AdvancingTextField: UIViewRepresentable
         }
     }
 
+
     ///
     /// @fcn        AdvancingTextField.makeCoordinator
     /// @brief      Create the coordinator for AdvancingTextField
@@ -2325,6 +2340,7 @@ struct AdvancingTextField: UIViewRepresentable
     /// @return     (Coordinator) make coordinator
     ///
     func makeCoordinator() -> Coordinator { Coordinator(self) }
+
 
     ///
     /// @fcn        AdvancingTextField.makeUIView(context:)
@@ -2365,6 +2381,7 @@ struct AdvancingTextField: UIViewRepresentable
         return view
     }
 
+
     ///
     /// @fcn        AdvancingTextField.updateUIView(_:context:)
     /// @brief      Update the native view for AdvancingTextField
@@ -2389,6 +2406,7 @@ struct AdvancingTextField: UIViewRepresentable
             else if !coordinator.parent.focused && view.isFirstResponder { view.resignFirstResponder() }
         }
     }
+
 
     ///
     /// @fcn        AdvancingTextField.sizeThatFits(_:uiView:context:)
@@ -2416,6 +2434,7 @@ struct AdvancingTextField: UIViewRepresentable
         return CGSize(width: width, height: min(max(minimum, height, hint), maximum))
     }
 
+
     ///
     /// Coordinator for AdvancingTextField
     ///
@@ -2437,6 +2456,7 @@ struct AdvancingTextField: UIViewRepresentable
         ///
         init(_ parent: AdvancingTextField) { self.parent = parent }
 
+
         ///
         /// @fcn        AdvancingTextField.Coordinator.textViewDidChange(_:)
         /// @brief      Handle text view did change for Coordinator
@@ -2453,6 +2473,7 @@ struct AdvancingTextField: UIViewRepresentable
             view.invalidateIntrinsicContentSize()
         }
 
+
         ///
         /// @fcn        AdvancingTextField.Coordinator.textViewDidBeginEditing(_:)
         /// @brief      Handle text view did begin editing for Coordinator
@@ -2464,6 +2485,7 @@ struct AdvancingTextField: UIViewRepresentable
         ///
         func textViewDidBeginEditing(_ view: UITextView) { parent.focused = true }
 
+
         ///
         /// @fcn        AdvancingTextField.Coordinator.textViewDidEndEditing(_:)
         /// @brief      Handle text view did end editing for Coordinator
@@ -2474,6 +2496,7 @@ struct AdvancingTextField: UIViewRepresentable
         /// @return     (Void) No return value
         ///
         func textViewDidEndEditing(_ view: UITextView) { parent.focused = false }
+
 
         ///
         /// @fcn        AdvancingTextField.Coordinator.textView(_:shouldChangeTextIn:replacementText:)
@@ -2490,6 +2513,7 @@ struct AdvancingTextField: UIViewRepresentable
         {
             !submitIfReturn(text, in: view)
         }
+
 
         ///
         /// @fcn        AdvancingTextField.Coordinator.submitIfReturn(_:in:)

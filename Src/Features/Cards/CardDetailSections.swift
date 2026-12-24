@@ -448,6 +448,7 @@ struct HeaderLabelFlowLayout: Layout
         return (CGSize(width: width, height: y + rowHeight), frames)
     }
 
+
     ///
     /// @fcn        HeaderLabelFlowLayout.sizeThatFits(proposal:subviews:cache:)
     /// @brief      Resolve size that fits for HeaderLabelFlowLayout
@@ -466,6 +467,7 @@ struct HeaderLabelFlowLayout: Layout
         }
         return arrangement(width: width, subviews: subviews).0
     }
+
 
     ///
     /// @fcn        HeaderLabelFlowLayout.placeSubviews(in:proposal:subviews:cache:)

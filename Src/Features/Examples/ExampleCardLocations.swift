@@ -75,7 +75,6 @@ enum ExampleCardLocations
     }
 
 
-
     ///
     /// @fcn        ExampleCardLocations.updating(_:)
     /// @brief      Fill empty locations in matching editable Cards of active Lists
@@ -151,7 +150,6 @@ enum ExampleCardLocations
     }
 
 
-
     ///
     /// @fcn        ExampleCardLocations.updating(_:)
     /// @brief      Fill eligible Cards inside active personal collections
@@ -178,7 +176,6 @@ enum ExampleCardLocations
             return updated
         }
     }
-
 
 
     ///
@@ -276,6 +273,8 @@ enum ExampleCardLocations
         defaults.removeObject(forKey: pendingKey)
         return Snapshot(lists: updatedLists, calendar: updatedCalendar, collections: updatedCollections)
     }
+
+
     private static let pendingKey = "Plenact.ExampleCardLocations.Pending.v4"
 
     ///

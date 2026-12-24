@@ -485,6 +485,7 @@ final class MigrationContentTests: XCTestCase
         XCTAssertEqual(try MigrationIdentityJournal.decode(upgraded.encoded()).sourceInstallationID, original.sourceInstallationID)
     }
 
+
     ///
     /// @fcn        MigrationContentTests.testEmptySourceReactionsAndAppearanceRemainDistinctFromNull
     /// @brief      Preserve original optional values that compatible native constructors normalize
@@ -1424,6 +1425,7 @@ extension MigrationStudioTests
             [view] + view.subviews.flatMap(descendants)
         }
 
+
         let name =                                                                      /* Display or lookup name */
             try XCTUnwrap(descendants(editor.view).compactMap { $0 as? UITextField }
             .first { $0.text == template.name })
@@ -2164,6 +2166,8 @@ extension MigrationStudioTests
                 }
                 return value
             }
+
+
             XCTAssertTrue(NSDictionary(dictionary: ["v": withoutEditedHistory(try PortableEditedExport.nativeJSON(JSONEncoder().encode(restored), store: key))])
                 .isEqual(to: ["v": withoutEditedHistory(try PortableEditedExport.nativeJSON(JSONEncoder().encode(library), store: key))]))
             XCTAssertEqual(restored.templates[0].id, templateID)

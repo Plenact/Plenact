@@ -52,6 +52,7 @@ extension PlenactBoardDocumentTests
         return item
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.nativeDrop(_:in:at:)
     /// @brief      Handle native drop for PlenactBoardDocumentTests
@@ -76,6 +77,7 @@ extension PlenactBoardDocumentTests
         XCTAssertTrue(source.isDragging, "The drag must survive insertion marker updates")
         XCTAssertTrue(receiver.perform([item], at: point))
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testDayViewDragReordersCardsInLiveList
@@ -138,6 +140,7 @@ extension PlenactBoardDocumentTests
         {
             [view] + view.subviews.flatMap(descendants)
         }
+
 
         let native = try XCTUnwrap(descendants(host.view).compactMap { $0 as? UICollectionView }.first)
         let sources = descendants(native).flatMap(\.interactions).compactMap
@@ -275,7 +278,6 @@ extension PlenactBoardDocumentTests
     }
 
 
-
     ///
     /// @fcn        PlenactBoardDocumentTests.testCardMapSearchIgnoresResponsesFromAnOlderQuery
     /// @brief      Prevent a slow earlier search from replacing current matches
@@ -349,7 +351,6 @@ extension PlenactBoardDocumentTests
     }
 
 
-
     ///
     /// @fcn        PlenactBoardDocumentTests.testCardMapSearchTaskCancellationDiscardsPendingResults
     /// @brief      Return to idle when the active search task is cancelled
@@ -390,7 +391,6 @@ extension PlenactBoardDocumentTests
     }
 
 
-
     ///
     /// @fcn        PlenactBoardDocumentTests.testCardMapSearchSelectionBuildsUsefulPlaceText
     /// @brief      Retain a place and distinguishing address without duplicated display text
@@ -410,7 +410,6 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(CardLocationSearchResult(name: "", address: "", latitude: 1, longitude: 2)
             .savedLocation, "1.000000, 2.000000")
     }
-
 
 
     ///
@@ -535,7 +534,6 @@ extension PlenactBoardDocumentTests
     }
 
 
-
     ///
     /// @fcn        PlenactBoardDocumentTests.testCardLocationHistoryAndLocksUseNormalContentRules
     /// @brief      Record saved place changes and enforce the existing Card lock
@@ -597,7 +595,6 @@ extension PlenactBoardDocumentTests
     }
 
 
-
     ///
     /// @fcn        PlenactBoardDocumentTests.testPreferredMapsAppDefaultsAndPersistsWithoutAProfile
     /// @brief      Default fresh and older settings to Apple Maps and retain Google selection
@@ -630,7 +627,6 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(PlanPreferencesStore.load(from: defaults).preferredMapsApp, .google)
         XCTAssertNil(LocalProfileStore.load(from: defaults))
     }
-
 
 
     ///
@@ -683,7 +679,6 @@ extension PlenactBoardDocumentTests
             }
         }
     }
-
 
 
     ///
@@ -827,7 +822,6 @@ extension PlenactBoardDocumentTests
     }
 
 
-
     ///
     /// @fcn        PlenactBoardDocumentTests.testUntimedDayCardsCanMoveAroundTimedCards
     /// @brief      Verify untimed day cards can move around timed cards
@@ -944,6 +938,7 @@ extension PlenactBoardDocumentTests
             return card
         }
 
+
         var dateOnly = card(4)          /* Date only */
 
         dateOnly.startDate = day
@@ -1000,7 +995,6 @@ extension PlenactBoardDocumentTests
 
         XCTAssertEqual(manual.todayFocusEntries(in: edited, on: day, calendar: calendar).map(\.id), edited.map(\.id))
     }
-
 
 
     ///
@@ -1428,9 +1422,6 @@ extension PlenactBoardDocumentTests
     }
 
 
-
-
-
     ///
     /// @fcn        PlenactBoardDocumentTests.testFocusMetadataMatchesSelectionAndExplainsItsSources
     /// @brief      Keep schedules and whole-day progress out of purely personal Focus selections
@@ -1464,8 +1455,6 @@ extension PlenactBoardDocumentTests
         XCTAssertTrue(TodayFocusPresentation.context(important: false, bookmarked: false,
             upNext: false, chronological: true).contains("time order"))
     }
-
-
 
 
     ///
@@ -2163,6 +2152,7 @@ extension PlenactBoardDocumentTests
             return own + view.subviews.flatMap { scrollViews(in: $0) }
         }
 
+
         let scrolls = scrollViews(in: host.view)        /* Mounted native scroll views */
         let browser = try XCTUnwrap(scrolls.max         /* Browser comparison fixture  */
         {
@@ -2360,7 +2350,6 @@ extension PlenactBoardDocumentTests
     }
 
 
-
     ///
     /// @fcn        PlenactBoardDocumentTests.testToolbarBackgroundRetainsHomeIndicatorCoverageWithoutInheritedInsets
     /// @brief      Verify that a transient missing safe-area environment does not uncover the
@@ -2464,6 +2453,7 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(CardLocationChoices.values(active: " Cafe ", alternatives: ["Cafe", " cafe ", " "]),
                        ["Cafe"])
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testLocationAlternativeChangesCanBeUndoneTogether
@@ -2629,6 +2619,7 @@ private final class CardMapTestLocationManager: CLLocationManager
     ///
     override func requestLocation() { fixRequests += 1 }
 
+
     ///
     /// @fcn        CardMapTestLocationManager.requestWhenInUseAuthorization
     /// @brief      Handle request when in use authorization for CardMapTestLocationManager
@@ -2637,6 +2628,7 @@ private final class CardMapTestLocationManager: CLLocationManager
     /// @return     (Void) No return value
     ///
     override func requestWhenInUseAuthorization() { permissionRequests += 1 }
+
 
     ///
     /// @fcn        CardMapTestLocationManager.stopUpdatingLocation
@@ -2647,6 +2639,7 @@ private final class CardMapTestLocationManager: CLLocationManager
     ///
     override func stopUpdatingLocation() { }
 }
+
 
 extension PlenactBoardDocumentTests
 {
@@ -2675,6 +2668,7 @@ extension PlenactBoardDocumentTests
         locator.locationManager(manager, didUpdateLocations: [CLLocation(latitude: 1, longitude: 2)])
         XCTAssertEqual(locator.coordinate?.latitude, 43.99)
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testMapLocatorHandlesPermissionAndFailureWithoutSelectingAPlace
@@ -2750,6 +2744,8 @@ extension PlenactBoardDocumentTests
         /// @return     ([UIView]) descendants
         ///
         func descendants(_ view: UIView) -> [UIView] { [view] + view.subviews.flatMap(descendants) }
+
+
         let native = try XCTUnwrap(descendants(host.view).compactMap { $0 as? UICollectionView }.first)
         native.layoutIfNeeded()
         let section = try XCTUnwrap((0..<native.numberOfSections).last { native.numberOfItems(inSection: $0) > 0 })

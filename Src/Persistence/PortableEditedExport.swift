@@ -760,6 +760,8 @@ enum PortableEditedExport
                 }
             }
         }
+
+
         collect(export)
 
         let adapter =                                                                                   /* Store conversion adapter */
@@ -799,6 +801,8 @@ enum PortableEditedExport
                 }
             }
         }
+
+
         priorities(planning)
 
         let content = planning["content"] as! [String: Any]     /* Content being processed */

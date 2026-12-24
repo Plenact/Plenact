@@ -77,6 +77,7 @@ class RevisionExample:
         self.change_log = []
         self.expired_before = 0
 
+
     ################################################################################################
     # @fcn        apply
     # @brief      Commit a complete transaction or nothing; retain exact-byte successful
@@ -199,6 +200,7 @@ class RevisionExample:
         self.receipts[transaction_id] = deepcopy(receipt)
         return receipt
 
+
     ################################################################################################
     # @fcn        snapshot
     # @brief      Freeze current rows and all deletion markers without changing pending client
@@ -215,6 +217,7 @@ class RevisionExample:
             "records": [deepcopy(self.rows[key]) for key in sorted(self.rows)],
         }
 
+
     ################################################################################################
     # @fcn        expire_delta_history
     # @brief      Compact only the change log; receipts and tombstones remain available
@@ -227,6 +230,7 @@ class RevisionExample:
 
         self.expired_before = self.sequence
         self.change_log = []
+
 
     ################################################################################################
     # @fcn        changes
@@ -275,6 +279,7 @@ class ChunkExample:
         self.parts = {}
         self.verified = False
 
+
     ################################################################################################
     # @fcn        put
     # @brief      Accept an identical retry; reject wrong length/hash or replacement at the same
@@ -298,6 +303,7 @@ class ChunkExample:
         if index in self.parts and self.parts[index] != data:
             raise ContractError("conflict")
         self.parts[index] = bytes(data)
+
 
     ################################################################################################
     # @fcn        commit

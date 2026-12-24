@@ -57,6 +57,7 @@ class PlanningContractTests(unittest.TestCase):
 
         validate_instance(value, load_json(CONTRACTS / name), name)
 
+
     ################################################################################################
     # @fcn        test_historical_text_is_not_replaced_with_current_card_content
     # @brief      Historical snapshots can differ from live titles and remain valid.
@@ -71,6 +72,7 @@ class PlanningContractTests(unittest.TestCase):
         priority = graph["daily_plans"][0]["payload"]["priorities"][0]
         self.assertNotEqual(priority["title"], graph["content"]["cards"][0]["payload"]["title"])
         self.validate(graph, "planning-graph.schema.json")
+
 
     ################################################################################################
     # @fcn        test_starting_and_current_objective_share_identity_but_not_progress
@@ -89,6 +91,7 @@ class PlanningContractTests(unittest.TestCase):
         self.assertNotEqual(start["progress"], current["progress"])
         self.validate(value, "periodic-review.schema.json")
 
+
     ################################################################################################
     # @fcn        test_nullable_and_empty_history_remain_distinct
     # @brief      Do not turn an absent legacy history into an explicitly empty history.
@@ -106,6 +109,7 @@ class PlanningContractTests(unittest.TestCase):
         self.validate(missing, "daily-plan.schema.json")
         self.validate(empty, "daily-plan.schema.json")
 
+
     ################################################################################################
     # @fcn        test_unknown_plan_field_blocks_writes
     # @brief      An older writer cannot silently discard a newer reflection field.
@@ -120,6 +124,7 @@ class PlanningContractTests(unittest.TestCase):
         value["payload"]["future_reflection"] = "Keep me"
         with self.assertRaisesRegex(ContractError, "schema_error"):
             self.validate(value, "daily-plan.schema.json")
+
 
     ################################################################################################
     # @fcn        test_week_retains_local_dates_across_daylight_saving
@@ -140,6 +145,7 @@ class PlanningContractTests(unittest.TestCase):
         with self.assertRaisesRegex(ContractError, "week_day_outside_range"):
             self.validate(value, "calendar-week.schema.json")
 
+
     ################################################################################################
     # @fcn        test_calendar_week_at_upper_date_bound_does_not_overflow
     # @brief      Validate partial end-of-range Weeks using date differences, not overflowing
@@ -159,6 +165,7 @@ class PlanningContractTests(unittest.TestCase):
         value["payload"]["day_lists"][0]["date"] = "9999-12-31"
         self.validate(value, "calendar-week.schema.json")
 
+
     ################################################################################################
     # @fcn        test_cross_week_checklist_link_cannot_resolve_to_two_cards
     # @brief      Copied legacy checklist IDs require disambiguation before portable linking.
@@ -177,6 +184,7 @@ class PlanningContractTests(unittest.TestCase):
         with self.assertRaisesRegex(ContractError, "ambiguous_checklist_reference"):
             self.validate(graph, "planning-graph.schema.json")
 
+
     ################################################################################################
     # @fcn        test_template_requires_independent_owner_and_library_membership
     # @brief      Templates cannot disappear from their index while their content remains.
@@ -191,6 +199,7 @@ class PlanningContractTests(unittest.TestCase):
         graph["template_libraries"] = []
         with self.assertRaisesRegex(ContractError, "template_library_membership_mismatch"):
             self.validate(graph, "planning-graph.schema.json")
+
 
     ################################################################################################
     # @fcn        test_missing_asset_hash_is_not_an_empty_file
@@ -208,6 +217,7 @@ class PlanningContractTests(unittest.TestCase):
         with self.assertRaisesRegex(ContractError, "invalid_asset_metadata"):
             self.validate(value, "asset.schema.json")
 
+
     ################################################################################################
     # @fcn        test_asset_size_survives_above_double_integer_precision
     # @brief      Byte length is a decimal string, never a lossy floating-point counter.
@@ -221,6 +231,7 @@ class PlanningContractTests(unittest.TestCase):
         value = load_json(CONTRACTS / "Fixtures/asset-large-byte-count.json")
         self.assertEqual(value["payload"]["byte_length"], "9007199254740993")
         self.validate(value, "asset.schema.json")
+
 
     ################################################################################################
     # @fcn        test_unresolved_asset_derivation_is_rejected
@@ -239,6 +250,7 @@ class PlanningContractTests(unittest.TestCase):
         with self.assertRaisesRegex(ContractError, "unresolved_asset_reference"):
             self.validate(graph, "planning-graph.schema.json")
 
+
     ################################################################################################
     # @fcn        test_asset_names_are_not_local_paths
     # @brief      Original display names must not become device-specific filesystem locators.
@@ -254,6 +266,7 @@ class PlanningContractTests(unittest.TestCase):
                 value["payload"]["original_name"] = name
                 with self.assertRaisesRegex(ContractError, "invalid_asset_name"):
                     self.validate(value, "asset.schema.json")
+
 
     ################################################################################################
     # @fcn        test_fixture_bytes_fail_when_truncated_or_replaced

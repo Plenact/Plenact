@@ -79,6 +79,7 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(stored, archived)
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testArchiveCandidatesRejectMissingAmbiguousAndDividerTargets
     /// @brief      Invalid/stale requests never produce a candidate to save or mutate the source

@@ -83,6 +83,7 @@ extension DailyReviewAction
         }
     }
 
+
     ///
     /// @fcn        DailyReviewAction.confirmationMessage(item:review:)
     /// @brief      Short, action-specific blocks retain the native confirmation dialog's
@@ -402,6 +403,7 @@ struct TodayReviewView: View
         return "On the Table"
     }
 
+
     ///
     /// @fcn        TodayReviewView.filteredItems
     /// @brief      Resolve filtered items for TodayReviewView
@@ -442,6 +444,7 @@ struct TodayReviewView: View
         batchIDs = NextReviewBatch.identities(filteredItems, excluding: laterIDs)
         expandedIDs.removeAll()
     }
+
 
     ///
     /// @fcn        TodayReviewView.reviewRow(_:allowsDeferral:prefix:)
@@ -546,6 +549,7 @@ struct TodayReviewView: View
                             .buttonStyle(.borderless)
                             .padding(.vertical, 4)
     }
+
 
     ///
     /// @fcn        TodayReviewView.achievements
@@ -709,6 +713,7 @@ struct TodayReviewView: View
         pendingAction = nil;
         pendingSource = nil
     }
+
 
     ///
     /// @fcn        TodayReviewView.body
@@ -1169,6 +1174,7 @@ struct WeeklyReviewRecord: Codable, Equatable, Identifiable
         id = startKey + "|" + timeZoneID + "|" + String(firstWeekday)
     }
 
+
     ///
     /// @fcn        WeeklyReviewRecord.calendar
     /// @brief      Resolve calendar for WeeklyReviewRecord
@@ -1399,6 +1405,7 @@ struct WeeklyReviewView: View
         _draft = State(initialValue: WeeklyReviewRecord(date: date, calendar: calendar))
     }
 
+
     ///
     /// @fcn        WeeklyReviewView.dirty
     /// @brief      Check the dirty condition for WeeklyReviewView
@@ -1469,6 +1476,7 @@ struct WeeklyReviewView: View
             .map { Int(($0.timeIntervalSinceReferenceDate / 604800).rounded()) } ?? 0
         return candidates[abs(week) % candidates.count]
     }
+
 
     ///
     /// @fcn        WeeklyReviewView.queue
@@ -1663,6 +1671,7 @@ struct WeeklyReviewView: View
                 }
             })
     }
+
 
     ///
     /// @fcn        WeeklyReviewView.body
@@ -2221,6 +2230,7 @@ enum NextStepRecommendation
         }
         return counted.count
     }
+
 
     ///
     /// @fcn        NextStepRecommendation.message(for:on:calendar:carryCount:)

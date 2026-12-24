@@ -869,6 +869,7 @@ enum BoardContentArchiving
         return candidate
     }
 
+
     ///
     /// @fcn        BoardContentArchiving.list(_:in:)
     /// @brief      Mark one active List archived while preserving its contents and owner-local
@@ -958,6 +959,7 @@ enum StepRelocation
             }
         }
 
+
         ///
         /// @fcn        StepRelocation.redirect.redirected(_:active:)
         /// @brief      Resolve redirected for redirect
@@ -976,6 +978,8 @@ enum StepRelocation
                 return card
             }
         }
+
+
         for index in lists.indices
         {
             let active = redirected(lists[index].cards, active: true)
@@ -1062,6 +1066,7 @@ struct BoardListMove: Identifiable
         self.day = day
         self.calendar = calendar
     }
+
 
     ///
     /// @fcn        BoardListMove.untimed

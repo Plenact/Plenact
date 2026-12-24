@@ -51,6 +51,7 @@ extension PlenactBoardDocumentTests
             KanbanCard(id: id, word: title, listTitle: "Day", checklists: [])
         }
 
+
         var heading = card(1, "--- Morning")    /* Section heading text */
 
         heading.appearance = ItemAppearance(accent: .orange, sectionCollapsed: true)
@@ -973,6 +974,7 @@ extension PlenactBoardDocumentTests
         XCTAssertFalse(ListMoveConfirmation.isEnabled(in: defaults))
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testListMoveConfirmationIsDeferredAndPreservesNoteBoundary
     /// @brief      Verify list move confirmation is deferred and preserves note boundary
@@ -1008,6 +1010,7 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(result[1].cards.first?.presentation, .note)
         XCTAssertEqual(lists, original)
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testListMoveScheduleChoicesAcrossDaylightSaving
@@ -1161,6 +1164,7 @@ extension PlenactBoardDocumentTests
             openLibraryCard: { _ in }, saveLibrary: { _ in XCTFail("Revealing a move must not save"); return false })
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testMovedBannerTargetResolvesSavedIdentity
     /// @brief      Verify moved banner target resolves saved identity
@@ -1201,6 +1205,7 @@ extension PlenactBoardDocumentTests
         owner.lists[0].cards = [KanbanCard(id: 8, word: card.word, listTitle: card.listTitle, createdAt: .distantPast)]
         XCTAssertNil(target.resolve(in: moveBannerAccess(owner: owner)))
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testMoveToastRoutesOnlyInsideBanner
@@ -1268,6 +1273,8 @@ extension PlenactBoardDocumentTests
                list.numberOfItems(inSection: 0) >= 50 { return list }
             return view.subviews.lazy.compactMap { list(in: $0) }.first
         }
+
+
         let rows = try XCTUnwrap(list(in: destination.view))
         XCTAssertTrue(rows.indexPathsForVisibleItems.contains { $0.item == 39 })
         let snapshot = XCTAttachment(image: UIGraphicsImageRenderer(size: main.bounds.size)
@@ -1281,6 +1288,7 @@ extension PlenactBoardDocumentTests
         editor.dismiss(animated: false)
         try await Task.sleep(for: .milliseconds(200))
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testMoveUndoRestoresIdentityAndRejectsConflicts
@@ -1326,6 +1334,7 @@ extension PlenactBoardDocumentTests
         XCTAssertNil(defaults.object(forKey: DailyReviewTransaction.key))
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testMoveUndoRestoresWeekAndBookmarksAfterSorting
     /// @brief      Verify move undo restores week and bookmarks after sorting
@@ -1367,6 +1376,8 @@ extension PlenactBoardDocumentTests
                 document: PlanningCalendarDocument(currentWeekKey: value.startKey, weeks: [value]),
                 lists: value.collection.lists, bookmarks: value.collection.savedCardIDs, library: [])
         }
+
+
         week.collection.lists[0].cards = [late]
         week.collection.savedCardIDs = [1]
         let before = snapshot(week)
@@ -1381,6 +1392,7 @@ extension PlenactBoardDocumentTests
         let board = try XCTUnwrap(WorkspacePayload.read("Plenact.Board.v1", in: defaults))
         XCTAssertEqual(try JSONDecoder().decode([KanbanList].self, from: board), before.lists)
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testMoveUndoIsSeparateAndSingleUse
@@ -1426,6 +1438,8 @@ extension PlenactBoardDocumentTests
             add(snapshot)
             return try XCTUnwrap(banner.rootViewController as? UIHostingController<TransferConfirmationToast>).rootView
         }
+
+
         let first = try await offer()
         let second = try await offer()
         try XCTUnwrap(first.undo)()

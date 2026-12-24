@@ -140,6 +140,8 @@ struct PlenactSchedule: Hashable, Sendable, Codable {
             func offset(_ days: Int) -> String {
                 PlanningDate.key(cal.date(byAdding: .day, value: days, to: day) ?? day, calendar: cal)
             }
+
+
             let weekday = cal.component(.weekday, from: day)
             let next = 7 - (weekday - cal.firstWeekday + 7) % 7
             let bounds: (Int, Int)
@@ -158,6 +160,7 @@ struct PlenactSchedule: Hashable, Sendable, Codable {
             }
             return Self(kind: .window, expression: phrase, anchor: key, start: offset(bounds.0), end: offset(bounds.1))
         }
+
 
         ///
         /// @fcn        PlenactSchedule.Timing.isValid
@@ -191,6 +194,7 @@ struct PlenactSchedule: Hashable, Sendable, Codable {
             return PlanningDate.date(start, calendar: calendar)
         }
 
+
         ///
         /// @fcn        PlenactSchedule.Timing.includes(_:calendar:)
         /// @brief      Check the includes condition for Timing
@@ -206,6 +210,7 @@ struct PlenactSchedule: Hashable, Sendable, Codable {
             let key = PlanningDate.key(day, calendar: calendar)
             return start <= key && key <= end
         }
+
 
         ///
         /// @fcn        PlenactSchedule.Timing.bounds(_:)
@@ -223,6 +228,7 @@ struct PlenactSchedule: Hashable, Sendable, Codable {
             style.timeZone = calendar.timeZone
             return a.formatted(style) + (start == end ? "" : " – " + b.formatted(style))
         }
+
 
         ///
         /// @fcn        PlenactSchedule.Timing.label(now:calendar:)
@@ -347,6 +353,7 @@ struct PlenactSchedule: Hashable, Sendable, Codable {
                     commitment == .tentative ? "Tentative" : nil].compactMap { $0 }.joined(separator: " · ")
         }
 
+
         ///
         /// @fcn        PlenactSchedule.Intent.valid(date:kind:)
         /// @brief      Check the valid condition for Intent
@@ -391,6 +398,7 @@ struct ExpectedWindow: Equatable {
         self.finish = finish
     }
 
+
     ///
     /// Phase for ExpectedWindow
     ///
@@ -413,6 +421,7 @@ struct ExpectedWindow: Equatable {
         if now < start { return .upcoming }
         return now < finish ? .open : .ended
     }
+
 
     ///
     /// @fcn        ExpectedWindow.label(on:calendar:)
@@ -475,6 +484,7 @@ extension KanbanCard {
     func hasWindow(on day: Date, calendar: Calendar) -> Bool {
         flexibleTimings.contains { $0.includes(day, calendar: calendar) }
     }
+
 
     ///
     /// @fcn        KanbanCard.hasScheduleDetails

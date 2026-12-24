@@ -129,7 +129,6 @@ struct StudioSurfaceEditor: View
     }
 
 
-
     ///
     /// @fcn        StudioSurfaceEditor.colorBinding(_:)
     /// @brief      Resolve color binding for StudioSurfaceEditor
@@ -182,7 +181,6 @@ struct StudioSurfaceEditor: View
             self.error = error.localizedDescription
         }
     }
-
 
 
     ///
@@ -271,7 +269,6 @@ struct StudioSurfaceEditor: View
     }
 
 
-
     ///
     /// @fcn        StudioSurfaceEditor.backgroundGrid(titles:assetName:surface:)
     /// @brief      Share selection, preview and failure handling across bundled artwork collections
@@ -343,6 +340,7 @@ struct StudioSurfaceEditor: View
             }
         }
     }
+
 
     ///
     /// @fcn        StudioSurfaceEditor.body
@@ -725,7 +723,6 @@ struct StudioLibraryView: View
             self.error = error.localizedDescription
         }
     }
-
 
 
     ///

@@ -46,6 +46,7 @@ final class ScheduleRelocationTests: XCTestCase {
         return try XCTUnwrap(calendar.date(bySettingHour: hour, minute: 0, second: 0, of: date))
     }
 
+
     ///
     /// @fcn        ScheduleRelocationTests.timed(_:expected:id:hour:)
     /// @brief      Resolve timed for ScheduleRelocationTests
@@ -80,6 +81,7 @@ final class ScheduleRelocationTests: XCTestCase {
         return card
     }
 
+
     ///
     /// @fcn        ScheduleRelocationTests.board(_:destination:)
     /// @brief      Resolve board for ScheduleRelocationTests
@@ -99,6 +101,7 @@ final class ScheduleRelocationTests: XCTestCase {
             lists: lists, owner: owner, day: destination, calendar: calendar))
         return (lists, move)
     }
+
 
     ///
     /// @fcn        ScheduleRelocationTests.applied(_:to:schedule:)
@@ -125,6 +128,7 @@ final class ScheduleRelocationTests: XCTestCase {
         return try JSONDecoder().decode(KanbanCard.self, from: JSONEncoder().encode(moved))
     }
 }
+
 
 extension ScheduleRelocationTests {
     ///
@@ -157,6 +161,7 @@ extension ScheduleRelocationTests {
             }
         }
     }
+
 
     ///
     /// @fcn        ScheduleRelocationTests.testDateFirstAndManualCaptureAcrossYearBoundary
@@ -194,6 +199,7 @@ extension ScheduleRelocationTests {
             XCTAssertTrue(week.collection.lists.flatMap(\.cards).isEmpty)
         }
     }
+
 
     ///
     /// @fcn        ScheduleRelocationTests.testCancelStaleChangesAndWrongOwnerLeaveBothListsUnchanged

@@ -549,6 +549,7 @@ struct CardDateEditorSheet: View
                   })
     }
 
+
     ///
     /// @fcn        CardDateEditorSheet.init(title:date:kind:oppositeDate:oppositeKind:isStart:allowsPrecisionSelection:allowsRemoval:reminder:reminderDay:intent:templateAnchor:supportsIntent:allowsReminders:onSchedule:)
     /// @brief      Initialize CardDateEditorSheet
@@ -598,6 +599,7 @@ struct CardDateEditorSheet: View
         _kind = State(initialValue: kind)
     }
 
+
     ///
     /// @fcn        CardDateEditorSheet.saveValue(_:_:)
     /// @brief      Save value for CardDateEditorSheet
@@ -642,6 +644,7 @@ struct CardDateEditorSheet: View
         return saved
     }
 
+
     ///
     /// @fcn        CardDateEditorSheet.selectCalendarDay(_:)
     /// @brief      Select calendar day
@@ -655,6 +658,7 @@ struct CardDateEditorSheet: View
         date = CardScheduleDaySelection.replacingDay(of: date, with: selected, calendar: calendar)
     }
 
+
     ///
     /// @fcn        CardDateEditorSheet.cancelSelection
     /// @brief      Cancel selection for CardDateEditorSheet
@@ -663,6 +667,7 @@ struct CardDateEditorSheet: View
     /// @return     (Void) No return value
     ///
     func cancelSelection() { dismiss() }
+
 
     ///
     /// @fcn        CardDateEditorSheet.confirmSelection
@@ -676,6 +681,7 @@ struct CardDateEditorSheet: View
         if saveValue(kind.normalized(date, calendar: calendar), kind) { dismiss() }
         else { saveFailed = true }
     }
+
 
     #if DEBUG
     var onCalendarReady: ((CardDateEditorSheet) -> Void)?
@@ -856,6 +862,7 @@ struct ChecklistItemTypeEditor: View
         _cardID = State(initialValue: item.retainedCardID)
         _urlText = State(initialValue: item.retainedURL?.absoluteString ?? "")
     }
+
 
     ///
     /// @fcn        ChecklistItemTypeEditor.url
@@ -1588,6 +1595,7 @@ struct FiveMinuteDatePicker: UIViewRepresentable
     ///
     func makeCoordinator() -> Coordinator { Coordinator(selection: $selection) }
 
+
     ///
     /// @fcn        FiveMinuteDatePicker.makeUIView(context:)
     /// @brief      Create a native date picker with five-minute increments and the requested
@@ -1609,6 +1617,7 @@ struct FiveMinuteDatePicker: UIViewRepresentable
         picker.setContentHuggingPriority(.required, for: .horizontal)
         return picker
     }
+
 
     ///
     /// @fcn        FiveMinuteDatePicker.sizeThatFits(_:uiView:context:)
@@ -1634,6 +1643,7 @@ struct FiveMinuteDatePicker: UIViewRepresentable
         return CGSize(width: max(220, fitting.width), height: max(36, fitting.height))
     }
 
+
     ///
     /// @fcn        FiveMinuteDatePicker.updateUIView(_:context:)
     /// @brief      Refresh date-picker context and selection without animating programmatic updates
@@ -1653,6 +1663,7 @@ struct FiveMinuteDatePicker: UIViewRepresentable
         picker.accessibilityLabel = label
         if picker.date != selection { picker.setDate(selection, animated: false) }
     }
+
 
     ///
     /// Coordinator for FiveMinuteDatePicker
@@ -1674,6 +1685,7 @@ struct FiveMinuteDatePicker: UIViewRepresentable
         /// @return     (Coordinator) Initialized Coordinator
         ///
         init(selection: Binding<Date>) { self.selection = selection }
+
 
         ///
         /// @fcn        FiveMinuteDatePicker.Coordinator.changed(_:)
@@ -1844,6 +1856,7 @@ private struct TimingDetails: View {
         }
     }
 
+
     ///
     /// @fcn        TimingDetails.body
     /// @brief      Build the timing details interface
@@ -1943,6 +1956,7 @@ struct ExpectedWindowEditor: View {
         self.expected = expected
         self.save = save
     }
+
 
     ///
     /// @fcn        ExpectedWindowEditor.body

@@ -40,6 +40,8 @@ final class TextEditSaveScheduler: ObservableObject
         ///
         init(_ value: TextEditSaveScheduler) { self.value = value }
     }
+
+
     private static var active: [UUID: WeakEntry] = [:]
     private let id = UUID()
     private let quietDelay: Duration
@@ -66,6 +68,7 @@ final class TextEditSaveScheduler: ObservableObject
         self.quietDelay = quietDelay
         self.maximumDelay = maximumDelay
     }
+
 
     ///
     /// @fcn        TextEditSaveScheduler.schedule(_:)
@@ -99,6 +102,7 @@ final class TextEditSaveScheduler: ObservableObject
         }
     }
 
+
     ///
     /// @fcn        TextEditSaveScheduler.flush
     /// @brief      Attempt the latest pending save, retaining a rejected callback for an explicit
@@ -119,6 +123,7 @@ final class TextEditSaveScheduler: ObservableObject
         return true
     }
 
+
     ///
     /// @fcn        TextEditSaveScheduler.cancel
     /// @brief      Cancel delayed tasks and discard this scheduler's pending callback and registry
@@ -136,6 +141,7 @@ final class TextEditSaveScheduler: ObservableObject
         hasPending = false
         Self.active.removeValue(forKey: id)
     }
+
 
     ///
     /// @fcn        TextEditSaveScheduler.flushAll

@@ -76,6 +76,7 @@ final class PlanReminderNotifications: ObservableObject
         }
     }
 
+
     ///
     /// @fcn        PlanReminderNotifications.prepareForRemoval
     /// @brief      Prepare for removal
@@ -92,6 +93,7 @@ final class PlanReminderNotifications: ObservableObject
         pending = nil
         try await PlanAlarmService.synchronize(events: [])
     }
+
 
     ///
     /// @fcn        PlanReminderNotifications.requestRefresh
@@ -112,6 +114,7 @@ final class PlanReminderNotifications: ObservableObject
         }
     }
 
+
     ///
     /// @fcn        PlanReminderNotifications.loadItems(defaults:)
     /// @brief      Load items for PlanReminderNotifications
@@ -130,6 +133,7 @@ final class PlanReminderNotifications: ObservableObject
         let library = try PersonalCollectionStore.loadChecked(from: defaults)
         return (document, PlanReminderPlanner.items(document: document, library: library))
     }
+
 
     ///
     /// @fcn        PlanReminderNotifications.authorize(alarms:)
@@ -154,6 +158,7 @@ final class PlanReminderNotifications: ObservableObject
         await refresh()
     }
 
+
     ///
     /// @fcn        PlanReminderNotifications.refresh
     /// @brief      Re-read persisted owners after every await-driven pass; never schedule unsaved
@@ -176,6 +181,7 @@ final class PlanReminderNotifications: ObservableObject
         while dirty
     }
 
+
     ///
     /// @fcn        PlanReminderNotifications.pendingChanges(events:identifiers:authorized:)
     /// @brief      Compute the pending changes separately from notification center I/O
@@ -197,6 +203,7 @@ final class PlanReminderNotifications: ObservableObject
         let desired = Set(selected.map(\.id))
         return (selected, identifiers.filter { $0.hasPrefix("plan.item.") && !desired.contains($0) })
     }
+
 
     ///
     /// @fcn        PlanReminderNotifications.reconcile
@@ -305,6 +312,7 @@ final class PlanReminderNotifications: ObservableObject
         }
     }
 
+
     ///
     /// @fcn        PlanReminderNotifications.request(for:)
     /// @brief      Resolve request for PlanReminderNotifications
@@ -334,6 +342,7 @@ final class PlanReminderNotifications: ObservableObject
             trigger: UNCalendarNotificationTrigger(dateMatching: components, repeats: false))
     }
 
+
     ///
     /// @fcn        PlanReminderNotifications.event(from:)
     /// @brief      Resolve event for PlanReminderNotifications
@@ -348,6 +357,7 @@ final class PlanReminderNotifications: ObservableObject
         guard let data = info[payloadKey] as? Data else { return nil }
         return try? JSONDecoder().decode(PlanReminderEvent.self, from: data)
     }
+
 
     ///
     /// @fcn        PlanReminderNotifications.handle(info:action:)

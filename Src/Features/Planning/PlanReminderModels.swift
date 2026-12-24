@@ -66,6 +66,7 @@ struct PlanItemReminder: Codable, Hashable, Sendable
         timeOnlyDay = nil
     }
 
+
     var mode: Mode = .automatic
     var leadMinutes: Int? = nil
     var followUpMinutes: Int? = nil
@@ -88,6 +89,7 @@ struct PlanItemReminder: Codable, Hashable, Sendable
     {
         self.mode = mode; self.leadMinutes = leadMinutes; self.followUpMinutes = followUpMinutes
     }
+
 
     ///
     /// Coding keys for PlanItemReminder
@@ -156,6 +158,7 @@ struct PlanReminderPreferences: Codable, Equatable
     ///
     init() { }
 
+
     ///
     /// Coding keys for PlanReminderPreferences
     ///
@@ -192,6 +195,7 @@ struct PlanReminderPreferences: Codable, Equatable
         }
     }
 
+
     ///
     /// @fcn        PlanReminderPreferences.load(from:)
     /// @brief      Read reminder preferences
@@ -208,6 +212,7 @@ struct PlanReminderPreferences: Codable, Equatable
         guard let data = defaults.data(forKey: key) else { return Self() }
         return try JSONDecoder().decode(Self.self, from: data)
     }
+
 
     ///
     /// @fcn        PlanReminderPreferences.save(to:)
@@ -233,6 +238,8 @@ struct PlanReminderPreferences: Codable, Equatable
             { NotificationCenter.default.post(name: .planReminderContentChanged, object: nil) }
         }
     }
+
+
     static let leadChoices = [0, 5, 10, 15, 30, 60]
     static let followUpChoices = [0, 15, 30, 60, 120]
 }
@@ -371,6 +378,7 @@ enum PlanReminderPlanner
         return result
     }
 
+
     ///
     /// @fcn        PlanReminderPlanner.timedDate(_:kind:day:calendar:)
     /// @brief      Resolve timed date for PlanReminderPlanner
@@ -393,6 +401,7 @@ enum PlanReminderPlanner
         return calendar.date(bySettingHour: parts.hour ?? 0, minute: parts.minute ?? 0,
                              second: parts.second ?? 0, of: day)
     }
+
 
     ///
     /// @fcn        PlanReminderPlanner.events(items:preferences:now:calendar:)
@@ -452,6 +461,8 @@ enum PlanReminderPlanner
                 events.append(PlanReminderEvent(target: target, date: date, anchor: anchor, phase: phase,
                     title: name, body: body, usesAlarm: alarm, finishDate: finish, reminderOffsetMinutes: offset))
             }
+
+
             if start != nil, let offsets = override.startReminderMinutes
             {
                 for offset in Set(offsets).sorted(by: >) where offset >= 0
@@ -521,6 +532,7 @@ enum StartReminderRules
                 day: owningDay ?? reminder.timeOnlyDay, calendar: calendar)
         }
     }
+
 
     ///
     /// @fcn        StartReminderRules.isValid(_:kind:owningDay:flexible:)

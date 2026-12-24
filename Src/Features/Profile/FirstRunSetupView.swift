@@ -115,6 +115,7 @@ struct FirstRunSetupView: View
         if !onProgress(next) { message = "Setup progress could not be saved. Please try again" }
     }
 
+
     ///
     /// @fcn        FirstRunSetupView.finish
     /// @brief      Leave setup only after its completion marker and optional default choice save
@@ -127,6 +128,7 @@ struct FirstRunSetupView: View
         if !onFinish()
         { message = "Setup could not finish saving. Your plans are retained. Retry" }
     }
+
 
     ///
     /// @fcn        FirstRunSetupView.skip
@@ -141,6 +143,7 @@ struct FirstRunSetupView: View
         { message = "Setup could not finish saving. Your plans are retained. Retry" }
     }
 
+
     ///
     /// @fcn        FirstRunSetupView.reloadTemplates
     /// @brief      Read the existing library without applying content or choosing a default routine
@@ -153,6 +156,7 @@ struct FirstRunSetupView: View
         do { templates = try PlanningRoutineStore.load(from: defaults).templates }
         catch { message = "Templates could not be read. Your saved templates are retained" }
     }
+
 
     ///
     /// @fcn        FirstRunSetupView.body
@@ -557,6 +561,7 @@ struct FirstRunSetupView: View
         .accessibilityIdentifier("setup.weekStart." + String(weekday))
     }
 
+
     ///
     /// @fcn        FirstRunSetupView.startingPoint
     /// @brief      Present starting point in FirstRunSetupView
@@ -687,6 +692,7 @@ struct FirstRunSetupView: View
             .id(anchor)
     }
 
+
     ///
     /// @fcn        FirstRunSetupView.startingPointOptions
     /// @brief      Keep optional routine and example choices secondary once setup is ready
@@ -791,6 +797,7 @@ struct FirstRunSetupView: View
             startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 24))
     }
 
+
     ///
     /// @fcn        FirstRunSetupView.setupChoiceLabel(_:subtitle:symbol:)
     /// @brief      Present setup choice label in FirstRunSetupView
@@ -818,6 +825,7 @@ struct FirstRunSetupView: View
         .fixedSize(horizontal: false, vertical: true)
         .multilineTextAlignment(.leading)
     }
+
 
     ///
     /// @fcn        FirstRunSetupView.setupPrimaryAction(_:symbol:action:)
@@ -847,6 +855,7 @@ struct FirstRunSetupView: View
         }.buttonStyle(.plain)
     }
 
+
     ///
     /// @fcn        FirstRunSetupView.setupSecondaryAction(_:action:)
     /// @brief      Present setup secondary action in FirstRunSetupView
@@ -866,6 +875,7 @@ struct FirstRunSetupView: View
         }
         .buttonStyle(.plain).foregroundStyle(.secondary)
     }
+
 
     ///
     /// @fcn        FirstRunSetupView.startingPointWelcome

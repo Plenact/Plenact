@@ -273,12 +273,24 @@ def audit(root: Path, inventory: dict) -> dict:
     errors = []
     for path, rows in sorted(inventory.items()):
         totals["file"] += 1
-        error = validate_file(path, (root / path).read_text(encoding="utf-8"))
+        source = (root / path).read_text(encoding="utf-8")
+        lines = source.splitlines()
+        error = validate_file(path, source)
         if error:
             errors.append(f"{path}:1: error: {error}")
         for row in rows:
             totals[row["kind"]] += 1
             error = validate(row)
+            if not error and (end := row.get("bodyEnd")) is not None:
+                following = end
+                while following < len(lines) and not lines[following].strip():
+                    following += 1
+                if (
+                    following < len(lines)
+                    and not lines[following].lstrip().startswith(("}", "#endif", "#else"))
+                    and lines[end:following] != ["", ""]
+                ):
+                    error = "expected two blank lines after the definition"
             if error:
                 errors.append(f"{path}:{row['line']}: error: {row['name']} — {error}")
     return {"counts": dict(totals), "checked": sum(totals.values()), "errors": errors}

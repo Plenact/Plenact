@@ -76,6 +76,7 @@ enum DaySections
         return (completed, total)
     }
 
+
     ///
     /// @fcn        DaySections.visible(_:hidingCompleted:retaining:)
     /// @brief      Project canonical cards into the expanded section rows
@@ -270,6 +271,7 @@ enum DaySections
         }
         return nil
     }
+
 
     ///
     /// @fcn        DaySections.moved(_:sectionID:offset:)

@@ -181,6 +181,7 @@ struct ToolbarNoticeEdge: Equatable
             : .zero
     }
 
+
     ///
     /// @fcn        ToolbarNoticeEdge.coversButton(_:)
     /// @brief      Check whether ToolbarNoticeEdge covers button
@@ -217,6 +218,7 @@ struct ToolbarNoticeEdge: Equatable
     ///
     @MainActor var covered: Bool { window?.rootViewController?.presentedViewController != nil }
 }
+
 
 extension EnvironmentValues
 {

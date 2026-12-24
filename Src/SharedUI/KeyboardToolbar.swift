@@ -37,6 +37,7 @@ final class ItemToolbarVisibility
         keepsVisible = false
     }
 
+
     ///
     /// @fcn        ItemToolbarVisibility.hideIfIdle
     /// @brief      Hide the item toolbar unless an interaction has kept it visible
@@ -51,6 +52,7 @@ final class ItemToolbarVisibility
             isHidden = true
         }
     }
+
 
     ///
     /// @fcn        ItemToolbarVisibility.keepVisible
@@ -957,6 +959,7 @@ final class PlenactKeyboardToolbar: UIView
             ])
         updateAvailability()
     }
+
 
     ///
     /// @fcn        PlenactKeyboardToolbar.intrinsicContentSize

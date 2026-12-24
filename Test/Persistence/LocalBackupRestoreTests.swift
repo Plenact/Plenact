@@ -297,6 +297,7 @@ final class LocalBackupRestoreTests: XCTestCase
         }
     }
 
+
     ///
     /// @fcn        LocalBackupRestoreTests.testLargeRoutineBackupRestoresWithoutEmbeddedLocalReferences
     /// @brief      Verify large routine backup restores without embedded local references

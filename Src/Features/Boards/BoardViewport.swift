@@ -36,6 +36,7 @@ enum BoardPanoramicZoom
         panoramic ? initial : 1
     }
 
+
     static let minimum: CGFloat = 0.25          /* Lower supported bound */
     static let maximum: CGFloat = 1.25          /* Upper supported bound */
 
@@ -805,6 +806,7 @@ struct BoardViewportScrollProbe: UIViewRepresentable
             CATransaction.commit()
         }
 
+
         ///
         /// @fcn        BoardViewportScrollProbe.Coordinator.observeScrollMotion
         /// @brief      Observe one dragging or deceleration session and report its settled end
@@ -1236,6 +1238,7 @@ struct WeekReturnTarget: Equatable {
         return 0.45 + 0.55 * (1 + cos(.pi * offset)) / 2
     }
 
+
     ///
     /// @fcn        WeekReturnTarget.init(day:today:calendar:)
     /// @brief      Initialize WeekReturnTarget
@@ -1253,6 +1256,7 @@ struct WeekReturnTarget: Equatable {
             distance != 0 else { return nil }
         self.distance = distance
     }
+
 
     ///
     /// @fcn        WeekReturnTarget.init(extraListID:visibleIDs:todayID:weekStart:today:calendar:)

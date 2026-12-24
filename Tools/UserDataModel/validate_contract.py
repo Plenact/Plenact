@@ -582,6 +582,7 @@ def validate_instance(value: Any, schema: dict, schema_name: str) -> None:
             name = registry[document["record_type"]] + ".schema.json"
             validate_instance(document, load_json(CONTRACTS / name), name)
 
+
         validate_protocol(value, schema_name, ContractError, document_check)
     elif schema_name == "date-value.schema.json":
         validate_date(value)

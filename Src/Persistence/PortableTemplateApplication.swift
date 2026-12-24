@@ -124,6 +124,7 @@ enum PortableTemplateApplication
             return value
         }
 
+
         var raw        =                                                                                /* Unprocessed source value   */
             try JSONSerialization.jsonObject(with: JSONEncoder().encode(preview)) as! [String: Any]
         var collection = raw["collection"] as! [String: Any]                                            /* Personal collection record */
@@ -179,6 +180,7 @@ enum PortableTemplateApplication
 
         return (week, Set(importantIDs.map { cardMap[$0] ?? $0 }))
     }
+
 
     ///
     /// @fcn        PortableTemplateApplication.importanceForSavedWeek(_:data:root:)

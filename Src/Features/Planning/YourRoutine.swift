@@ -22,6 +22,7 @@ extension PlanningRoutineTemplate {
         GuidedRoutineDraft.anchor(for: collection.lists[index].id, in: self)
     }
 
+
     ///
     /// @fcn        PlanningRoutineTemplate.shiftedRoutineSchedule(_:from:to:)
     /// @brief      Move calendar days, not elapsed hours. Time-only values already follow their
@@ -49,6 +50,7 @@ extension PlanningRoutineTemplate {
         return result
     }
 
+
     ///
     /// @fcn        PlanningRoutineTemplate.routineMatches(_:on:)
     /// @brief      Resolve routine matches for PlanningRoutineTemplate
@@ -64,6 +66,7 @@ extension PlanningRoutineTemplate {
             !$0.isSectionDivider && $0.word == card.word && $0.presentation == card.presentation
         }
     }
+
 
     ///
     /// @fcn        PlanningRoutineTemplate.rescheduled(_:start:)
@@ -86,6 +89,7 @@ extension PlanningRoutineTemplate {
         }
         return result
     }
+
 
     ///
     /// @fcn        PlanningRoutineTemplate.transferRoutineItems(_:from:to:copy:root:)
@@ -167,6 +171,7 @@ private struct RoutineChecklistCopy {
                         showsCompletedCount: source.showsCompletedCount, items: source.items.map(item))
     }
 
+
     ///
     /// @fcn        RoutineChecklistCopy.item(_:)
     /// @brief      Resolve item for RoutineChecklistCopy
@@ -193,6 +198,7 @@ private struct RoutineChecklistCopy {
             return cardIDs[id] ?? id
         }
 
+
         var copy = KanbanChecklistItem(title: source.title, isCompleted: source.isCompleted)
         copy.linkedCollectionID = source.linkedCollectionID
         copy.retainedCardID = source.retainedCardID.map(target)
@@ -211,6 +217,7 @@ private struct RoutineChecklistCopy {
         }
         return copy
     }
+
 
     ///
     /// @fcn        RoutineChecklistCopy.detail(_:)
@@ -375,6 +382,7 @@ struct YourRoutineView: View {
         expanded = Set([template?.weekdays[day] ?? template?.collection.lists.first?.id].compactMap { $0 })
     }
 
+
     ///
     /// @fcn        YourRoutineView.load
     /// @brief      Load the current routine into the editor
@@ -389,6 +397,7 @@ struct YourRoutineView: View {
             savedDraft = try defaults.data(forKey: draftKey).map { try JSONDecoder().decode(GuidedRoutineDraft.self, from: $0) }
         } catch { message = "Your routine couldn’t be read. Your saved data is unchanged." }
     }
+
 
     ///
     /// @fcn        YourRoutineView.retain(_:)
@@ -407,6 +416,7 @@ struct YourRoutineView: View {
             return true
         } catch { return false }
     }
+
 
     ///
     /// @fcn        YourRoutineView.save
@@ -444,6 +454,7 @@ struct YourRoutineView: View {
             message = "The library may have changed. Your edits are still here. Close and reopen to reload the latest version."
         }
     }
+
 
     ///
     /// @fcn        YourRoutineView.body
@@ -551,6 +562,7 @@ struct YourRoutineView: View {
         }
     }
 
+
     ///
     /// @fcn        YourRoutineView.summary
     /// @brief      Resolve summary for YourRoutineView
@@ -604,6 +616,7 @@ struct YourRoutineView: View {
         .scrollContentBackground(.hidden)
         .background(PlanningFormPalette.canvas(for: scheme))
     }
+
 
     ///
     /// @fcn        YourRoutineView.overview(_:_:)
@@ -687,6 +700,7 @@ struct YourRoutineView: View {
         .listRowBackground(panel)
     }
 
+
     ///
     /// @fcn        YourRoutineView.toggle(_:)
     /// @brief      Expand or collapse the selected routine entry
@@ -701,6 +715,7 @@ struct YourRoutineView: View {
             if !expanded.insert(id).inserted { expanded.remove(id) }
         }
     }
+
 
     ///
     /// @fcn        YourRoutineView.daySection(_:_:)
@@ -746,6 +761,7 @@ struct YourRoutineView: View {
         }.listRowBackground(panel)
     }
 
+
     ///
     /// @fcn        YourRoutineView.row(_:_:_:)
     /// @brief      Present row in YourRoutineView
@@ -784,6 +800,7 @@ struct YourRoutineView: View {
         }
     }
 
+
     ///
     /// @fcn        YourRoutineView.destinations(_:_:_:copy:)
     /// @brief      Present destinations in YourRoutineView
@@ -804,6 +821,7 @@ struct YourRoutineView: View {
         }
     }
 
+
     ///
     /// @fcn        YourRoutineView.transfer(_:_:_:_:)
     /// @brief      Handle transfer for YourRoutineView
@@ -823,6 +841,7 @@ struct YourRoutineView: View {
         } catch { message = "Couldn’t copy these activities. Your routine is unchanged." }
     }
 
+
     ///
     /// @fcn        YourRoutineView.add(_:_:_:)
     /// @brief      Add a routine entry
@@ -841,6 +860,7 @@ struct YourRoutineView: View {
             if let card = list.cards.last { editing = ActivityEdit(day: day, card: card, adding: true) }
         } catch { message = "Couldn’t create the activity. Please try again." }
     }
+
 
     ///
     /// @fcn        YourRoutineView.activityEditor(_:)
@@ -879,6 +899,7 @@ struct YourRoutineView: View {
         }
     }
 
+
     ///
     /// @fcn        YourRoutineView.update(_:)
     /// @brief      Apply an edit to the selected routine item
@@ -895,6 +916,7 @@ struct YourRoutineView: View {
         }
     }
 
+
     ///
     /// @fcn        YourRoutineView.matches(_:_:_:)
     /// @brief      Resolve matches for YourRoutineView
@@ -909,6 +931,7 @@ struct YourRoutineView: View {
     private func matches(_ value: PlanningRoutineTemplate, _ edit: ActivityEdit, _ day: Int) -> [KanbanCard] {
         value.routineMatches(edit.card, on: day)
     }
+
 
     ///
     /// @fcn        YourRoutineView.repetition(_:_:)

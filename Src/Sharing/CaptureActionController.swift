@@ -68,6 +68,7 @@ final class CaptureActionController: UIViewController
         }
     }
 
+
     ///
     /// @fcn        CaptureActionController.show(_:)
     /// @brief      Show for CaptureActionController
@@ -83,6 +84,7 @@ final class CaptureActionController: UIViewController
             : "Couldn’t copy this file. Try sharing one photo, video, audio file, PDF or Word document. Check available storage and try again."
         done.isHidden = false
     }
+
 
     ///
     /// @fcn        CaptureActionController.finish

@@ -45,6 +45,7 @@ struct CardMetadata: Codable, Hashable, Sendable {
             .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "en_US_POSIX"))
     }
 
+
     ///
     /// @fcn        CardMetadata.unique(_:)
     /// @brief      Resolve unique for CardMetadata
@@ -59,6 +60,7 @@ struct CardMetadata: Codable, Hashable, Sendable {
         return words.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty && seen.insert(key($0)).inserted }
     }
+
 
     ///
     /// @fcn        CardMetadata.nonempty
@@ -82,6 +84,7 @@ struct CardMetadata: Codable, Hashable, Sendable {
         copy.id = UUID()
         return copy.nonempty
     }
+
 
     ///
     /// @fcn        CardMetadata.copied
@@ -148,6 +151,7 @@ struct CardMetadata: Codable, Hashable, Sendable {
         if !payload.hadHistory && history?.isEmpty == true { history = nil }
         return payload.value
     }
+
 
     ///
     /// @fcn        CardMetadata.carrier(hadHistory:)
@@ -228,6 +232,7 @@ struct MetadataQuery {
             .split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
 
+
     ///
     /// @fcn        MetadataQuery.matches(_:_:)
     /// @brief      Check whether MetadataQuery matches
@@ -254,6 +259,7 @@ struct MetadataQuery {
         return stamp >= interval.start && stamp < interval.end
     }
 
+
     ///
     /// @fcn        MetadataQuery.accepts(_:)
     /// @brief      Check the accepts condition for MetadataQuery
@@ -277,6 +283,8 @@ struct MetadataQuery {
             /// @return     (Bool) Whether the condition holds
             ///
             func has(_ text: String?) -> Bool { text?.localizedStandardContains(value) == true }
+
+
             switch key {
             case "has": return value.lowercased() == "no-keywords" && card.metadata?.keywords.isEmpty != false
             case "keyword": return card.metadata?.keywords.contains { CardMetadata.key($0) == CardMetadata.key(value) } == true

@@ -88,6 +88,7 @@ final class MigrationPlanningTests: XCTestCase
             return try JSONDecoder().decode(DailyPlanPriority.self, from: JSONSerialization.data(withJSONObject: raw))
         }
 
+
         let original                     =                                                      /* Baseline before changes        */
             try priority(owner: week.id, created: instant)
         let missing                      =                                                      /* Unavailable reference or input */
@@ -457,6 +458,7 @@ final class MigrationPlanningTests: XCTestCase
         }
     }
 
+
     ///
     /// @fcn        MigrationPlanningTests.testExplicitEmptyHistoryDoesNotBecomeLegacyProjection
     /// @brief      Preserve null-versus-empty check-in history even when a legacy check-in is
@@ -715,6 +717,7 @@ final class MigrationPlanningTests: XCTestCase
                 return (value as? [Any]).map { $0.map(bind) } ?? value
             }
 
+
             ///
             /// @fcn        MigrationPlanningTests.portableFixture.exact(_:)
             /// @brief      Use exactly representable creation seconds in this package fixture
@@ -736,6 +739,8 @@ final class MigrationPlanningTests: XCTestCase
                 }
                 return (value as? [Any]).map { $0.map(exact) } ?? value
             }
+
+
             for key in ["Plenact.Board.v1", "Plenact.CalendarWeeks.v1"]
             {
                 values[key] = try JSONSerialization.data(withJSONObject: exact(JSONSerialization.jsonObject(with: values[key] as! Data)))
@@ -862,6 +867,7 @@ final class MigrationPlanningTests: XCTestCase
             [view] + view.subviews.flatMap(descendants)
         }
 
+
         ///
         /// @fcn        MigrationPlanningTests.testEveningReflectionFieldsAcceptFocusAndTyping.fields
         /// @brief      Resolve fields
@@ -874,6 +880,8 @@ final class MigrationPlanningTests: XCTestCase
                 $0.convert($0.bounds, to: window).minY < $1.convert($1.bounds, to: window).minY
             }
         }
+
+
         XCTAssertEqual(fields().count, 3)
         for index in 0..<3
         {
@@ -973,6 +981,7 @@ final class MigrationPlanningTests: XCTestCase
         {
             [view] + view.subviews.flatMap(descendants)
         }
+
 
         var top: UIViewController = host        /* Top comparison fixture */
 

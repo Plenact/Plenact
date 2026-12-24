@@ -164,6 +164,7 @@ struct CardDetailView: View
         else { action() }
     }
 
+
     @State var showsActivitySaveFailure = false
     @State var isActivityCollapsed      = false                                 /* Activity Collapsed state       */
     @State var startIntent:        PlenactSchedule.Intent
@@ -726,6 +727,7 @@ struct CardDetailView: View
         }
     }
 
+
     ///
     /// @fcn        CardDetailView.headerPhotoControls
     /// @brief      Manage independent header placement using the shared attached originals
@@ -982,6 +984,7 @@ struct CardDetailView: View
         missedDraft = lastSavedHistoryCard.missedNote ?? ""
         showsMissedEditor = true
     }
+
 
     ///
     /// @fcn        CardDetailView.headerLabels
@@ -1516,6 +1519,7 @@ struct CardDetailView: View
         }
     }
 
+
     ///
     /// @fcn        CardDetailView.recordBookmarkButton
     /// @brief      Present record bookmark button in CardDetailView
@@ -2011,6 +2015,7 @@ struct CardDetailView: View
             ownerID: ownerID) { _ in save() }
     }
 
+
     ///
     /// @fcn        CardDetailView.closeDetail
     /// @brief      Return through the owning List path or the current presentation
@@ -2464,6 +2469,7 @@ struct CardDetailView: View
         })
     }
 
+
     ///
     /// @fcn        CardDetailView.applySectionColor(_:preset:)
     /// @brief      Apply section color
@@ -2481,6 +2487,7 @@ struct CardDetailView: View
         appearance = updated.isEmpty ? nil : updated
         syncCardState()
     }
+
 
     ///
     /// @fcn        CardDetailView.sectionColorPicker
@@ -2590,6 +2597,7 @@ struct CardDetailView: View
         closeDetail()
     }
 
+
     ///
     /// @fcn        CardDetailView.dividerEditor
     /// @brief      Present divider editor in CardDetailView
@@ -2672,6 +2680,7 @@ struct CardDetailView: View
         followMovedCard(result)
     }
 
+
     ///
     /// @fcn        CardDetailView.moveToStartDay(_:)
     /// @brief      Move to start day
@@ -2693,7 +2702,6 @@ struct CardDetailView: View
         }
         followMovedCard(moved)
     }
-
 
 
     ///

@@ -396,6 +396,7 @@ struct PeriodicReviewView: View
         _end = State(initialValue: date)
     }
 
+
     ///
     /// @fcn        PeriodicReviewView.dirty
     /// @brief      Check the dirty condition for PeriodicReviewView
@@ -598,6 +599,7 @@ struct PeriodicReviewView: View
                 }
             })
     }
+
 
     ///
     /// @fcn        PeriodicReviewView.savedCheckpoints

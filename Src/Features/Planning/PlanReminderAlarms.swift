@@ -69,6 +69,7 @@ enum PlanAlarmService
         #endif
     }
 
+
     ///
     /// @fcn        PlanAlarmService.synchronize(events:)
     /// @brief      Handle synchronize for PlanAlarmService
@@ -89,6 +90,7 @@ enum PlanAlarmService
         }
         #endif
     }
+
 
     #if canImport(AlarmKit) && !targetEnvironment(macCatalyst)
 
@@ -135,6 +137,7 @@ enum PlanAlarmService
         }
         if signatures != previous { UserDefaults.standard.set(signatures, forKey: key) }
     }
+
 
     ///
     /// @fcn        PlanAlarmService.alarmID(_:)
@@ -190,6 +193,7 @@ struct OpenPlanReminderIntent: LiveActivityIntent
     ///
     init() { payload = "" }
 
+
     ///
     /// @fcn        OpenPlanReminderIntent.init(target:)
     /// @brief      Initialize OpenPlanReminderIntent
@@ -203,6 +207,7 @@ struct OpenPlanReminderIntent: LiveActivityIntent
     {
         payload = (try? JSONEncoder().encode(target).base64EncodedString()) ?? ""
     }
+
 
     ///
     /// @fcn        OpenPlanReminderIntent.perform

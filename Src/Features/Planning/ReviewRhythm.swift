@@ -396,6 +396,7 @@ final class ReviewRhythmNotifications: NSObject, ObservableObject, UNUserNotific
         opensInspiration = false
     }
 
+
     private var isReconciling  = false                  /* Reconciling state             */
     private var needsReconcile = false                  /* Needs reconcile               */
 
@@ -635,6 +636,7 @@ struct ReviewRhythmPanel: View
             completed: completed, deferredUntil: deferred)
     }
 
+
     ///
     /// @fcn        ReviewRhythmPanel.body
     /// @brief      Build the review rhythm panel interface
@@ -823,6 +825,7 @@ struct ReviewRhythmSettingsView: View
                 Calendar.current.component(.hour, from: date) * 60 + Calendar.current.component(.minute, from: date)
             })
     }
+
 
     ///
     /// @fcn        ReviewRhythmSettingsView.body

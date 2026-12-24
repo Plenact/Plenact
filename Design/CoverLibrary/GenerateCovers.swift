@@ -196,6 +196,7 @@ func glyph(_ name: String, rect: CGRect, colors: [NSColor]) throws
     (symbol.withSymbolConfiguration(configuration) ?? symbol).draw(in: rect)
 }
 
+
 for (index, cover) in covers.enumerated()
 {
     let category   = categories.firstIndex(of: cover.category)!         /* Matching category entry        */

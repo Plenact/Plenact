@@ -589,6 +589,7 @@ struct RichTextEditor: UIViewRepresentable
             return UIMenu(children: [link] + suggestedActions)
         }
 
+
         ///
         /// @fcn        RichTextEditor.Coordinator.textViewDidChangeSelection(_:)
         /// @brief      Handle text view did change selection for Coordinator
@@ -613,6 +614,7 @@ struct RichTextEditor: UIViewRepresentable
             attributes[.foregroundColor] = PlanRichText.colors.first { $0.0 == color }?.1 ?? UIColor.label
             textView.typingAttributes = attributes
         }
+
 
         ///
         /// @fcn        RichTextEditor.Coordinator.textViewDidChange(_:)
@@ -961,6 +963,7 @@ final class PlanInlineImageAttachment: NSTextAttachment
         fit(width: 280)
     }
 
+
     ///
     /// @fcn        PlanInlineImageAttachment.init(coder:)
     /// @brief      Decode the retained image filename and inherited text-attachment state
@@ -977,6 +980,7 @@ final class PlanInlineImageAttachment: NSTextAttachment
         alignment = coder.containsValue(forKey: "alignment") ? coder.decodeObject(of: NSString.self, forKey: "alignment") as String? : nil
         super.init(coder: coder)
     }
+
 
     ///
     /// @fcn        PlanInlineImageAttachment.encode(with:)
@@ -995,6 +999,7 @@ final class PlanInlineImageAttachment: NSTextAttachment
         if let alignment { coder.encode(alignment, forKey: "alignment") }
     }
 
+
     ///
     /// @fcn        PlanInlineImageAttachment.fit(width:)
     /// @brief      Fit the inline image to the available width while preserving its aspect ratio
@@ -1011,6 +1016,7 @@ final class PlanInlineImageAttachment: NSTextAttachment
         bounds = CGRect(x: 0, y: 0, width: width, height: width * image.size.height / image.size.width)
     }
 }
+
 
 ///
 /// Plan rich text view
@@ -1042,6 +1048,7 @@ final class PlanRichTextView: UITextView
         return super.canPerformAction(action, withSender: sender)
     }
 
+
     ///
     /// @fcn        PlanRichTextView.paste(_:)
     /// @brief      Insert clipboard images through the checked callback and keep text unchanged on
@@ -1062,6 +1069,7 @@ final class PlanRichTextView: UITextView
         insertPhotos(imagePasteboard.images ?? imagePasteboard.image.map { [$0] } ?? [])
     }
 
+
     ///
     /// @fcn        PlanRichTextView.insertPhotos(_:)
     /// @brief      Insert photos for PlanRichTextView
@@ -1081,6 +1089,7 @@ final class PlanRichTextView: UITextView
         replaceBody(inserted, selection: NSRange(location: position, length: 0))
         undoManager?.setActionName("Paste image")
     }
+
 
     ///
     /// @fcn        PlanRichTextView.replaceBody(_:selection:)
@@ -1111,6 +1120,7 @@ final class PlanRichTextView: UITextView
         invalidateIntrinsicContentSize()
     }
 
+
     ///
     /// @fcn        PlanRichTextView.layoutSubviews
     /// @brief      Resize owned inline image attachments to the current text-container width
@@ -1140,6 +1150,7 @@ final class PlanRichTextView: UITextView
         }
     }
 }
+
 
 extension PlanRichTextView: PHPickerViewControllerDelegate
 {
@@ -1176,6 +1187,7 @@ extension PlanRichTextView: PHPickerViewControllerDelegate
         picker.delegate = self
         presenter.present(picker, animated: true)
     }
+
 
     ///
     /// @fcn        PlanRichTextView.picker(_:didFinishPicking:)
@@ -1217,6 +1229,7 @@ extension PlanRichTextView: PHPickerViewControllerDelegate
         }
     }
 
+
     ///
     /// @fcn        PlanRichTextView.enableWritingTaps
     /// @brief      Handle enable writing taps for PlanRichTextView
@@ -1231,6 +1244,7 @@ extension PlanRichTextView: PHPickerViewControllerDelegate
         tap.delegate = delegate as? RichTextEditor.Coordinator
         addGestureRecognizer(tap)
     }
+
 
     ///
     /// @fcn        PlanRichTextView.characterIndex(at:)
@@ -1254,6 +1268,7 @@ extension PlanRichTextView: PHPickerViewControllerDelegate
         return index
     }
 
+
     ///
     /// @fcn        PlanRichTextView.photoIndex(at:)
     /// @brief      Resolve photo index for PlanRichTextView
@@ -1269,6 +1284,7 @@ extension PlanRichTextView: PHPickerViewControllerDelegate
         else { return nil }
         return index
     }
+
 
     ///
     /// @fcn        PlanRichTextView.handleWritingTap(_:)
@@ -1303,6 +1319,7 @@ extension PlanRichTextView: PHPickerViewControllerDelegate
         }
     }
 
+
     ///
     /// @fcn        PlanRichTextView.editPhoto(at:)
     /// @brief      Handle edit photo for PlanRichTextView
@@ -1325,6 +1342,7 @@ extension PlanRichTextView: PHPickerViewControllerDelegate
         }
         presenter.present(UIHostingController(rootView: panel), animated: true)
     }
+
 
     ///
     /// @fcn        PlanRichTextView.updatePhoto(at:fraction:alignment:remove:)
@@ -1506,6 +1524,7 @@ struct DescriptionLink: Identifiable
         "plenact-item://card/\(owner.uuidString)/\(id)"
     }
 
+
     ///
     /// @fcn        DescriptionLink.remap(_:from:to:ids:)
     /// @brief      Only rewrite links whose owner and target are both part of this copy
@@ -1533,6 +1552,7 @@ struct DescriptionLink: Identifiable
         return PlanRichText.prefix + bytes.base64EncodedString()
     }
 
+
     ///
     /// @fcn        DescriptionLink.targetNumber(_:)
     /// @brief      Resolve target number for DescriptionLink
@@ -1546,6 +1566,7 @@ struct DescriptionLink: Identifiable
         guard itemID(value) != nil, let number = value.split(separator: "/").last else { return nil }
         return Int(number)
     }
+
 
     ///
     /// @fcn        DescriptionLink.itemID(_:)
@@ -1563,6 +1584,7 @@ struct DescriptionLink: Identifiable
         return "\(owner):\(id)"
     }
 
+
     ///
     /// @fcn        DescriptionLink.valid(_:)
     /// @brief      Resolve valid for DescriptionLink
@@ -1577,6 +1599,7 @@ struct DescriptionLink: Identifiable
         if itemID(value) != nil { return value }
         return CardAttachmentStore.webURL(from: value)?.absoluteString
     }
+
 
     ///
     /// @fcn        DescriptionLink.init(body:range:)
@@ -1597,6 +1620,7 @@ struct DescriptionLink: Identifiable
         destination = body.attribute(Self.key, at: range.location, effectiveRange: nil) as? String
     }
 
+
     ///
     /// @fcn        DescriptionLink.at(_:in:)
     /// @brief      Resolve at for DescriptionLink
@@ -1614,6 +1638,7 @@ struct DescriptionLink: Identifiable
                              in: NSRange(location: 0, length: body.length)) != nil else { return nil }
         return Self(body: body, range: range)
     }
+
 
     ///
     /// @fcn        DescriptionLink.replacing(in:with:)

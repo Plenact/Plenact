@@ -415,6 +415,7 @@ struct LibraryDaySectionExamples: View
         }
     }
 
+
     ///
     /// @fcn        LibraryDaySectionExamples.body
     /// @brief      Build the library day section examples interface

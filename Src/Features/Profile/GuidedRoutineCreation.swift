@@ -47,6 +47,7 @@ struct GuidedRoutineDraft: Codable, Equatable
         return draft
     }
 
+
     ///
     /// @fcn        GuidedRoutineDraft.begin(on:calendar:)
     /// @brief      Create empty reusable content for the chosen scope without copying an example
@@ -67,6 +68,7 @@ struct GuidedRoutineDraft: Codable, Equatable
             day: kind == .day ? date : nil, calendar: calendar)
         stage = .editing
     }
+
 
     ///
     /// @fcn        GuidedRoutineDraft.anchor(for:in:)
@@ -89,6 +91,7 @@ struct GuidedRoutineDraft: Codable, Equatable
         } ?? anchor
     }
 
+
     ///
     /// @fcn        GuidedRoutineDraft.canPublish(_:)
     /// @brief      Require a named, structurally valid routine with at least one valid scheduled
@@ -109,6 +112,7 @@ struct GuidedRoutineDraft: Codable, Equatable
         return (try? PlanningRoutineStore.validate(
             PlanningRoutineLibrary(templates: [template], defaultWeekID: nil))) != nil
     }
+
 
     ///
     /// @fcn        GuidedRoutineDraft.publish(to:)
@@ -232,6 +236,7 @@ struct GuidedRoutineCreationView: View
         _draft = State(initialValue: initial)
     }
 
+
     ///
     /// @fcn        GuidedRoutineCreationView.retain
     /// @brief      Save the current draft before accepting an explicit navigation boundary
@@ -251,6 +256,7 @@ struct GuidedRoutineCreationView: View
         return true
     }
 
+
     ///
     /// @fcn        GuidedRoutineCreationView.begin
     /// @brief      Prepare the user's empty Day or Week before opening the shared item editor
@@ -267,6 +273,7 @@ struct GuidedRoutineCreationView: View
         }
         catch { message = "Give your routine a name, then try again" }
     }
+
 
     ///
     /// @fcn        GuidedRoutineCreationView.publish
@@ -295,6 +302,7 @@ struct GuidedRoutineCreationView: View
             """
         }
     }
+
 
     ///
     /// @fcn        GuidedRoutineCreationView.acceptShape
@@ -327,6 +335,7 @@ struct GuidedRoutineCreationView: View
             message = "Your week could not be prepared. Check the days and times and try again. Your answers are still here"
         }
     }
+
 
     ///
     /// @fcn        GuidedRoutineCreationView.body

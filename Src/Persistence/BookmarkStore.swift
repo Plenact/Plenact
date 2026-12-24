@@ -79,6 +79,7 @@ enum ActivitySavedOrderStore
     static func identity(ownerID: UUID?, cardID: Int) -> String
     { (ownerID?.uuidString ?? "legacy-week") + "." + String(cardID) }
 
+
     ///
     /// @fcn        ActivitySavedOrderStore.decode(_:)
     /// @brief      Decode for ActivitySavedOrderStore
@@ -90,6 +91,7 @@ enum ActivitySavedOrderStore
     ///
     static func decode(_ data: Data?) -> [String: Date]
     { data.flatMap { try? JSONDecoder().decode([String: Date].self, from: $0) } ?? [:] }
+
 
     ///
     /// @fcn        ActivitySavedOrderStore.record(previous:current:at:defaults:)
@@ -131,6 +133,7 @@ enum ActivitySavedOrderStore
         if values != before, let encoded = try? JSONEncoder().encode(values) { defaults.set(encoded, forKey: key) }
     }
 
+
     ///
     /// @fcn        ActivitySavedOrderStore.recordLegacyBookmarks(previous:current:at:defaults:)
     /// @brief      Record legacy bookmarks
@@ -155,6 +158,7 @@ enum ActivitySavedOrderStore
         if let encoded = try? JSONEncoder().encode(values) { defaults.set(encoded, forKey: key) }
     }
 
+
     ///
     /// @fcn        ActivitySavedOrderStore.latestActivity(card:ownerID:hints:)
     /// @brief      Resolve latest activity for ActivitySavedOrderStore
@@ -174,6 +178,7 @@ enum ActivitySavedOrderStore
         dates += (card.completionEvents ?? []).flatMap { [$0.completedAt, $0.reopenedAt].compactMap { $0 } }
         return dates.max()
     }
+
 
     ///
     /// @fcn        ActivitySavedOrderStore.newestFirst(_:card:ownerID:hints:)

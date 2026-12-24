@@ -278,6 +278,7 @@ enum ActivityRecentStore
         if let data = try? JSONEncoder().encode(items) { defaults.set(data, forKey: key) }
     }
 
+
     ///
     /// @fcn        ActivityRecentStore.rememberCreated(in:replacing:ownerID:defaults:)
     /// @brief      Record newly created active records after a successful bulk or template
@@ -302,6 +303,7 @@ enum ActivityRecentStore
         rememberCreated(created, ownerID: ownerID ?? owner.id, defaults: defaults)
     }
 
+
     ///
     /// @fcn        ActivityRecentStore.forget(_:defaults:)
     /// @brief      Remove a successfully discarded new Note without clearing unrelated history
@@ -317,6 +319,7 @@ enum ActivityRecentStore
         let items = load(from: defaults).filter { $0 != item }
         if let data = try? JSONEncoder().encode(items) { defaults.set(data, forKey: key) }
     }
+
 
     ///
     /// @fcn        ActivityRecentStore.clear(defaults:)
@@ -427,6 +430,7 @@ enum DayListHistoryStore
             .sorted { $0.timestamp == $1.timestamp ? $0.id.uuidString > $1.id.uuidString : $0.timestamp > $1.timestamp }
     }
 
+
     ///
     /// @fcn        DayListHistoryStore.entries(ownerID:listID:dayKey:defaults:)
     /// @brief      Filter retained history by owner and optional List and day identifiers
@@ -451,6 +455,7 @@ enum DayListHistoryStore
         }
     }
 
+
     ///
     /// @fcn        DayListHistoryStore.retainedFiles(from:now:)
     /// @brief      Collect original media names still needed by unrestored deletion records
@@ -469,6 +474,7 @@ enum DayListHistoryStore
             .flatMap { ($0.deletedCard?.attachments ?? []).flatMap(\.storedFileNames) })
     }
 
+
     ///
     /// @fcn        DayListHistoryStore.isTextOnlyChange(from:to:)
     /// @brief      Identify writing-only edits that can share a history checkpoint
@@ -483,6 +489,7 @@ enum DayListHistoryStore
     {
         new.hasOnlyWritingChanges(from: old)
     }
+
 
     ///
     /// @fcn        DayListHistoryStore.append(_:to:coalescingText:)
@@ -516,6 +523,7 @@ enum DayListHistoryStore
         }
         else { entries.append(incoming) }
     }
+
 
     ///
     /// @fcn        DayListHistoryStore.recording(from:to:defaults:now:)
@@ -562,6 +570,7 @@ enum DayListHistoryStore
                     lhs.id == rhs.id && lhs.createdAt == rhs.createdAt
                 }
 
+
                 ///
                 /// @fcn        DayListHistoryStore.recording.event(_:action:)
                 /// @brief      Build a history entry using the current owner, List, item identity,
@@ -580,6 +589,8 @@ enum DayListHistoryStore
                           itemKind: card.presentation == .note ? "Note" : "Card", action: action,
                           timestamp: now, sourceListTitle: current.title)
                 }
+
+
                 if previous.title != current.title || previous.subtitle != current.subtitle
                     || previous.appearance != current.appearance
                 {
@@ -652,6 +663,7 @@ enum DayListHistoryStore
         return try JSONEncoder().encode(entries)
     }
 
+
     ///
     /// @fcn        DayListHistoryStore.recordingLists(from:to:defaults:now:)
     /// @brief      Encode personal-collection history while distinguishing owner changes from
@@ -687,6 +699,7 @@ enum DayListHistoryStore
             a.id == b.id && a.createdAt == b.createdAt
         }
 
+
         ///
         /// @fcn        DayListHistoryStore.recordingLists.appearedElsewhere(_:outside:)
         /// @brief      Detect a newly appearing counterpart in another collection for move
@@ -713,6 +726,7 @@ enum DayListHistoryStore
             }
         }
 
+
         ///
         /// @fcn        DayListHistoryStore.recordingLists.disappearedElsewhere(_:outside:)
         /// @brief      Detect a removed counterpart in another collection for move classification
@@ -738,6 +752,8 @@ enum DayListHistoryStore
                 }
             }
         }
+
+
         for owner in new
         {
             guard let before = old?.first(where: { $0.id == owner.id }) else { continue }
@@ -763,6 +779,8 @@ enum DayListHistoryStore
                           itemKind: card.presentation == .note ? "Note" : "Card",
                           action: action, timestamp: now, sourceListTitle: list.title)
                 }
+
+
                 guard let previous = before.lists.first(where: { $0.id == list.id }) else
                 {
                     entries += list.cards.filter { !$0.isSectionDivider }.map { event($0, "Added") }
@@ -1068,6 +1086,7 @@ struct DayListHistorySheet: View
         }
         return false
     }
+
 
     ///
     /// @fcn        DayListHistorySheet.reload

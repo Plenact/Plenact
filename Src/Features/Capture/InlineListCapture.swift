@@ -646,6 +646,7 @@ enum DayAddButtonStyle: String, CaseIterable, Identifiable
     ///
     static func resolved(_ value: String) -> Self { Self(rawValue: value) ?? .raised }
 
+
     ///
     /// @fcn        DayAddButtonStyle.title
     /// @brief      Resolve title for DayAddButtonStyle

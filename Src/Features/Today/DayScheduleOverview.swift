@@ -42,6 +42,7 @@ enum WeekDayHighlight
         return calendar.isDate(assignedDate, inSameDayAs: now)
     }
 
+
     static let gold = Color(red: 0.72, green: 0.49, blue: 0.12)         /* Gold operation value */
 }
 
@@ -626,6 +627,7 @@ struct DayTimeDistribution
             return date
         }
 
+
         for card in tasks
         {
             guard let rawStart = card.startDate, let rawEnd = card.dueDate,
@@ -745,6 +747,7 @@ enum PastDayCompletion
         return DayReviewLanguage(day: day, now: now, calendar: calendar).isPast
     }
 
+
     ///
     /// @fcn        PastDayCompletion.complete(_:in:representedDay:)
     /// @brief      Complete the still-matching unlocked item without undoing an intervening
@@ -769,6 +772,7 @@ enum PastDayCompletion
         else { return }
         lists[owner].cards[index].isTitleChecked = true
     }
+
 
     ///
     /// @fcn        PastDayCompletion.message(day:calendar:)

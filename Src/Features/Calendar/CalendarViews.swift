@@ -58,6 +58,7 @@ struct PlanningCalendarView: View
         _selectedDate = State(initialValue: Calendar.current.startOfDay(for: initialDate))
     }
 
+
     ///
     /// @fcn        PlanningCalendarView.displayCalendar
     /// @brief      Resolve display calendar for PlanningCalendarView
@@ -188,6 +189,7 @@ struct PlanningCalendarView: View
             onLeaveForHome()
         }
     }
+
 
     ///
     /// @fcn        PlanningCalendarView.body
@@ -492,6 +494,7 @@ struct PlanningCalendarView: View
         .accessibilityLabel("\(date.formatted(date: .complete, time: .omitted)), \(count) items")
     }
 
+
     ///
     /// @fcn        PlanningCalendarView.daySummary
     /// @brief      Present day summary in PlanningCalendarView
@@ -660,6 +663,7 @@ struct PlanningWeekSelector: View
         else { self.initialDate = initialDate }
     }
 
+
     ///
     /// @fcn        PlanningWeekSelector.body
     /// @brief      Build the planning week selector interface
@@ -779,6 +783,7 @@ struct PlanningDaySelector: View
         self.onSelect = onSelect
     }
 
+
     ///
     /// @fcn        PlanningDaySelector.body
     /// @brief      Build the planning day selector interface
@@ -825,6 +830,7 @@ struct PlenactCalendarNavigationState
         visibleMonth = calendar.dateInterval(of: .month, for: initialDate)?.start ?? initialDate
     }
 
+
     ///
     /// @fcn        PlenactCalendarNavigationState.moveMonth(by:)
     /// @brief      Move month for PlenactCalendarNavigationState
@@ -841,6 +847,7 @@ struct PlenactCalendarNavigationState
         visibleMonth = next
     }
 
+
     ///
     /// @fcn        PlenactCalendarNavigationState.showToday(_:)
     /// @brief      Show today for PlenactCalendarNavigationState
@@ -854,6 +861,7 @@ struct PlenactCalendarNavigationState
     {
         visibleMonth = calendar.dateInterval(of: .month, for: today)?.start ?? today
     }
+
 
     ///
     /// @fcn        PlenactCalendarNavigationState.select(_:)
@@ -911,6 +919,7 @@ struct PlenactNavigationCalendar: View
         self.onSelect = onSelect
         _selection = State(initialValue: PlenactCalendarNavigationState(initialDate: initialDate, calendar: calendar))
     }
+
 
     ///
     /// @fcn        PlenactNavigationCalendar.body
@@ -971,6 +980,7 @@ enum PlenactCalendarPalette
         scheme == .dark ? Color(red: 0.12, green: 0.15, blue: 0.15)
             : Color(red: 0.975, green: 0.958, blue: 0.925)
     }
+
 
     ///
     /// @fcn        PlenactCalendarPalette.teal(_:)
@@ -1074,6 +1084,7 @@ struct PlenactCalendarMonthView: View
                                                                         calendar: calendar))
     }
 
+
     ///
     /// @fcn        PlenactCalendarMonthView.teal
     /// @brief      Resolve teal for PlenactCalendarMonthView
@@ -1143,6 +1154,7 @@ struct PlenactCalendarMonthView: View
         return date.formatted(style)
     }
 
+
     ///
     /// @fcn        PlenactCalendarMonthView.changeMonth(_:)
     /// @brief      Change month for PlenactCalendarMonthView
@@ -1159,6 +1171,7 @@ struct PlenactCalendarMonthView: View
             navigation.moveMonth(by: amount)
         }
     }
+
 
     ///
     /// @fcn        PlenactCalendarMonthView.body
@@ -1258,6 +1271,7 @@ struct PlenactCalendarMonthView: View
         return PlanningDate.weekKey(date, calendar: calendar)
             == PlanningDate.weekKey(selectedDate, calendar: calendar)
     }
+
 
     ///
     /// @fcn        PlenactCalendarMonthView.dayButton(_:)
@@ -1406,6 +1420,7 @@ struct PlenactCalendarDestinationSheet: View
         self.onConfirm = onConfirm
         _date = State(initialValue: initialDate)
     }
+
 
     ///
     /// @fcn        PlenactCalendarDestinationSheet.body

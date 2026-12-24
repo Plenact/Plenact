@@ -39,6 +39,7 @@ private final class InlinePasteOwner: ObservableObject
         list = KanbanList(id: 8, title: title, cards: [], newItemPresentation: presentation)
     }
 
+
     ///
     /// @fcn        InlinePasteOwner.create(_:)
     /// @brief      Use canonical batch construction only when the checked owner accepts the save
@@ -110,6 +111,7 @@ final class InlineCapturePasteTests: XCTestCase
         return view.subviews.lazy.compactMap { self.nativeInput(in: $0) }.first
     }
 
+
     ///
     /// @fcn        InlineCapturePasteTests.paste(_:into:)
     /// @brief      Paste a text provider without accessing the user's clipboard
@@ -126,6 +128,7 @@ final class InlineCapturePasteTests: XCTestCase
         if let input = field as? UITextField { input.paste(itemProviders: [provider]) }
         if let input = field as? UITextView { input.paste(itemProviders: [provider]) }
     }
+
 
     ///
     /// @fcn        InlineCapturePasteTests.testInlinePasteCreatesCardBatchesAndOneNoteInEachDestination
@@ -180,6 +183,7 @@ final class InlineCapturePasteTests: XCTestCase
         }
     }
 
+
     ///
     /// @fcn        InlineCapturePasteTests.testRejectedInlinePasteRetainsDraftAndRetriesOnReturn
     /// @brief      Failed batches remain editable without per-keystroke retries or partial creation
@@ -231,6 +235,7 @@ final class InlineCapturePasteTests: XCTestCase
         XCTAssertEqual(owner.draft.title, "")
     }
 }
+
 
 extension InlineCapturePasteTests
 {

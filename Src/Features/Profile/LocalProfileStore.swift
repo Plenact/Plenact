@@ -66,6 +66,7 @@ enum LocalProfileStore
         commit(profile, preferences: profile.preferences, to: defaults)
     }
 
+
     ///
     /// @fcn        LocalProfileStore.commit(_:preferences:flags:to:finish:)
     /// @brief      Persist the local profile update
@@ -358,6 +359,7 @@ enum NewCardLayoutStore
         return try? JSONDecoder().decode(CardSectionLayout.self, from: data)
     }
 
+
     ///
     /// @fcn        NewCardLayoutStore.save(_:to:)
     /// @brief      Save the default Card layout for future items
@@ -425,6 +427,7 @@ extension FullMonthExampleStore {
         try Data("confirmed".utf8).write(to: removalMarker, options: .atomic)
     }
 
+
     ///
     /// @fcn        FullMonthExampleStore.finishRemoval(defaults:inbox:)
     /// @brief      Finish removal for FullMonthExampleStore
@@ -464,6 +467,8 @@ extension FullMonthExampleStore {
         func appOwned(_ key: String) -> Bool {
             key.hasPrefix("Plenact.") || LegacyStoreValidation.includes(key)
         }
+
+
         let retained = (defaults.persistentDomain(forName: domainName) ?? [:]).filter { !appOwned($0.key) }
         defaults.setPersistentDomain(retained, forName: domainName)
         guard defaults.synchronize(),

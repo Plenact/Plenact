@@ -90,6 +90,7 @@ struct KanbanLabelColor: RawRepresentable, Hashable, CaseIterable, Identifiable,
         rgb = ProfileColor(red: red, green: green, blue: blue)
     }
 
+
     ///
     /// @fcn        KanbanLabelColor.init(custom:)
     /// @brief      Initialize KanbanLabelColor
@@ -104,6 +105,7 @@ struct KanbanLabelColor: RawRepresentable, Hashable, CaseIterable, Identifiable,
         rawValue = custom.hexString
         rgb = ProfileColor(rgbHex: rawValue) ?? custom
     }
+
 
     ///
     /// @fcn        KanbanLabelColor.init(rawValue:)
@@ -122,6 +124,7 @@ struct KanbanLabelColor: RawRepresentable, Hashable, CaseIterable, Identifiable,
             self.init(custom: value)
         } else { return nil }
     }
+
 
     ///
     /// @fcn        KanbanLabelColor.previewPreset
@@ -150,6 +153,8 @@ struct KanbanLabelColor: RawRepresentable, Hashable, CaseIterable, Identifiable,
             let b = preset.rgb.blue - rgb.blue
             return r * r + g * g + b * b
         }
+
+
         return Self.allCases.min { distance($0) < distance($1) } ?? .gray
     }
 }
@@ -522,6 +527,7 @@ struct LabelMembership
         parents = map
     }
 
+
     ///
     /// @fcn        LabelMembership.matches(_:labelID:)
     /// @brief      Check whether LabelMembership matches
@@ -572,6 +578,7 @@ extension LabelLibrary
         labels.append(label)
         return label
     }
+
 
     ///
     /// Sublabel error for LabelLibrary

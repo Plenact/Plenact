@@ -443,6 +443,7 @@ final class MigrationSettingsTests: XCTestCase
         }
     }
 
+
     ///
     /// @fcn        MigrationSettingsTests.testPortableSettingsReconstructNativePreferencesProfileAndShortcuts
     /// @brief      Verify canonical settings project into real models without defaults or owner

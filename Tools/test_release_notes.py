@@ -53,6 +53,7 @@ class ReleaseNotesTests(unittest.TestCase):
         self.assertNotIn("Future only", sections["v1.1"][1])
         self.assertNotIn("Old release only", sections["v1.1"][1])
 
+
     ################################################################################################
     # @fcn        test_only_numeric_release_tags_need_notes
     # @brief      Verify only numeric release tags need notes.
@@ -66,6 +67,7 @@ class ReleaseNotesTests(unittest.TestCase):
         self.assertEqual(
             validate_coverage(tags, dict.fromkeys(["v1.7", "v1.9", "v2.1.1", "Unreleased"])), 3
         )
+
 
     ################################################################################################
     # @fcn        test_missing_notes_and_absent_tags_are_both_reported
@@ -83,6 +85,7 @@ class ReleaseNotesTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "git fetch --tags"):
             validate_coverage(set(), {"Unreleased": None})
 
+
     ################################################################################################
     # @fcn        test_malformed_heading_cannot_leak_into_the_previous_release
     # @brief      Verify malformed heading cannot leak into the previous release.
@@ -94,6 +97,7 @@ class ReleaseNotesTests(unittest.TestCase):
 
         with self.assertRaisesRegex(ValueError, "Invalid changelog section"):
             entries("## v2.1 — 2026-12-19\n- First\n## v2.0 - 2026-12-19\n- Other")
+
 
     ################################################################################################
     # @fcn        test_duplicate_versions_are_rejected
@@ -107,6 +111,7 @@ class ReleaseNotesTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Duplicate"):
             entries("## v1.0 — 2026-10-16\n- One\n## v1.0 — 2026-10-16\n- Two\n")
 
+
     ################################################################################################
     # @fcn        test_missing_or_invalid_dates_are_rejected
     # @brief      Verify missing or invalid dates are rejected.
@@ -119,6 +124,7 @@ class ReleaseNotesTests(unittest.TestCase):
         for heading in ["## v1.0", "## v1.0 — 2026-02-30"]:
             with self.subTest(heading=heading), self.assertRaises(ValueError):
                 entries(heading + "\n- A change\n")
+
 
     ################################################################################################
     # @fcn        test_empty_version_notes_are_rejected

@@ -39,6 +39,7 @@ extension ScheduleRelocationTests {
         return card
     }
 
+
     ///
     /// @fcn        ScheduleRelocationTests.testEveryFlexibleExpressionPreservesBoundsAndOpenIntentions
     /// @brief      Verify every flexible expression preserves bounds and open intentions
@@ -66,6 +67,7 @@ extension ScheduleRelocationTests {
         }
     }
 
+
     ///
     /// @fcn        ScheduleRelocationTests.testFlexibleCaptureOnlyProposesUnambiguousDifferentDay
     /// @brief      Verify flexible capture only proposes unambiguous different day
@@ -91,6 +93,7 @@ extension ScheduleRelocationTests {
             }
         }
     }
+
 
     ///
     /// @fcn        ScheduleRelocationTests.testMovingExactStartPreservesFlexibleFinish

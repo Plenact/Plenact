@@ -51,6 +51,7 @@ class PublicationTests(unittest.TestCase):
 
         self.assertEqual(verify_source_snapshot(check_hashes=False), (96, 379))
 
+
     ################################################################################################
     # @fcn        test_document_links
     # @brief      Published local document references resolve before being pinned to the tag.
@@ -61,6 +62,7 @@ class PublicationTests(unittest.TestCase):
     def test_document_links(self) -> None:
 
         validate_links()
+
 
     ################################################################################################
     # @fcn        test_reproducible_package_excludes_dependencies
@@ -87,6 +89,7 @@ class PublicationTests(unittest.TestCase):
                 self.assertIn("blob/user-data-model-v1.0/Src/", text)
             with self.assertRaises(ContractError):
                 package(first)
+
 
     ################################################################################################
     # @fcn        test_modified_package_rejected

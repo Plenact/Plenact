@@ -38,6 +38,7 @@ final class PlanningTemplateHistoryTests: XCTestCase
         try body(defaults)
     }
 
+
     ///
     /// @fcn        PlanningTemplateHistoryTests.testFirstEditPreservesLegacyBaselineAndNoOpDoesNotCreateHistory
     /// @brief      Verify first edit preserves legacy baseline and no op does not create history
@@ -68,6 +69,7 @@ final class PlanningTemplateHistoryTests: XCTestCase
             XCTAssertEqual(try PlanningRoutineStore.save(saved, baseline: saved, to: defaults), saved)
         }
     }
+
 
     ///
     /// @fcn        PlanningTemplateHistoryTests.testRestoreIsReversibleAndOnlyChangesSelectedTemplate
@@ -105,6 +107,7 @@ final class PlanningTemplateHistoryTests: XCTestCase
         }
     }
 
+
     ///
     /// @fcn        PlanningTemplateHistoryTests.testConflictingRestoreAndInvalidSaveLeaveBytesUntouched
     /// @brief      Verify conflicting restore and invalid save leave bytes untouched
@@ -136,6 +139,7 @@ final class PlanningTemplateHistoryTests: XCTestCase
         }
     }
 
+
     ///
     /// @fcn        PlanningTemplateHistoryTests.testCreationDuplicationAndDeletionHaveIndependentHistory
     /// @brief      Verify creation duplication and deletion have independent history
@@ -164,6 +168,7 @@ final class PlanningTemplateHistoryTests: XCTestCase
         }
     }
 
+
     ///
     /// @fcn        PlanningTemplateHistoryTests.testHistoryRetainsMediaRemovedFromCurrentTemplate
     /// @brief      Verify history retains media removed from current template
@@ -188,6 +193,7 @@ final class PlanningTemplateHistoryTests: XCTestCase
             XCTAssertTrue(try PlanningRoutineStore.retainedFiles(from: defaults).contains("historical-cover.jpg"))
         }
     }
+
 
     ///
     /// @fcn        PlanningTemplateHistoryTests.testHistoryRoundTripsInsideNativeLibraryAndRejectsCorruptSnapshots
@@ -217,6 +223,7 @@ final class PlanningTemplateHistoryTests: XCTestCase
         }
     }
 
+
     ///
     /// @fcn        PlanningTemplateHistoryTests.testDefaultSelectionDoesNotCreateTemplateRevision
     /// @brief      Verify default selection does not create template revision
@@ -236,6 +243,7 @@ final class PlanningTemplateHistoryTests: XCTestCase
             XCTAssertNil(saved.revisions)
         }
     }
+
 
     ///
     /// @fcn        PlanningTemplateHistoryTests.testNativeBackupPreservesHistoryBytes
@@ -274,6 +282,7 @@ final class PlanningTemplateHistoryTests: XCTestCase
         // Portable Model 1.0 has no revision schema; refuse it instead of dropping history.
         XCTAssertThrowsError(try MigrationContentGuard.check(raw, type: "PlanningRoutineLibrary"))
     }
+
 
     ///
     /// @fcn        PlanningTemplateHistoryTests.testHistoryAndSnapshotPreviewRenderWithoutSaving
@@ -331,6 +340,7 @@ final class PlanningTemplateHistoryTests: XCTestCase
 
 }
 
+
 ///
 /// Workspace payload tests
 ///
@@ -357,6 +367,7 @@ final class WorkspacePayloadTests: XCTestCase {
         defer { defaults.removePersistentDomain(forName: name) }
         try test(defaults, name)
     }
+
 
     ///
     /// @fcn        WorkspacePayloadTests.testLargeBackupLeavesExistingCalendarAndTemplatesReadable
@@ -387,6 +398,7 @@ final class WorkspacePayloadTests: XCTestCase {
         }
     }
 
+
     ///
     /// @fcn        WorkspacePayloadTests.testUnreadableOrMisplacedReferenceFailsClosed
     /// @brief      Verify unreadable or misplaced reference fails closed
@@ -414,6 +426,7 @@ final class WorkspacePayloadTests: XCTestCase {
         }
     }
 
+
     ///
     /// @fcn        WorkspacePayloadTests.testLargeJournalRecoversOriginalBytesWithFreshReader
     /// @brief      Verify large journal recovers original bytes with fresh reader
@@ -438,6 +451,7 @@ final class WorkspacePayloadTests: XCTestCase {
             XCTAssertNil(reader.object(forKey: DailyReviewTransaction.key))
         }
     }
+
 
     ///
     /// @fcn        WorkspacePayloadTests.testInterruptedLocationMigrationRecoversAndRetainsEvidence
@@ -466,6 +480,7 @@ final class WorkspacePayloadTests: XCTestCase {
             XCTAssertEqual(try WorkspacePayload.read(ExampleCardLocations.backupKey, in: reader), bytes)
         }
     }
+
 
     ///
     /// @fcn        WorkspacePayloadTests.testLargeCalendarBoardAndLibraryRoundTrip

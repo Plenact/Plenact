@@ -214,6 +214,8 @@ enum MigrationBackupReader
                 actual.insert(path)
             }
         }
+
+
         for area in LegacyWorkspaceExport.mediaRoots
         {
             var wrapper: FileWrapper? = backup.files    /* File or view wrapper */

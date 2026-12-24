@@ -587,6 +587,7 @@ extension PlenactBoardDocumentTests
             return result
         }
 
+
         let inner = try XCTUnwrap(              /* Inner comparison fixture */
             allScrollViews(host.view).first
             {
@@ -1457,6 +1458,7 @@ extension PlenactBoardDocumentTests
             } .first
         }
 
+
         for mode in SingleListViewMode.allCases
         {
             for width: CGFloat in [393, 820]
@@ -1629,6 +1631,7 @@ extension PlenactBoardDocumentTests
             }
         }
 
+
         for personal in [false, true]
         {
             let owner = UUID()          /* Owning collection or Week */
@@ -1677,6 +1680,8 @@ extension PlenactBoardDocumentTests
                 if let marker = view as? BoardCardSwipeZone.Marker { return marker }
                 return view.subviews.lazy.compactMap { firstMarker(in: $0) }.first
             }
+
+
             var cardMarker: BoardCardSwipeZone.Marker?
             for _ in 0 ..< 20
             {
@@ -2112,6 +2117,7 @@ extension PlenactBoardDocumentTests
             return nil
         }
 
+
         for horizontal in [true, false]
         {
             let owner =                                                 /* Owning collection or Week */
@@ -2239,6 +2245,7 @@ extension PlenactBoardDocumentTests
                 }
                 ?? []) + view.subviews.flatMap(scrolls)
         }
+
 
         for reopening in [false, true]
         {
@@ -2457,6 +2464,7 @@ extension PlenactBoardDocumentTests
                 .environment(\.cardMovementSource, owner)
         }
 
+
         ///
         /// @fcn        PlenactBoardDocumentTests.testFocusedListGuidanceStaysOpenWhenFirstCardAppears.collection(in:)
         /// @brief      Find a native collection view in the hosted view hierarchy
@@ -2475,6 +2483,7 @@ extension PlenactBoardDocumentTests
 
             return view.subviews.lazy.compactMap { collection(in: $0) }.first
         }
+
 
         let host = UIHostingController(rootView: focusedView(list))
 
@@ -2868,6 +2877,7 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(cleanup.generation(for: 1), 1)
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testBoardSwipeCleanupRetainsRapidNavigationAndReturnRequests
     /// @brief      Verify pending swipe cleanup survives rapid navigation and return to an earlier
@@ -2967,6 +2977,7 @@ private final class SimulatedBoardRowPan: UIPanGestureRecognizer
     ///
     override func velocity(in view: UIView?) -> CGPoint { direction }
 
+
     ///
     /// @fcn        SimulatedBoardRowPan.translation(in:)
     /// @brief      Supply zero translation for the fixture's began-state pan
@@ -2977,6 +2988,7 @@ private final class SimulatedBoardRowPan: UIPanGestureRecognizer
     /// @return     (CGPoint) Zero translation for the began-state fixture
     ///
     override func translation(in view: UIView?) -> CGPoint { .zero }
+
 
     ///
     /// @fcn        SimulatedBoardRowPan.location(in:)
@@ -3047,6 +3059,8 @@ extension PlenactBoardDocumentTests
             ListBottomBoundaryGeometry.resolve(contentHeight: 1000, viewportHeight: 400,
                 offset: offset, topInset: 24, bottomInset: 80)
         }
+
+
         XCTAssertEqual(cue(-40).opacity, 0)
         XCTAssertEqual(cue(400).opacity, 0)
         XCTAssertEqual(cue(680).opacity, 0)
@@ -3058,6 +3072,7 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(ListBottomBoundaryGeometry.resolve(contentHeight: 100, viewportHeight: 400,
             offset: 80, topInset: 0, bottomInset: 0).opacity, 0)
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testListBottomBoundaryUsesNativeObservationAndDisablesCleanly
@@ -3088,6 +3103,8 @@ extension PlenactBoardDocumentTests
             ///
             override var isDragging: Bool { true }
         }
+
+
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let previous = scene.windows.first(where: \.isKeyWindow)
         let window = UIWindow(windowScene: scene)
@@ -3158,6 +3175,7 @@ extension PlenactBoardDocumentTests
         }
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testGuidanceInteractionBeforeRevealPreventsIdleRetreat
     /// @brief      Verify guidance interaction before reveal prevents idle retreat
@@ -3193,6 +3211,8 @@ extension PlenactBoardDocumentTests
                 interactionRequest: interaction, idleRetreatDelay: .milliseconds(100))
                 .environment(\.scenePhase, .active)
         }
+
+
         let host = UIHostingController(rootView: content(0))
         window.rootViewController = host
         window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
@@ -3202,6 +3222,7 @@ extension PlenactBoardDocumentTests
         try await Task.sleep(for: .milliseconds(2700))
         XCTAssertEqual(visibility.last, true, "Early interaction must also cancel the future idle timer")
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testManuallyOpenedGuidanceDoesNotAutomaticallyRetreat
@@ -3239,6 +3260,8 @@ extension PlenactBoardDocumentTests
                 onVisibilityChange: { visibility.append($0) }, idleRetreatDelay: .milliseconds(100))
                 .environment(\.scenePhase, .active)
         }
+
+
         let host = UIHostingController(rootView: content(0))
         window.rootViewController = host
         window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
@@ -3285,6 +3308,7 @@ extension PlenactBoardDocumentTests
             XCTAssertEqual(sky.landing(from: sky.home, velocity: .zero, reduceMotion: false), sky.home)
         }
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testPerspectiveSunRendersAtDraggedPosition
@@ -3335,6 +3359,8 @@ extension PlenactBoardDocumentTests
                 }
                 return Int(rgba[0]) - Int(rgba[2])
             }
+
+
             XCTAssertGreaterThan(try warmth(center), 60)
             XCTAssertLessThan(try warmth(center == held ? sky.home : held), 10)
         }

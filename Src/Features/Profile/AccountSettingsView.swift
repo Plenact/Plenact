@@ -461,6 +461,7 @@ struct AccountSettingsView: View
         dismiss()
     }
 
+
     ///
     /// @fcn        AccountSettingsView.settingsPage(_:)
     /// @brief      Present settings page in AccountSettingsView
@@ -503,6 +504,7 @@ struct AccountSettingsView: View
                 showsSaveButton: false)
         }
     }
+
 
     ///
     /// @fcn        AccountSettingsView.body
@@ -831,6 +833,7 @@ struct AccountDataGrid: View
         }
         .buttonStyle(.plain)
     }
+
 
     ///
     /// @fcn        AccountDataGrid.body

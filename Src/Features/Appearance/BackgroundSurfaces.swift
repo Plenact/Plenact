@@ -38,6 +38,7 @@ enum PlanningFormPalette
         scheme == .dark ? Color(.systemGroupedBackground) : Color(red: 0.98, green: 0.96, blue: 0.93)
     }
 
+
     ///
     /// @fcn        PlanningFormPalette.accent(for:)
     /// @brief      Resolve accent for PlanningFormPalette
@@ -52,6 +53,7 @@ enum PlanningFormPalette
         scheme == .dark ? Color(red: 0.48, green: 0.83, blue: 0.80)
             : Color(red: 0.13, green: 0.40, blue: 0.39)
     }
+
 
     ///
     /// @fcn        PlanningFormPalette.panel(for:)

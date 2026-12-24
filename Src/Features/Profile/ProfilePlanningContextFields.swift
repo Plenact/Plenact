@@ -34,6 +34,7 @@ struct ProfilePlanningContextFields: View
         _expanded = State(initialValue: initiallyExpanded)
     }
 
+
     ///
     /// @fcn        ProfilePlanningContextFields.body
     /// @brief      Build the profile planning context fields interface

@@ -118,6 +118,7 @@ struct PerformanceFixture {
         UUID(uuidString: String(format: "00000000-0000-4000-8000-%012d", id))!
     }
 
+
     ///
     /// @fcn        PerformanceFixture.cards(_:)
     /// @brief      Resolve cards for PerformanceFixture
@@ -152,6 +153,7 @@ struct PerformanceFixture {
         }
     }
 
+
     ///
     /// @fcn        PerformanceFixture.document(_:)
     /// @brief      Resolve document for PerformanceFixture
@@ -166,6 +168,7 @@ struct PerformanceFixture {
         week.collection.lists[0].cards = cards
         return PlanningCalendarDocument(currentWeekKey: week.startKey, firstWeekday: 2, weeks: [week])
     }
+
 
     ///
     /// @fcn        PerformanceFixture.measure(_:_:_:)
@@ -192,6 +195,7 @@ struct PerformanceFixture {
         return try work()
     }
 
+
     ///
     /// @fcn        PerformanceFixture.resident
     /// @brief      Resolve resident for PerformanceFixture
@@ -209,6 +213,7 @@ struct PerformanceFixture {
         }
         return result == KERN_SUCCESS ? info.resident_size : 0
     }
+
 
     ///
     /// @fcn        PerformanceFixture.cpuSeconds

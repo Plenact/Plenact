@@ -107,6 +107,7 @@ extension PlenactBoardDocumentTests
             calendar.date(byAdding: .hour, value: hour, to: day)!
         }
 
+
         let cards = [           /* Card records under consideration */
             KanbanCard(
                 id: 1, word: "Work", listTitle: "Tuesday", isTitleChecked: true,
@@ -251,6 +252,7 @@ extension PlenactBoardDocumentTests
             XCTAssertTrue(guides.contains { $0.matches(kind.title) }, kind.title)
         }
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testLibraryHelpSearchIncludesInstructionsAndExcludesUserCollections
@@ -550,6 +552,7 @@ extension PlenactBoardDocumentTests
                 scrolls(in: $0)
             }
         }
+
 
         for gallery in [false, true]
         {
@@ -1619,6 +1622,7 @@ extension PlenactBoardDocumentTests
                 ?? []) + view.subviews.flatMap(scrolls)
         }
 
+
         let title            =                                                                          /* User-facing title       */
             "A long title that can be read with a horizontal slide when this preference is enabled"
         var overflow: [Bool] = []                                                                       /* Overflow lookup entries */
@@ -1881,6 +1885,7 @@ extension PlenactBoardDocumentTests
             XCTAssertNil(appearance.activeBannerStyle)
         }
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testBannerBackgroundIsIndependentAndBackwardCompatible
@@ -2341,6 +2346,7 @@ extension PlenactBoardDocumentTests
             WorkspaceListReference(ownerID: UUID(), listID: stops[1].listID), in: library))
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testQuickNavigationSwipesStayInLowerEdgeTargets
     /// @brief      Accept inward lower-edge gestures and reject row starts, outward or vertical
@@ -2415,6 +2421,7 @@ extension PlenactBoardDocumentTests {
         XCTAssertEqual(WeekReturnLayout.bottomPadding(viewportBottom: 820, toolbarTop: nil), 0)
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testWeekReturnChevronsFollowLocalDaysAcrossWeeksAndClockChanges
     /// @brief      Verify week return chevrons follow local days across weeks and clock changes
@@ -2476,6 +2483,8 @@ extension PlenactBoardDocumentTests {
             WeekReturnTarget(extraListID: id, visibleIDs: order, todayID: home,
                 weekStart: PlanningDate.date(week, calendar: calendar), today: today, calendar: calendar)
         }
+
+
         // Drag the same undated list across Wednesday, keeping it between dated columns.
         let tuesday = 23, wednesday = 8, thursday = 4, friday = 2, extra = 1
         let before = try XCTUnwrap(cue(extra, order: [tuesday, extra, wednesday, thursday, friday]))
@@ -2533,6 +2542,8 @@ extension PlenactBoardDocumentTests {
                 func opacity(_ time: Double) -> Double {
                     target.opacity(at: index, elapsed: time, reduceMotion: false)
                 }
+
+
                 XCTAssertEqual(opacity(peak), 1, accuracy: 0.001)
                 XCTAssertEqual(opacity(peak + 4.0), 1, accuracy: 0.001)
                 XCTAssertEqual(opacity(peak + step / 2), 0.725, accuracy: 0.001)

@@ -73,7 +73,6 @@ extension PlenactBoardDocumentTests
     }
 
 
-
     ///
     /// @fcn        PlenactBoardDocumentTests.testBundledGymAndWorkLocationsCarryIntoAppliedRoutines
     /// @brief      Include the verified destinations in new Jmr examples and routine copies
@@ -107,7 +106,6 @@ extension PlenactBoardDocumentTests
             }
         }
     }
-
 
 
     ///
@@ -190,7 +188,6 @@ extension PlenactBoardDocumentTests
     }
 
 
-
     ///
     /// @fcn        PlenactBoardDocumentTests.testExampleLocationMigrationRestoresDocumentsAfterRejectedWrite
     /// @brief      Roll back all saved documents when one location-update write fails
@@ -233,6 +230,7 @@ extension PlenactBoardDocumentTests
                 super.set(value, forKey: defaultName)
             }
         }
+
 
         let suite    =                                          /* Isolated preference domain  */
             "ExampleLocationsRollback." + UUID().uuidString
@@ -1815,6 +1813,7 @@ extension PlenactBoardDocumentTests
             }
         }
 
+
         for width in [CGFloat(393), 350, 393]
         {
             window.frame.size.width = width
@@ -1877,6 +1876,7 @@ extension PlenactBoardDocumentTests
                 fields(in: $0)
             }
         }
+
 
         let draftKey = "InlineComposerTest." + UUID().uuidString        /* Draft key */
 
@@ -2286,6 +2286,7 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(BuiltInCardSubtitles.enriched(custom), custom)
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testBundledSubtitleUpgradePreservesCustomTemplatesAndStoredData
     /// @brief      Verify subtitle upgrades preserve customized templates and do not rewrite saved
@@ -2474,6 +2475,7 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(BuiltInTemplateHeaders.image(for: "Morning Starbucks Pow-wow"), .coffeeBreak)
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testHeaderUpgradePreservesChosenHeadersAndStoredBytes
     /// @brief      Verify header upgrade preserves chosen headers and stored bytes
@@ -2541,6 +2543,7 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(InactiveCardStyle.resolve(card: card, defaultValue: "original"), .compactPaperItalics)
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testInactiveStyleResolutionAndJmrTemplateOverride
     /// @brief      Verify inactive style resolution and jmr template override
@@ -2577,6 +2580,7 @@ extension PlenactBoardDocumentTests
             XCTAssertTrue(template.collection.lists.flatMap(\.cards).allSatisfy { $0.appearance?.inactiveStyle == nil })
         }
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testInactiveStylesRenderWithoutChangingCardAndCompactRowsShrink
@@ -2677,6 +2681,7 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(try WorkspacePayload.read(PlanningRoutineStore.key, in: defaults), bytes)
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testInactiveStylesFitDarkModeAndAccessibilityText
     /// @brief      Verify inactive styles fit dark mode and accessibility text
@@ -2737,6 +2742,7 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(InactiveCardStyle.resolve(card: card, defaultValue: "original", applyToCompleted: false), .compactPaperItalics)
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testCompletedCardFilteringMapsReorderingWithoutDeletingHiddenRows
     /// @brief      Verify completed card filtering maps reordering without deleting hidden rows
@@ -2777,6 +2783,7 @@ extension PlenactBoardDocumentTests
         XCTAssertFalse(CompletedCardDisplay.hides(completed, enabled: false))
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testCompletionVisibilityScopesSeparateBoardsListsAndDates
     /// @brief      Verify completion visibility scopes separate boards lists and dates
@@ -2800,6 +2807,7 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(Set(keys).count, keys.count)
         XCTAssertEqual(keys[5], CompletedCardDisplay.workspaceKey(owner: nil, day: "2026-12-18"))
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testCompletedDaysAreCalendarDatesBeforeTodayNotTaskCompletion
@@ -2827,6 +2835,8 @@ extension PlenactBoardDocumentTests
         /// @throws     Propagates errors from the throwing calls in date
         ///
         func date(_ text: String) throws -> Date { try XCTUnwrap(PlanningDate.date(text, calendar: calendar)) }
+
+
         let today = try date("2026-02-01")
         XCTAssertTrue(CompletedCardDisplay.isPastDay(try date("2026-01-01"), now: today, calendar: calendar))
         XCTAssertTrue(CompletedCardDisplay.isPastDay(try date("2026-01-31"), now: today, calendar: calendar))
@@ -2997,6 +3007,7 @@ extension PlenactBoardDocumentTests
             window.rootViewController?.view.layoutIfNeeded()
             try await Task.sleep(for: .milliseconds(200))
         }
+
 
         try await mount(board)
         XCTAssertTrue(try XCTUnwrap(current).hidden)
@@ -3327,6 +3338,7 @@ extension PlenactBoardDocumentTests {
             return controller.children.lazy.compactMap { navigation($0) }.first
         }
 
+
         ///
         /// @fcn        PlenactBoardDocumentTests.testLibraryDrillsIntoGardenAndReturnsToFilteredExamples.rows(_:)
         /// @brief      Resolve rows
@@ -3340,6 +3352,7 @@ extension PlenactBoardDocumentTests {
             if let list = view as? UICollectionView, list.numberOfSections > 0 { return list }
             return view.subviews.lazy.compactMap { rows($0) }.first
         }
+
 
         ///
         /// @fcn        PlenactBoardDocumentTests.testLibraryDrillsIntoGardenAndReturnsToFilteredExamples.settle(_:)
@@ -3362,6 +3375,8 @@ extension PlenactBoardDocumentTests {
             try XCTUnwrap(image.pngData()).write(to: url)
             print("PANEL=" + url.path)
         }
+
+
         try await settle("root")
         let nav = try XCTUnwrap(navigation(host))
         for (index, name) in ["board", "garden"].enumerated() {

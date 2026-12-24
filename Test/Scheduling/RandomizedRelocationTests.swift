@@ -39,6 +39,8 @@ extension ScheduleRelocationTests {
                 state = state &* 6364136223846793005 &+ 1442695040888963407
                 return Int((state >> 32) % UInt64(count))
             }
+
+
             var week = [KanbanList(id: 10, title: "Tuesday", cards: samples)]
             var saved = Set(samples.filter { $0.id.isMultiple(of: 2) }.map(\.id))
             var library = [PersonalCollection(title: "Reading", kind: .list),

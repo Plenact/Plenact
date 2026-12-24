@@ -60,6 +60,7 @@ class AssemblyTests(unittest.TestCase):
         self.external = base["planning"]["content"]["external_references"]
         self.tombstones = base["tombstones"]
 
+
     ################################################################################################
     # @fcn        test_exact_roundtrip_and_no_input_mutation
     # @brief      Verify exact roundtrip and no input mutation.
@@ -75,6 +76,7 @@ class AssemblyTests(unittest.TestCase):
         self.assertEqual(self.records, original)
         result["base_workspace"]["account"]["payload"]["display_name"] = "Changed output"
         self.assertEqual(self.records, original)
+
 
     ################################################################################################
     # @fcn        test_rejects_unknown_drafts_and_duplicate_ids
@@ -96,6 +98,7 @@ class AssemblyTests(unittest.TestCase):
             with self.assertRaises(ContractError):
                 assemble(self.records + [extra], self.external, self.tombstones)
 
+
     ################################################################################################
     # @fcn        test_missing_owner_and_mixed_workspace
     # @brief      Verify missing owner and mixed workspace.
@@ -111,6 +114,7 @@ class AssemblyTests(unittest.TestCase):
         with self.assertRaises(ContractError):
             assemble(self.records, self.external, self.tombstones)
 
+
     ################################################################################################
     # @fcn        test_rejects_unresolved_artwork_membership
     # @brief      Verify rejects unresolved artwork membership.
@@ -125,6 +129,7 @@ class AssemblyTests(unittest.TestCase):
                 record["payload"]["artwork_ids"] = []
         with self.assertRaises(ContractError):
             assemble(self.records, self.external, self.tombstones)
+
 
     ################################################################################################
     # @fcn        test_rejects_second_owner_even_with_distinct_identity

@@ -517,6 +517,7 @@ final class TodayWelcomeCue: ObservableObject
             }
         }
 
+
         defer
         {
             if token == generation
@@ -657,6 +658,7 @@ struct PlenactLaunchFadeOverlay: UIViewControllerRepresentable
         var started = false
     }
 
+
     ///
     /// @fcn        PlenactLaunchFadeOverlay.makeCoordinator
     /// @brief      Retain the one-shot launch fade state across SwiftUI updates
@@ -665,6 +667,7 @@ struct PlenactLaunchFadeOverlay: UIViewControllerRepresentable
     /// @return     (Coordinator) Coordinator retained for this native view bridge
     ///
     func makeCoordinator() -> Coordinator { Coordinator() }
+
 
     ///
     /// @fcn        PlenactLaunchFadeOverlay.makeUIViewController(context:)
@@ -683,6 +686,7 @@ struct PlenactLaunchFadeOverlay: UIViewControllerRepresentable
         controller.view.backgroundColor = UIColor(named: "LaunchBackground")
         return controller
     }
+
 
     ///
     /// @fcn        PlenactLaunchFadeOverlay.updateUIViewController(_:context:)

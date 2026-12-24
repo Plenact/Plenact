@@ -1132,6 +1132,7 @@ extension ProfileColor
                   blue: Double(rgb & 255) / 255)
     }
 
+
     ///
     /// @fcn        ProfileColor.init(resolving:)
     /// @brief      Initialize ProfileColor
@@ -1176,6 +1177,7 @@ struct ColorWheelDraft
         (hue, saturation, brightness) = color.hueSaturationBrightness
     }
 
+
     ///
     /// @fcn        ColorWheelDraft.color
     /// @brief      Resolve color for ColorWheelDraft
@@ -1212,6 +1214,7 @@ struct ColorWheelDraft
         input = text
     }
 
+
     ///
     /// @fcn        ColorWheelDraft.marker(radius:)
     /// @brief      Resolve marker for ColorWheelDraft
@@ -1227,6 +1230,7 @@ struct ColorWheelDraft
         return CGPoint(x: radius * (1 + saturation * cos(angle)),
                        y: radius * (1 + saturation * sin(angle)))
     }
+
 
     ///
     /// @fcn        ColorWheelDraft.pick(_:radius:)
@@ -1334,6 +1338,7 @@ struct PlenactColorEditor: View
         _draft = State(initialValue: ColorWheelDraft(selection.wrappedValue))
     }
 
+
     ///
     /// @fcn        PlenactColorEditor.choose(_:)
     /// @brief      Choose for PlenactColorEditor
@@ -1348,6 +1353,7 @@ struct PlenactColorEditor: View
         typing = false
         draft = ColorWheelDraft(color)
     }
+
 
     ///
     /// @fcn        PlenactColorEditor.wheel
@@ -1412,6 +1418,7 @@ struct PlenactColorEditor: View
             Text(String(format: "%02X", Int(value.wrappedValue))).font(.body.monospaced())
         }
     }
+
 
     ///
     /// @fcn        PlenactColorEditor.body

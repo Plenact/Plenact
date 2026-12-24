@@ -139,6 +139,7 @@ struct TodayIdleReturn
         if old == .today && allowed && !reopened { visit = UUID() }
     }
 
+
     ///
     /// @fcn        TodayIdleReturn.cancel
     /// @brief      Cancel the pending return to Today
@@ -151,6 +152,7 @@ struct TodayIdleReturn
         visit = nil
         glowing = false
     }
+
 
     ///
     /// @fcn        TodayIdleReturn.brighten(_:)
@@ -165,6 +167,7 @@ struct TodayIdleReturn
     {
         if visit == id { glowing = true }
     }
+
 
     ///
     /// @fcn        TodayIdleReturn.finish(_:from:)
@@ -381,6 +384,7 @@ struct TodaySpacesView: View
         withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { idle.cancel() }
     }
 
+
     ///
     /// @fcn        TodaySpacesView.page(_:space:width:)
     /// @brief      Keep Today stationary beneath the side panels while retaining each screen's
@@ -459,6 +463,7 @@ struct TodaySpaceSwipeBridge: UIViewRepresentable
     ///
     func makeCoordinator() -> Coordinator { Coordinator(parent: self) }
 
+
     ///
     /// @fcn        TodaySpaceSwipeBridge.makeUIView(context:)
     /// @brief      Mount a noninteractive marker covering only this workspace's viewport
@@ -479,6 +484,7 @@ struct TodaySpaceSwipeBridge: UIViewRepresentable
         return view
     }
 
+
     ///
     /// @fcn        TodaySpaceSwipeBridge.updateUIView(_:context:)
     /// @brief      Refresh routing and keyboard state without publishing state during layout
@@ -495,6 +501,7 @@ struct TodaySpaceSwipeBridge: UIViewRepresentable
         context.coordinator.attach(to: view)
     }
 
+
     ///
     /// @fcn        TodaySpaceSwipeBridge.dismantleUIView(_:coordinator:)
     /// @brief      Remove the window recognizer when the workspace is dismantled
@@ -510,6 +517,7 @@ struct TodaySpaceSwipeBridge: UIViewRepresentable
         view.onWindowChange = nil
         coordinator.detach()
     }
+
 
     ///
     /// Marker for TodaySpaceSwipeBridge
@@ -535,6 +543,7 @@ struct TodaySpaceSwipeBridge: UIViewRepresentable
         }
     }
 
+
     ///
     /// Coordinator for TodaySpaceSwipeBridge
     ///
@@ -558,6 +567,7 @@ struct TodaySpaceSwipeBridge: UIViewRepresentable
         /// @return     (Coordinator) Initialized instance
         ///
         init(parent: TodaySpaceSwipeBridge) { self.parent = parent }
+
 
         ///
         /// @fcn        TodaySpaceSwipeBridge.Coordinator.attach(to:)
@@ -584,6 +594,7 @@ struct TodaySpaceSwipeBridge: UIViewRepresentable
             pan = recognizer
         }
 
+
         ///
         /// @fcn        TodaySpaceSwipeBridge.Coordinator.detach
         /// @brief      Unregister without replacing any native scroll or row-action delegates
@@ -596,6 +607,7 @@ struct TodaySpaceSwipeBridge: UIViewRepresentable
             if let pan { pan.view?.removeGestureRecognizer(pan) }
             pan = nil
         }
+
 
         ///
         /// @fcn        TodaySpaceSwipeBridge.Coordinator.gestureRecognizer(_:shouldReceive:)
@@ -636,6 +648,7 @@ struct TodaySpaceSwipeBridge: UIViewRepresentable
             return acceptsStart(at: touch.location(in: marker))
         }
 
+
         // Decide once at touch-down. The sun may move away before the pan ends.
 
         ///
@@ -657,6 +670,7 @@ struct TodaySpaceSwipeBridge: UIViewRepresentable
             start = point
             return true
         }
+
 
         ///
         /// @fcn        TodaySpaceSwipeBridge.Coordinator.gestureRecognizerShouldBegin(_:)
@@ -681,6 +695,7 @@ struct TodaySpaceSwipeBridge: UIViewRepresentable
                 translation: direction, keyboardVisible: parent.keyboardVisible) != nil
         }
 
+
         ///
         /// @fcn        TodaySpaceSwipeBridge.Coordinator.gestureRecognizer(_:shouldRecognizeSimultaneouslyWith:)
         /// @brief      Observe alongside scrolling and existing content gestures rather than
@@ -697,6 +712,7 @@ struct TodaySpaceSwipeBridge: UIViewRepresentable
         {
             true
         }
+
 
         ///
         /// @fcn        TodaySpaceSwipeBridge.Coordinator.complete(at:)
@@ -718,6 +734,7 @@ struct TodaySpaceSwipeBridge: UIViewRepresentable
             parent.selection = destination
         }
 
+
         ///
         /// @fcn        TodaySpaceSwipeBridge.Coordinator.handlePan(_:)
         /// @brief      Route once at release, preserving the full start-to-finish touch
@@ -733,6 +750,7 @@ struct TodaySpaceSwipeBridge: UIViewRepresentable
             guard pan.state == .ended, let marker else { return }
             complete(at: pan.location(in: marker))
         }
+
 
         ///
         /// @fcn        TodaySpaceSwipeBridge.Coordinator.hasPresentation(_:)

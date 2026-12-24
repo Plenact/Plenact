@@ -141,6 +141,7 @@ struct LowerCornerBackShortcut: ViewModifier
         }
     }
 
+
     ///
     /// @fcn        LowerCornerBackShortcut.cornerTargets(height:)
     /// @brief      Position Back and On the Table targets at the lower logical corners for the
@@ -171,6 +172,7 @@ struct LowerCornerBackShortcut: ViewModifier
             }
         }
     }
+
 
     ///
     /// @fcn        LowerCornerBackShortcut.backTarget(height:action:label:identifier:leading:)
@@ -252,6 +254,7 @@ enum QuickListNavigation
         }
     }
 
+
     ///
     /// @fcn        QuickListNavigation.index(of:in:)
     /// @brief      Match only an active personal List's actual owner and destination
@@ -273,6 +276,7 @@ enum QuickListNavigation
         return names.firstIndex(of: owner.isBrew ? "Scheduled" : owner.title)
     }
 
+
     ///
     /// @fcn        QuickListNavigation.brewShortcut(from:in:)
     /// @brief      The Queue toolbar may open Brew even when its empty List is hidden in Library
@@ -291,6 +295,7 @@ enum QuickListNavigation
               let list = brew.lists.first(where: { !$0.isArchived }) else { return nil }
         return WorkspaceListReference(ownerID: brew.id, listID: list.id)
     }
+
 
     ///
     /// @fcn        QuickListNavigation.neighbor(from:isDay:forward:access:now:)
@@ -335,6 +340,7 @@ enum QuickListNavigation
               let list = owner.lists.first(where: { !$0.isArchived }) else { return nil }
         return WorkspaceListReference(ownerID: owner.id, listID: list.id)
     }
+
 
     ///
     /// @fcn        QuickListNavigation.acceptsSwipe(startX:translation:fromLeft:)
@@ -388,6 +394,7 @@ struct LinkedListQuickNavigation: ViewModifier
             forward: forward, access: access)
     }
 
+
     ///
     /// @fcn        LinkedListQuickNavigation.label(_:)
     /// @brief      Name the actual neighboring List for assistive navigation
@@ -403,6 +410,7 @@ struct LinkedListQuickNavigation: ViewModifier
         return "Open " + (access?.library.first { $0.id == target.ownerID }?.title
             ?? "today's Day view")
     }
+
 
     ///
     /// @fcn        LinkedListQuickNavigation.body(content:)

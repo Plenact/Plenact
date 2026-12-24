@@ -25,6 +25,7 @@ private final class RejectProfileWrites: UserDefaults {
     override func synchronize() -> Bool { false }
 }
 
+
 ///
 /// Fix05 profile save tests
 ///
@@ -78,6 +79,7 @@ final class Fix05ProfileSaveTests: XCTestCase {
         XCTAssertEqual(document.firstWeekday, 2)
     }
 
+
     ///
     /// @fcn        Fix05ProfileSaveTests.testUnencodableProfileDoesNotStartCalendarChange
     /// @brief      Verify unencodable profile does not start calendar change
@@ -101,6 +103,7 @@ final class Fix05ProfileSaveTests: XCTestCase {
         XCTAssertNil(defaults.object(forKey: PlanPreferencesStore.key))
         XCTAssertNil(defaults.object(forKey: LocalProfileStore.storageKey))
     }
+
 
     ///
     /// @fcn        Fix05ProfileSaveTests.testRejectedWritesAndWeekChangePreservePriorProfile
@@ -152,6 +155,7 @@ final class Fix05ProfileSaveTests: XCTestCase {
         XCTAssertEqual(PlanPreferencesStore.load(from: reopened), profile.preferences)
     }
 }
+
 
 extension Fix05ProfileSaveTests {
     ///

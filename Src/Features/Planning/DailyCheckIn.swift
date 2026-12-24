@@ -182,6 +182,7 @@ struct TodayVisionView: View
         .id(field)
     }
 
+
     ///
     /// @fcn        TodayVisionView.calendar
     /// @brief      Resolve calendar for TodayVisionView
@@ -341,6 +342,7 @@ struct TodayVisionView: View
 
         saving = false
     }
+
 
     ///
     /// @fcn        TodayVisionView.stepHeading
@@ -1054,6 +1056,7 @@ struct DailyHistoryReviewView: View
         _storedData = AppStorage(wrappedValue: Data(), DailyPlanStore.key, store: defaults)
     }
 
+
     ///
     /// @fcn        DailyHistoryReviewView.plan
     /// @brief      Resolve plan for DailyHistoryReviewView
@@ -1148,6 +1151,7 @@ struct DailyHistoryReviewView: View
             }
         }
     }
+
 
     ///
     /// @fcn        DailyHistoryReviewView.body
@@ -1577,6 +1581,7 @@ struct TodayCheckInView: View
         _selectedFocus = State(initialValue: plan.wrappedValue.checkIn?.focus)
     }
 
+
     ///
     /// @fcn        TodayCheckInView.focusPlan
     /// @brief      Resolve focus plan for TodayCheckInView
@@ -1648,6 +1653,7 @@ struct TodayCheckInView: View
             saveFailed = true
         }
     }
+
 
     ///
     /// @fcn        TodayCheckInView.body
@@ -2027,6 +2033,7 @@ struct TodayPlanSummaryPanel: View
             readFailed = true
         }
     }
+
 
     ///
     /// @fcn        TodayPlanSummaryPanel.body

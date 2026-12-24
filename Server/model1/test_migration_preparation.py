@@ -72,6 +72,7 @@ class CoreMigrationPreparationTests(unittest.TestCase):
         self.assertNotIn("FOREIGN_KEY_CHECKS", code)
         self.assertIn("CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci", code)
 
+
     ################################################################################################
     # @fcn        test_foreign_keys_reference_existing_typed_columns
     # @brief      Verify every core foreign key points to earlier-created tables and actual
@@ -109,6 +110,7 @@ class CoreMigrationPreparationTests(unittest.TestCase):
             8,
         )
 
+
     ################################################################################################
     # @fcn        test_import_matches_exact_source_checksum
     # @brief      Keep the operator import reproducible and its ledger linked to the exact
@@ -128,6 +130,7 @@ class CoreMigrationPreparationTests(unittest.TestCase):
             generated.count("INSERT INTO `justirl2_plenact_m1_stage`.`m1_schema_migrations`"), 1
         )
 
+
     ################################################################################################
     # @fcn        test_applied_source_is_immutable
     # @brief      Prevent silently rewriting migration bytes already observed on staging.
@@ -143,6 +146,7 @@ class CoreMigrationPreparationTests(unittest.TestCase):
                 hashlib.sha256((BASE / migration["source"]).read_bytes()).hexdigest(),
                 migration["source_sha256"],
             )
+
 
     ################################################################################################
     # @fcn        test_storage_probe_rolls_back_only_synthetic_dml

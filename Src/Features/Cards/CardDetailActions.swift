@@ -75,6 +75,7 @@ extension CardDetailView
         showsNoteDetails = false
     }
 
+
     ///
     /// @fcn        CardDetailView.dismissEditing
     /// @brief      End header and rich-text editing together
@@ -155,6 +156,7 @@ extension CardDetailView
         }
     }
 
+
     ///
     /// @fcn        CardDetailView.importHeaderPhoto(_:_:)
     /// @brief      Import one Photos selection and commit its header placement together with
@@ -193,6 +195,7 @@ extension CardDetailView
         }
     }
 
+
     ///
     /// @fcn        CardDetailView.useLibraryHeader(_:)
     /// @brief      Attach or reuse library artwork without replacing the independent cover
@@ -225,6 +228,7 @@ extension CardDetailView
             return false
         }
     }
+
 
     ///
     /// @fcn        CardDetailView.setCover(_:)
@@ -1050,6 +1054,7 @@ extension CardDetailView
         return saveEditedSnapshot(updated.recordingEdits(from: lastSavedHistoryCard))
     }
 
+
     ///
     /// @fcn        CardDetailView.saveMetadata(_:)
     /// @brief      Save metadata for CardDetailView
@@ -1066,6 +1071,7 @@ extension CardDetailView
         updated.metadata = value
         return saveEditedSnapshot(updated.recordingEdits(from: lastSavedHistoryCard))
     }
+
 
     ///
     /// @fcn        CardDetailView.saveEditedSnapshot(_:)
@@ -1159,6 +1165,7 @@ extension CardDetailView
         } else { DatabaseActivity.shared.report("Could not save the outcome. Please try again") }
     }
 
+
     ///
     /// @fcn        CardDetailView.saveMissedNote(_:)
     /// @brief      Save missed note
@@ -1179,6 +1186,7 @@ extension CardDetailView
         { DatabaseActivity.shared.report("Could not save the missed status. Please try again") }
     }
 
+
     ///
     /// @fcn        CardDetailView.setInactive(_:)
     /// @brief      Keep activation as an explicit checked content edit, including its history
@@ -1197,6 +1205,7 @@ extension CardDetailView
         if !saveEditedSnapshot(updated.recordingEdits(from: lastSavedHistoryCard))
         { DatabaseActivity.shared.report("The item’s active status could not be saved. Please try again") }
     }
+
 
     ///
     /// @fcn        CardDetailView.clearRevisionHistory
@@ -1432,6 +1441,7 @@ extension CardDetailView
         if !syncCardState(titleChecked: titleChecked) { titleChecked = previous }
     }
 
+
     ///
     /// @fcn        CardDetailView.confirmPastDayCompletion(_:)
     /// @brief      Complete the still-matching past-day Card after confirmation without toggling it
@@ -1451,6 +1461,7 @@ extension CardDetailView
         titleChecked = true
         if !syncCardState(titleChecked: true) { titleChecked = false }
     }
+
 
     ///
     /// @fcn        CardDetailView.toggleSavedCard
@@ -1763,6 +1774,7 @@ extension CardDetailView
         bindMoveUndo(ownerID: collectionID, card: moved, restore: restore)
     }
 
+
     ///
     /// @fcn        CardDetailView.editorBeforeMove
     /// @brief      Resolve editor before move for CardDetailView
@@ -1780,6 +1792,7 @@ extension CardDetailView
              movedNoteIsSaved, lastSavedHistoryCard, lockedSnapshot) = original
         }
     }
+
 
     ///
     /// @fcn        CardDetailView.bindMoveUndo(ownerID:card:restore:)
@@ -2998,6 +3011,7 @@ extension CardDetailView
         focusedField = .description
     }
 
+
     ///
     /// @fcn        CardDetailView.scheduleTextSave
     /// @brief      Schedule a checked Card text save only while the item remains editable and owned
@@ -3010,6 +3024,7 @@ extension CardDetailView
         guard !hasDeletedCard, !hasMovedCard, !isEditingLocked else { return }
         textSaves.schedule { syncCardState() }
     }
+
 
     ///
     /// @fcn        CardDetailView.flushTextEdits
@@ -3087,6 +3102,7 @@ extension CardDetailView
         return saveCompletionActivityVisibility(updated)
     }
 
+
     ///
     /// @fcn        CardDetailView.restoreCompletionActivity
     /// @brief      Restore hidden completion rows without exposing unrelated dismissed generated
@@ -3103,6 +3119,7 @@ extension CardDetailView
         updated.dismissedActivityIDs.subtract(keys)
         _ = saveCompletionActivityVisibility(updated)
     }
+
 
     ///
     /// @fcn        CardDetailView.saveCompletionActivityVisibility(_:)
@@ -3289,6 +3306,7 @@ extension CardDetailView
         editingLink = selection
     }
 
+
     ///
     /// @fcn        CardDetailView.openDescriptionLink(_:)
     /// @brief      Open description link
@@ -3303,6 +3321,7 @@ extension CardDetailView
               !target.card.isSectionDivider, flushTextEdits() else { missingLink = true; return }
         linkedDestination = DescriptionLinkDestination(target)
     }
+
 
     ///
     /// @fcn        CardDetailView.saveDescriptionLink(_:_:)

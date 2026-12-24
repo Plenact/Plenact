@@ -321,6 +321,7 @@ struct CompletedItemMutationButton<Label: View>: View
         } else { apply(choice) }
     }
 
+
     ///
     /// @fcn        CompletedItemMutationButton.apply(_:)
     /// @brief      Apply the requested edit to a completed item
@@ -336,6 +337,7 @@ struct CompletedItemMutationButton<Label: View>: View
         guard let choice, let onOutcome, choice != .completed else { action(); return }
         onOutcome(choice, nil)
     }
+
 
     ///
     /// @fcn        CompletedItemMutationButton.body
@@ -445,6 +447,7 @@ final class CompletedItemEditingSession
     ///
     init(approved: Bool = false) { self.approved = approved }
 
+
     ///
     /// @fcn        CompletedItemEditingSession.approve
     /// @brief      Handle approve for CompletedItemEditingSession
@@ -453,6 +456,7 @@ final class CompletedItemEditingSession
     /// @return     (Void) No return value
     ///
     func approve() { approved = true }
+
 
     ///
     /// @fcn        CompletedItemEditingSession.reset

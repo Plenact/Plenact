@@ -99,7 +99,6 @@ extension PlenactBoardDocumentTests
     }
 
 
-
     ///
     /// @fcn        PlenactBoardDocumentTests.testListBackgroundOpacityDefaultsClampsAndPersistsIndependently
     /// @brief      Verify list background opacity defaults clamps and persists independently
@@ -1568,6 +1567,7 @@ extension PlenactBoardDocumentTests
             .first { $0.id == deleted.id }?.restoredAt)
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testPersonalListHistoryIsolatesOwnersMovesAndCorruptHistory
     /// @brief      Verify history distinguishes owner-scoped moves and retains corrupt history on
@@ -1650,6 +1650,7 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(boardScope.ownerID, board.id)
         XCTAssertEqual(boardScope.listTitles[board.lists[0].id], board.lists[0].title)
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testBoardHistoryCombinesListsAndKeepsOtherOwnersOut
@@ -1736,6 +1737,7 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(batcher.take()?.lists, [])
         XCTAssertNil(batcher.take())
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testTextOnlyHistoryGroupsCheckpointsAndPreservesDiscreteActions

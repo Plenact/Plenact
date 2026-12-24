@@ -68,6 +68,7 @@ final class Fix06StepResolutionTests: XCTestCase {
         XCTAssertEqual(card.stepCompletionCount(using: access, owner: owner), 0)
     }
 
+
     ///
     /// @fcn        Fix06StepResolutionTests.testLegacyAndOverriddenLinksAgreeAndDuplicatesStayUnavailable
     /// @brief      Verify legacy and overridden links agree and duplicates stay unavailable
@@ -106,6 +107,8 @@ final class Fix06StepResolutionTests: XCTestCase {
             XCTAssertEqual(graph.target(item)?.card.isTitleChecked, expected)
             XCTAssertEqual(parent.stepCompletionCount(using: access, owner: home.id), expected == true ? 1 : 0)
         }
+
+
         check(true)
         access.document.checklistLinkWeeks = [item.id: away.id]
         check(false)
@@ -113,6 +116,7 @@ final class Fix06StepResolutionTests: XCTestCase {
         access.library[0].lists[0].cards.append(child)
         check(nil)
     }
+
 
     ///
     /// @fcn        Fix06StepResolutionTests.testMovingParentKeepsNestedLegacyChildOwner

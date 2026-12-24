@@ -317,6 +317,7 @@ struct ChecklistBlock: View
         if !onReplace(value) { failed = true }
     }
 
+
     ///
     /// @fcn        ChecklistBlock.moveItem(_:by:)
     /// @brief      Move item for ChecklistBlock
@@ -334,6 +335,7 @@ struct ChecklistBlock: View
         replace(value)
     }
 
+
     ///
     /// @fcn        ChecklistBlock.offerCreation(_:)
     /// @brief      Offer creation for ChecklistBlock
@@ -349,6 +351,7 @@ struct ChecklistBlock: View
         replacing = item?.id
         showsCreation = true
     }
+
 
     ///
     /// @fcn        ChecklistBlock.stepActions
@@ -410,6 +413,7 @@ struct ChecklistBlock: View
             Button("Remove step", systemImage: "trash", role: .destructive) { onDeleteItem(index) }
         }
     }
+
 
     var onChangeCompletedCount: ((Bool) -> Void)? = nil
     let linkedCardsByID:                                                                                /* Linked cards by ID                                                      */
@@ -1596,6 +1600,7 @@ struct ChecklistTextField: UIViewRepresentable
             }
         }
 
+
         ///
         /// @fcn        ChecklistTextField.Coordinator.changed(_:)
         /// @brief      Copy native checklist text into its SwiftUI binding
@@ -1695,6 +1700,7 @@ struct ChecklistEntryTextView: UIViewRepresentable
     ///
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
+
     ///
     /// @fcn        ChecklistEntryTextView.makeUIView(context:)
     /// @brief      Make the native view for ChecklistEntryTextView
@@ -1723,6 +1729,7 @@ struct ChecklistEntryTextView: UIViewRepresentable
         return view
     }
 
+
     ///
     /// @fcn        ChecklistEntryTextView.updateUIView(_:context:)
     /// @brief      Update the native view for ChecklistEntryTextView
@@ -1738,6 +1745,7 @@ struct ChecklistEntryTextView: UIViewRepresentable
         context.coordinator.parent = self
         if view.text != text { view.text = text }
     }
+
 
     ///
     /// @fcn        ChecklistEntryTextView.sizeThatFits(_:uiView:context:)
@@ -1756,6 +1764,7 @@ struct ChecklistEntryTextView: UIViewRepresentable
         return CGSize(width: width, height: max(28,
             uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height))
     }
+
 
     ///
     /// Coordinator for ChecklistEntryTextView
@@ -1778,6 +1787,7 @@ struct ChecklistEntryTextView: UIViewRepresentable
         ///
         init(_ parent: ChecklistEntryTextView) { self.parent = parent }
 
+
         ///
         /// @fcn        ChecklistEntryTextView.Coordinator.textViewDidChange(_:)
         /// @brief      Handle text view did change for Coordinator
@@ -1788,6 +1798,7 @@ struct ChecklistEntryTextView: UIViewRepresentable
         /// @return     (Void) No return value
         ///
         func textViewDidChange(_ view: UITextView) { parent.text = view.text }
+
 
         ///
         /// @fcn        ChecklistEntryTextView.Coordinator.textView(_:shouldChangeTextIn:replacementText:)
@@ -1823,6 +1834,7 @@ extension KanbanChecklistItem {
     func stepOwner(_ fallback: UUID?, overrides: [UUID: UUID]) -> UUID? {
         overrides[id] ?? linkedCollectionID ?? fallback
     }
+
 
     ///
     /// @fcn        KanbanChecklistItem.stepKey(_:overrides:)
@@ -1875,6 +1887,7 @@ final class StepWorkspaceCache {
         return graph
     }
 }
+
 
 ///
 /// Resolve owner-local IDs against live items, including older Week link overrides.
@@ -1943,6 +1956,7 @@ struct StepWorkspace
         }
     }
 
+
     ///
     /// @fcn        StepWorkspace.target(_:)
     /// @brief      Resolve target for StepWorkspace
@@ -1956,6 +1970,7 @@ struct StepWorkspace
     {
         item.stepKey(owner, overrides: overrides).flatMap { targets[$0] }
     }
+
 
     ///
     /// @fcn        StepWorkspace.displaying(_:)

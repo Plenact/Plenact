@@ -645,6 +645,7 @@ struct DrawingCaptureEditor: View
         _state = StateObject(wrappedValue: DrawingCanvasState(drawing: initial.drawing))
     }
 
+
     ///
     /// @fcn        DrawingCaptureEditor.changed
     /// @brief      Check the changed condition for DrawingCaptureEditor
@@ -722,6 +723,7 @@ struct DrawingCaptureEditor: View
 
         exportDirectory = nil
     }
+
 
     ///
     /// @fcn        DrawingCaptureEditor.body

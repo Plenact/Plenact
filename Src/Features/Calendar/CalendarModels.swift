@@ -770,6 +770,7 @@ extension PlanningCalendarDocument
                     return result
                 }
 
+
                 var moved = KanbanList(                                                 /* Item after transfer */
                     id: listID, title: list.title, cards: list.cards.map(relocated),
                     archivedCards: list.archivedCards.map(relocated), newItemPresentation: list.newItemPresentation)
@@ -909,6 +910,7 @@ extension PlanningCalendarDocument
 
                 return card
             }
+
 
             for index in week.collection.lists.indices
             {

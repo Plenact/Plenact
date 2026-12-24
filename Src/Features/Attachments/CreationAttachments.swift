@@ -37,6 +37,7 @@ final class CreationAttachmentDraft: ObservableObject
         if let sharedFile { entries = [Entry(content: .sharedFile(sharedFile))] }
     }
 
+
     ///
     /// Identifies an in-memory creation attachment
     ///

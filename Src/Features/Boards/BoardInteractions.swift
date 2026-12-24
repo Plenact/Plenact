@@ -139,6 +139,7 @@ final class BoardCardSwipeGate: UIPanGestureRecognizer, UIGestureRecognizerDeleg
         }
     }
 
+
     weak var board: UIScrollView?                               /* Board state under review     */
 
 
@@ -341,6 +342,7 @@ struct BoardCardSwipeZone: UIViewRepresentable
             super.didMoveToWindow()
             registerWhenReady()
         }
+
 
         ///
         /// @fcn        BoardCardSwipeZone.Marker.registerWhenReady
@@ -1460,6 +1462,7 @@ struct BoardSwipeDismissalState
     ///
     mutating func exposed(_ listID: Int) { potentiallyExposed.insert(listID) }
 
+
     ///
     /// @fcn        BoardSwipeDismissalState.resetAll
     /// @brief      Clear exposed actions when leaving the Board or interrupting the app, without
@@ -1477,6 +1480,7 @@ struct BoardSwipeDismissalState
         pending.removeAll()
     }
 
+
     ///
     /// @fcn        BoardSwipeDismissalState.generation(for:)
     /// @brief      Read the List-specific reset generation without changing its native identity
@@ -1487,6 +1491,7 @@ struct BoardSwipeDismissalState
     /// @return     (Int) Current reset generation for the specified List
     ///
     func generation(for listID: Int) -> Int { generations[listID, default: 0] }
+
 
     ///
     /// @fcn        BoardSwipeDismissalState.left(_:for:)
@@ -1504,6 +1509,7 @@ struct BoardSwipeDismissalState
               potentiallyExposed.contains(listID) else { return }
         pending.insert(listID)
     }
+
 
     ///
     /// @fcn        BoardSwipeDismissalState.settle(isScrolling:)

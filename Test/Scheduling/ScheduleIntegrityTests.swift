@@ -47,6 +47,8 @@ extension ScheduleRelocationTests {
                         currentWeekKey: value.startKey, firstWeekday: 2, weeks: [value]),
                         lists: value.collection.lists, bookmarks: value.collection.savedCardIDs, library: [])
                 }
+
+
                 let before = state(week)
                 let move = try XCTUnwrap(BoardListMove(cardID: card.id, target: .init(listID: end, beforeCardID: nil),
                     lists: before.lists, owner: week.id, day: destination, calendar: calendar))
@@ -72,6 +74,7 @@ extension ScheduleRelocationTests {
             }
         }
     }
+
 
     ///
     /// @fcn        ScheduleRelocationTests.testIDCollisionMovesReminderToNewOwnerAndLeavesExistingCardAlone
@@ -106,6 +109,7 @@ extension ScheduleRelocationTests {
         XCTAssertEqual(events.count, 4)
         XCTAssertTrue(events.allSatisfy { $0.target.ownerID == library[0].id && $0.target.cardID == moved.id })
     }
+
 
     #if targetEnvironment(simulator)
 

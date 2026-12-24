@@ -133,6 +133,7 @@ def verify_source_snapshot(check_hashes: bool = True) -> tuple[int, int]:
                     found |= properties(variant)
             return found
 
+
         fields = properties(node)
         for field in model["fields"]:
             wire = field["target"]
@@ -226,6 +227,7 @@ def check() -> tuple[int, int]:
             return [bundled_schema(child) for child in value]
         return value
 
+
     for path in CONTRACTS.glob("*.schema.json"):
         key = path.name.replace(".schema.json", "").replace("-", "_")
         if api["components"]["schemas"].get(key) != bundled_schema(load_json(path)):
@@ -296,6 +298,7 @@ def package(output: Path) -> str:
                 if fragment:
                     url += "#" + fragment[0]
                 return "](" + url + ")"
+
 
             data = re.sub(r"\]\(([^)]+)\)", rewrite, text).encode()
         entries[name] = data

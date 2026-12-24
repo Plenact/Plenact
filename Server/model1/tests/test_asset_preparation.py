@@ -63,6 +63,7 @@ class AssetPreparationTests(unittest.TestCase):
         self.assertIn("PRIMARY KEY (upload_id, chunk_index)", code)
         self.assertIn("PRIMARY KEY (workspace_id, operation_id)", code)
 
+
     ################################################################################################
     # @fcn        test_import_fingerprint
     # @brief      Verify import fingerprint.

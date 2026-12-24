@@ -96,6 +96,7 @@ class ExportPackageTests(unittest.TestCase):
             source.records, originals=self.originals, settings=source.settings, assets=assets
         )
 
+
     ################################################################################################
     # @fcn        rewrite
     # @brief      Rewrite archive members with valid ZIP checksums to exercise package-level
@@ -118,6 +119,7 @@ class ExportPackageTests(unittest.TestCase):
                 archive.writestr(name, value)
         return output.getvalue()
 
+
     ################################################################################################
     # @fcn        test_exact_reopen_deterministic_and_deduplicated
     # @brief      Verify exact reopen deterministic and deduplicated.
@@ -134,6 +136,7 @@ class ExportPackageTests(unittest.TestCase):
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
             self.assertEqual(len([n for n in archive.namelist() if n.startswith("Originals/")]), 1)
         self.assertEqual((self.binding, self.originals), before)
+
 
     ################################################################################################
     # @fcn        test_corruption_of_original_or_assembly_rejected
@@ -155,6 +158,7 @@ class ExportPackageTests(unittest.TestCase):
             with self.assertRaises(ContractError):
                 read_package(changed)
 
+
     ################################################################################################
     # @fcn        test_undeclared_unsafe_and_missing_members_rejected
     # @brief      Verify undeclared unsafe and missing members rejected.
@@ -172,6 +176,7 @@ class ExportPackageTests(unittest.TestCase):
         ):
             with self.assertRaises(ContractError):
                 read_package(self.rewrite(data, change))
+
 
     ################################################################################################
     # @fcn        test_unknown_version_and_false_numeric_length_rejected
@@ -202,8 +207,10 @@ class ExportPackageTests(unittest.TestCase):
                     manifest["files"][0]["byte_length"] = True
                 files["Manifest.json"] = encode(manifest)
 
+
             with self.assertRaises(ContractError):
                 read_package(self.rewrite(data, change))
+
 
     ################################################################################################
     # @fcn        test_mappings_cannot_drop_originals_or_change_owner
@@ -219,6 +226,7 @@ class ExportPackageTests(unittest.TestCase):
         self.binding["ownership_verified"] = True
         with self.assertRaises(ContractError):
             package_bytes(self.binding, self.originals)
+
 
     ################################################################################################
     # @fcn        test_atomic_write_refuses_overwrite_and_retains_source
@@ -238,6 +246,7 @@ class ExportPackageTests(unittest.TestCase):
             self.assertEqual(path.read_bytes(), before)
             self.assertEqual(list(Path(directory).iterdir()), [path])
             self.assertEqual(read_package(before), (self.binding, self.originals))
+
 
     ################################################################################################
     # @fcn        test_duplicate_member_rejected

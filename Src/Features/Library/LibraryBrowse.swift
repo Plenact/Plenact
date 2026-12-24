@@ -283,6 +283,7 @@ struct LibraryPlateItem: Identifiable
                              listID: list.id, listTitle: list.title, card: card)
     }
 
+
     ///
     /// @fcn        LibraryPlateItem.id
     /// @brief      Identify LibraryPlateItem values
@@ -368,6 +369,7 @@ enum LibraryPlateSelection
                     guard let date, !kind.includesDate else { return date }
                     return PlanReminderPlanner.timedDate(date, kind: kind, day: day, calendar: calendar)
                 }
+
 
                 for card in list.cards where !card.isSectionDivider && !card.isTitleChecked && !card.isOutsideActivePlan
                 {
@@ -744,6 +746,7 @@ enum LibraryPlateSwipe
         translation.height < 0 && -translation.height > abs(translation.width) * 1.5
     }
 
+
     ///
     /// @fcn        LibraryPlateSwipe.commits(_:)
     /// @brief      Require upward intent and at least 64 points of travel before committing Delete
@@ -940,6 +943,7 @@ struct ComingSoonDust: View {
         return CGRect(x: rtl ? right - width : left, y: 0, width: width, height: size.height)
     }
 
+
     ///
     /// @fcn        ComingSoonDust.body
     /// @brief      Build the coming soon dust interface
@@ -996,6 +1000,7 @@ struct ComingSoonDustDrawing: View {
         return x < 0 ? -offset : offset
     }
 
+
     @Environment(\.colorScheme) private var scheme
 
     ///
@@ -1025,6 +1030,8 @@ struct ComingSoonDustDrawing: View {
             func horizontal(_ x: CGFloat) -> CGFloat {
                 Self.horizontal(x, halfWidth: size.width / (2 * scale))
             }
+
+
             context.translateBy(x: size.width / 2, y: size.height / 2)
             context.scaleBy(x: scale, y: scale)
 
@@ -1045,6 +1052,8 @@ struct ComingSoonDustDrawing: View {
                 return CGPoint(x: 10 + radius * cos(angle) - 40 * pow(1 - t, 5),
                                y: -6 + radius * sin(angle) * 0.82 + 13 * pow(1 - t, 3))
             }
+
+
             for strand in 0..<3 {
                 var curve = Path()
                 for step in 0...64 {

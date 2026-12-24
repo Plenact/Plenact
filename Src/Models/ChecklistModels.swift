@@ -760,6 +760,7 @@ enum ChecklistCountCreationDefaults
         }
     }
 
+
     ///
     /// @fcn        ChecklistCountCreationDefaults.card(_:parent:)
     /// @brief      Capture the Card's initial count choice and propagate it into its checklists
@@ -780,6 +781,7 @@ enum ChecklistCountCreationDefaults
         card.checklists = checklists(card.checklists, parent: choice)
         return card
     }
+
 
     ///
     /// @fcn        ChecklistCountCreationDefaults.lists(_:parent:)

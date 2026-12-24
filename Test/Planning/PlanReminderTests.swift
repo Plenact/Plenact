@@ -39,6 +39,7 @@ final class PlanReminderTests: XCTestCase
             collectionTitle: "My Plan", listID: 1, listTitle: "Friday", card: card), day: day)
     }
 
+
     ///
     /// @fcn        PlanReminderTests.testRemovingStartKeepsFinishAndUnrelatedReminderChoices
     /// @brief      Verify removing start keeps finish and unrelated reminder choices
@@ -65,6 +66,7 @@ final class PlanReminderTests: XCTestCase
         XCTAssertEqual(events.first { $0.phase == .scheduled }?.usesAlarm, true)
     }
 
+
     ///
     /// @fcn        PlanReminderTests.timedCard
     /// @brief      Resolve timed card for PlanReminderTests
@@ -78,6 +80,7 @@ final class PlanReminderTests: XCTestCase
             dueDate: now.addingTimeInterval(7200), createdAt: now.addingTimeInterval(-86400),
             startDateKind: .dateAndTime, dueDateKind: .dateAndTime)
     }
+
 
     ///
     /// @fcn        PlanReminderTests.enabled
@@ -108,6 +111,7 @@ final class PlanReminderTests: XCTestCase
         XCTAssertTrue(events.last!.body.contains("Not marked complete"))
     }
 
+
     ///
     /// @fcn        PlanReminderTests.testOffCompletedDividerAndDateOnlyNeverSchedule
     /// @brief      Verify off completed divider and date only never schedule
@@ -127,6 +131,7 @@ final class PlanReminderTests: XCTestCase
         card.isDivider = true
         XCTAssertTrue(PlanReminderPlanner.events(items: [item(card)], preferences: enabled, now: now).isEmpty)
     }
+
 
     ///
     /// @fcn        PlanReminderTests.testDueOnlyPastDatesAndExplicitOverrides
@@ -149,6 +154,7 @@ final class PlanReminderTests: XCTestCase
         XCTAssertTrue(PlanReminderPlanner.events(items: [item(card)], preferences: enabled,
             now: now.addingTimeInterval(20000)).isEmpty)
     }
+
 
     ///
     /// @fcn        PlanReminderTests.testNotesRespectGlobalInclusionAndIndependentOwners
@@ -174,6 +180,7 @@ final class PlanReminderTests: XCTestCase
         XCTAssertFalse(events[0].target.matches(item(replacement).source))
     }
 
+
     ///
     /// @fcn        PlanReminderTests.testScheduleEditsReplaceIdentifiersAndCompletionRemovesDesiredAlerts
     /// @brief      Verify schedule edits replace identifiers and completion removes desired alerts
@@ -191,6 +198,7 @@ final class PlanReminderTests: XCTestCase
         card.isTitleChecked = true
         XCTAssertTrue(PlanReminderPlanner.events(items: [item(card)], preferences: enabled, now: now).isEmpty)
     }
+
 
     ///
     /// @fcn        PlanReminderTests.testTimeOnlyRequiresDatedOwnerAndUsesItsCivilDay
@@ -214,6 +222,7 @@ final class PlanReminderTests: XCTestCase
         XCTAssertEqual(calendar.component(.hour, from: resolved), 9)
         XCTAssertEqual(calendar.component(.minute, from: resolved), 30)
     }
+
 
     ///
     /// @fcn        PlanReminderTests.testReminderRoundTripLegacyAndRelocation
@@ -243,6 +252,7 @@ final class PlanReminderTests: XCTestCase
         XCTAssertThrowsError(try preferences.save(to: defaults))
     }
 
+
     ///
     /// @fcn        PlanReminderTests.testCorruptReminderTimingsAreRejected
     /// @brief      Verify corrupt reminder timings are rejected
@@ -260,6 +270,7 @@ final class PlanReminderTests: XCTestCase
             from: Data(#"{"enabled":true,"followUpMinutes":999999}"#.utf8)))
     }
 
+
     ///
     /// @fcn        PlanReminderTests.testFinishChangeAlsoInvalidatesReminderIdentity
     /// @brief      Verify finish change also invalidates reminder identity
@@ -275,6 +286,7 @@ final class PlanReminderTests: XCTestCase
         let after = PlanReminderPlanner.events(items: [item(card)], preferences: enabled, now: now)
         XCTAssertTrue(Set(before.map(\.id)).isDisjoint(with: Set(after.map(\.id))))
     }
+
 
     ///
     /// @fcn        PlanReminderTests.testNotificationPayloadKeepsExactOwnerAndUTCTrigger
@@ -297,6 +309,7 @@ final class PlanReminderTests: XCTestCase
         XCTAssertEqual(trigger.dateComponents.date, event.date)
     }
 
+
     ///
     /// @fcn        PlanReminderTests.testArchivedOwnersAndListsAreExcluded
     /// @brief      Verify archived owners and lists are excluded
@@ -315,6 +328,7 @@ final class PlanReminderTests: XCTestCase
         document.upsert(week)
         XCTAssertTrue(PlanReminderPlanner.items(document: document, library: []).isEmpty)
     }
+
 
     ///
     /// @fcn        PlanReminderTests.testSettingsAndCardReminderEditorRenderWithoutSaving
@@ -346,6 +360,7 @@ final class PlanReminderTests: XCTestCase
     }
 }
 
+
 extension PlanReminderTests
 {
     ///
@@ -369,6 +384,7 @@ extension PlanReminderTests
         card.isTitleChecked = true
         XCTAssertTrue(PlanReminderPlanner.events(items: [item(card)], preferences: enabled, now: now).isEmpty)
     }
+
 
     ///
     /// @fcn        PlanReminderTests.testMultipleStartRemindersHaveDistinctIdentitiesAndReplaceDefaultLead
@@ -398,6 +414,7 @@ extension PlanReminderTests
         card.isTitleChecked = true
         XCTAssertTrue(PlanReminderPlanner.events(items: [item(card)], preferences: enabled, now: now).isEmpty)
     }
+
 
     ///
     /// @fcn        PlanReminderTests.testDateOnlyStartRequiresExplicitReminderClockAndTimeOnlyResolvesDay
@@ -434,6 +451,7 @@ extension PlanReminderTests
         XCTAssertTrue(calendar.isDate(try XCTUnwrap(StartReminderRules.anchor(date: time, kind: .time, reminder: reminder,
             owningDay: nextDay, calendar: calendar)), inSameDayAs: nextDay), "An owning Day takes precedence after a move")
     }
+
 
     ///
     /// @fcn        PlanReminderTests.testCustomStartRemindersRejectCorruptOffsetsAndKeepLegacyBehavior

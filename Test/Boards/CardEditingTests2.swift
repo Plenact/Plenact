@@ -633,6 +633,7 @@ extension PlenactBoardDocumentTests
         try await verifyWeekRowSelection(in: SampleData.lists)
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testWeekRowOpensNoteWithStepsAfterReturningToBoard
     /// @brief      Verify week row opens note with steps after returning to board
@@ -650,6 +651,7 @@ extension PlenactBoardDocumentTests
                               checklists: [steps], descriptionOverride: "Keep me", presentation: .note)
         try await verifyWeekRowSelection(in: [KanbanList(id: 4, title: "Friday", cards: [note])])
     }
+
 
     #if DEBUG
     ///
@@ -682,6 +684,7 @@ extension PlenactBoardDocumentTests
         XCTAssertLessThan(peak, 512 * 1024)
         #endif
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testCardHeadingStackFromWeekAndStandaloneList
@@ -735,6 +738,7 @@ extension PlenactBoardDocumentTests
             samples.removeAll()
         }
 
+
         try await verifyWeekRowSelection(in: original)
         try checkDepth("Week")
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
@@ -784,6 +788,7 @@ extension PlenactBoardDocumentTests
         XCTAssertLessThan(MemoryLayout<CardHeaderPhotoBackground>.size, MemoryLayout<KanbanCard>.size)
         try await verifyWeekRowSelection(in: [KanbanList(id: 4, title: card.listTitle, cards: [card])])
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.verifyWeekRowSelection(in:)
@@ -942,6 +947,8 @@ extension PlenactBoardDocumentTests
             if let collection = view as? UICollectionView { return collection.visibleCells }
             return view.subviews.flatMap(visibleRows)
         }
+
+
         let cell = try XCTUnwrap(visibleRows(controller.view).first { cell in
             cell.contentView.interactions.contains { ($0 as? UIDragInteraction)?.delegate is BoardCardDragSource.Coordinator }
         })
@@ -1025,6 +1032,7 @@ extension PlenactBoardDocumentTests
                 collectionView(in: $0)
             } .first
         }
+
 
         let controller = UIHostingController(           /* Native view controller */
             rootView: TodayListDetailView(
@@ -1241,6 +1249,7 @@ extension PlenactBoardDocumentTests
         XCTAssertTrue(CompletedItemEditingPolicy.requiresConfirmation(completed: true, approved: false, locked: false))
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testCompletedCardAndNoteMountReadingSurfaceWithoutWriting
     /// @brief      Verify completed card and note mount reading surface without writing
@@ -1269,6 +1278,8 @@ extension PlenactBoardDocumentTests
         /// @return     ([UIView]) descendants
         ///
         func descendants(_ view: UIView) -> [UIView] { [view] + view.subviews.flatMap(descendants) }
+
+
         for presentation in ItemPresentation.allCases
         {
             var card = KanbanCard(id: 912, word: "Completed synthetic item", listTitle: "Sunday",
@@ -1332,6 +1343,7 @@ extension PlenactBoardDocumentTests
         XCTAssertFalse(card.removeEarlierCompletion(current), "Current completion must never be deletable here")
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testDeletingEarlierCompletionRejectsLockedMissingAndChangedEvents
     /// @brief      Verify deleting earlier completion rejects locked missing and changed events
@@ -1362,6 +1374,7 @@ extension PlenactBoardDocumentTests
         XCTAssertFalse(card.removeEarlierCompletion(earlier))
         XCTAssertEqual(card, changed)
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testEarlierCompletionDeletionMergesLiveOwnerAndRespectsRejectedBinding
@@ -1459,6 +1472,7 @@ extension PlenactBoardDocumentTests
         try await checkDividerRow(inDay: false)
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testDayDividerRowHitAreas
     /// @brief      Verify day divider row hit areas
@@ -1473,6 +1487,7 @@ extension PlenactBoardDocumentTests
     {
         try await checkDividerRow(inDay: true)
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testDayMyWeekDividerAboveWorkHitArea
@@ -1500,6 +1515,7 @@ extension PlenactBoardDocumentTests
         XCTAssertTrue(list.cards[work - 1].isSectionDivider)
         try await checkDividerRow(inDay: true, routine: list, day: day, index: work - 1)
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.checkDividerRow(inDay:routine:day:index:)
@@ -1542,6 +1558,8 @@ extension PlenactBoardDocumentTests
             if let match = view as? T { return match }
             return view.subviews.lazy.compactMap { find(type, in: $0) }.first
         }
+
+
         let examples = routine.map { [$0] } ?? ["---", "--- Morning"].map { title in
             var list = KanbanList(id: 4, title: "Friday", cards: [])
             list.cards = [list.makeItem(id: 1, title: title), list.makeItem(id: 2, title: "Breakfast")]

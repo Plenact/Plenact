@@ -53,6 +53,8 @@ extension ScheduleRelocationTests {
             func document(_ value: DatedPlanningWeek) -> PlanningCalendarDocument {
                 PlanningCalendarDocument(currentWeekKey: value.startKey, firstWeekday: 2, weeks: [value])
             }
+
+
             let before = document(week)
             let inbox = PersonalCollection(title: "Inbox", kind: .list)
             var library = [inbox]
@@ -83,6 +85,8 @@ extension ScheduleRelocationTests {
                 if stage >= 1 { try PlanningCalendarStore.save(after, to: defaults) }
                 if stage >= 2 { try PersonalCollectionStore.saveChecked(library, to: defaults) }
             }
+
+
             let stage = cycle % 3
             // Leave a real pending journal, including the case where both writes
             // succeeded but the final commit marker has not been cleared.
@@ -121,6 +125,8 @@ extension ScheduleRelocationTests {
                 XCTAssertEqual(items.first?.source.collectionID, committed ? inbox.id : week.id)
                 XCTAssertEqual(items.first?.source.card.planReminder, card.planReminder)
             }
+
+
             try check(reopened, committed: false)
             XCTAssertThrowsError(try DailyReviewTransaction.perform(in: reopened) {
                 try write(reopened, through: stage)

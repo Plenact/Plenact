@@ -51,6 +51,8 @@ extension MigrationStudioTests {
                 let files = try XCTUnwrap(folder.fileWrappers?["PortableTestPackage"])
                 return try PortableWorkspaceCandidate.prepare(PortablePackageReview.review(files: files))
             }
+
+
             let preview = try MigrationPreview.prepare(backup: backup, journalURL: url, timeZoneID: "America/Chicago")
             let original = try read(MigrationTestPackage.prepare(preview))
             let root = url.deletingLastPathComponent().appendingPathComponent("FocusContainer")
@@ -98,6 +100,7 @@ extension MigrationStudioTests {
             XCTAssertEqual(cards[1].outcome, .canceled)
         }
     }
+
 
     ///
     /// @fcn        MigrationStudioTests.testUnknownReminderMetadataRejected
@@ -149,6 +152,8 @@ extension MigrationContentTests {
                 note["payload"] = payload
                 return try adapter.card(note, listTitle: "Monday", timeZoneID: zone, civilDate: nil)
             }
+
+
             XCTAssertNil(try read().planReminder)
             XCTAssertFalse(try read().isInactive)
             payload["inactive"] = 1

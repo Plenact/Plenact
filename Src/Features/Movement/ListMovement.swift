@@ -107,6 +107,7 @@ enum ListCopying
             return copy
         }
 
+
         var result = KanbanList(                                                /* Accumulated output value */
             id: listID, title: title, cards: source.cards.map(copyCard),
             archivedCards: source.archivedCards.map(copyCard), newItemPresentation: source.newItemPresentation)
@@ -343,6 +344,7 @@ enum CrossBoardListMovement
             return result
         }
 
+
         moved.cards = source.cards.map(relocate)
         moved.archivedCards = source.archivedCards.map(relocate)
 
@@ -418,6 +420,7 @@ enum CrossBoardListMovement
 
                 return card
             }
+
 
             for index in snapshot[boardIndex].lists.indices
             {

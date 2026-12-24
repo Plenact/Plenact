@@ -813,6 +813,7 @@ struct CardCreationText
         return (first - 1, name)
     }
 
+
     ///
     /// @fcn        CardCreationText.submissionTitle(_:description:presentation:)
     /// @brief      Resolve the Add button and submitted title identically without modifying the
@@ -836,6 +837,7 @@ struct CardCreationText
         return heading(in: lines, numbered: numbered)?.name ?? defaultTitle
     }
 
+
     ///
     /// @fcn        CardCreationText.fromDescription(_:)
     /// @brief      Extract body checklist lines without treating the first body line as a Card
@@ -853,6 +855,7 @@ struct CardCreationText
         return split(PlanRichText.encode(source))
     }
 
+
     ///
     /// @fcn        CardCreationText.actionTitle(_:)
     /// @brief      Resolve action title for CardCreationText
@@ -868,6 +871,7 @@ struct CardCreationText
         let value = String(line.dropFirst()).trimmingCharacters(in: .whitespacesAndNewlines)
         return value.isEmpty ? nil : value
     }
+
 
     ///
     /// @fcn        CardCreationText.split(_:existingBody:)
@@ -1078,6 +1082,7 @@ enum WeekToolbarDateContext
                              second: 0, of: day) ?? day
     }
 
+
     ///
     /// @fcn        WeekToolbarDateContext.proposedDay(schedule:sourceDay:calendar:)
     /// @brief      Offer only the Start day when it differs from the source day
@@ -1171,6 +1176,7 @@ enum SchedulingCaptureDestination
         }
     }
 
+
     ///
     /// @fcn        SchedulingCaptureDestination.choices(in:)
     /// @brief      Return eligible personal Lists in the same order as the shortcut row.
@@ -1186,6 +1192,7 @@ enum SchedulingCaptureDestination
         let available = PersonalListNoteDraft.destinations(in: library)
         return titles.flatMap { title in available.filter { $0.title == title } }
     }
+
 
     ///
     /// @fcn        SchedulingCaptureDestination.add(_:to:library:calendar:)
@@ -1304,6 +1311,7 @@ final class NewNoteSession: ObservableObject
         self.persist = persist
     }
 
+
     ///
     /// @fcn        NewNoteSession.hasContent(_:baselineAppearance:)
     /// @brief      Treat metadata and media as intentional content, including photo-only Notes
@@ -1330,6 +1338,7 @@ final class NewNoteSession: ObservableObject
             || !(card.todayFocusTitle ?? "").isEmpty
     }
 
+
     ///
     /// @fcn        NewNoteSession.save(_:)
     /// @brief      Accept only this session's identity and publish only a successful save
@@ -1346,6 +1355,7 @@ final class NewNoteSession: ObservableObject
         latest = card
         return true
     }
+
 
     ///
     /// @fcn        NewNoteSession.finish(_:movedOwnerID:isSaved:)
@@ -1371,6 +1381,7 @@ final class NewNoteSession: ObservableObject
         return true
     }
 
+
     ///
     /// @fcn        NewNoteSession.delete
     /// @brief      Remove this new Note only after its owner confirms the save
@@ -1385,6 +1396,7 @@ final class NewNoteSession: ObservableObject
         return true
     }
 }
+
 
 ///
 /// New note creation access

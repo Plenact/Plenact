@@ -73,6 +73,7 @@ struct KanbanListView: View
         toggleCardTitle(card.id)
     }
 
+
     @State private var confirmsCheckmarkReset = false           /* Confirms checkmark reset */
 
     @State private var checkmarkReset: ListCheckmarkReset?              /* Checkmark reset */
@@ -1535,6 +1536,7 @@ private struct WeekShortcutTop: PreferenceKey
         value = nextValue() ?? value
     }
 
+
     ///
     /// @fcn        WeekShortcutTop.height(_:in:)
     /// @brief      Resolve height for WeekShortcutTop
@@ -1710,6 +1712,7 @@ final class WeekShortcutPull: NSObject
         }
     }
 
+
     @ObservationIgnored private(set) weak var scroll: UIScrollView?
     @ObservationIgnored private var origin: CGFloat = 0
     @ObservationIgnored private var didPulse = false
@@ -1730,6 +1733,7 @@ final class WeekShortcutPull: NSObject
         scroll.panGestureRecognizer.addTarget(self, action: #selector(pan(_:)))
     }
 
+
     ///
     /// @fcn        WeekShortcutPull.detach
     /// @brief      Handle detach for WeekShortcutPull
@@ -1741,6 +1745,7 @@ final class WeekShortcutPull: NSObject
         scroll?.panGestureRecognizer.removeTarget(self, action: #selector(pan(_:)))
         scroll = nil
     }
+
 
     ///
     /// @fcn        WeekShortcutPull.pan(_:)
@@ -1769,6 +1774,7 @@ final class WeekShortcutPull: NSObject
         }
     }
 
+
     ///
     /// @fcn        WeekShortcutPull.begin(overscroll:)
     /// @brief      Begin tracking travel at the bottom of today's list
@@ -1783,6 +1789,7 @@ final class WeekShortcutPull: NSObject
         didPulse = false
         progress = 0
     }
+
 
     ///
     /// @fcn        WeekShortcutPull.update(overscroll:translation:)
@@ -1808,6 +1815,7 @@ final class WeekShortcutPull: NSObject
         }
     }
 
+
     ///
     /// @fcn        WeekShortcutPull.finish
     /// @brief      Resolve the shortcut reveal when tracking ends
@@ -1819,6 +1827,7 @@ final class WeekShortcutPull: NSObject
         if progress == 1 { isOpen = true }
         progress = 0
     }
+
 
     ///
     /// @fcn        WeekShortcutPull.close
@@ -1832,6 +1841,7 @@ final class WeekShortcutPull: NSObject
         isOpen = false
         isFading = false
     }
+
 
     ///
     /// @fcn        WeekShortcutPull.toggle

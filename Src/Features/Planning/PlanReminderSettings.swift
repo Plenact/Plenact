@@ -178,6 +178,7 @@ struct PlanReminderSettingsView: View
         catch { message = "Could not finish setting up reminders: \(error.localizedDescription)" }
     }
 
+
     ///
     /// @fcn        PlanReminderSettingsView.sendTest
     /// @brief      Handle send test for PlanReminderSettingsView
@@ -241,6 +242,7 @@ struct PlanItemReminderEditor: View
         self.onSave = onSave
         _draft = State(initialValue: card.planReminder ?? PlanItemReminder())
     }
+
 
     ///
     /// @fcn        PlanItemReminderEditor.body
@@ -407,6 +409,7 @@ struct StartReminderChoices: View
         reminder.startReminderMinutes = (offsets + [minutes]).sorted(by: >)
         if reminder.mode == .off { reminder.mode = .notification }
     }
+
 
     ///
     /// @fcn        StartReminderChoices.body

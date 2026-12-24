@@ -73,6 +73,7 @@ struct InspirationEditor: View {
         _existing = State(initialValue: store.library.item(value.id) != nil)
     }
 
+
     @State private var existing: Bool
 
     ///
@@ -193,6 +194,7 @@ struct InspirationEditor: View {
         draft.media = name
     }
 
+
     ///
     /// @fcn        InspirationEditor.commit(delete:)
     /// @brief      Apply the edited inspiration
@@ -247,6 +249,7 @@ struct InspirationWriting: View {
         self.store = store
         _text = State(initialValue: moment.reflection)
     }
+
 
     ///
     /// @fcn        InspirationWriting.body
@@ -312,6 +315,7 @@ struct InspirationSettings: View {
         self.store = store
         _draft = State(initialValue: store.library.rhythm)
     }
+
 
     ///
     /// @fcn        InspirationSettings.body

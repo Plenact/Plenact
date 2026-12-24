@@ -181,6 +181,7 @@ struct TodayFocusSection: View
         onToggleCard(entry.card.id)
     }
 
+
     ///
     /// @fcn        TodayFocusSection.openCards
     /// @brief      Open cards for TodayFocusSection
@@ -1295,6 +1296,7 @@ struct TodayFocusCardDetailView: View
             })
     }
 
+
     ///
     /// @fcn        TodayFocusCardDetailView.body
     /// @brief      Build the today focus card detail view interface
@@ -1588,6 +1590,7 @@ enum TodayFocusCelebration
             && current.contains(where: { $0.id == changedID })
     }
 
+
     ///
     /// @fcn        TodayFocusCelebration.claim(before:after:changedID:date:now:calendar:defaults:)
     /// @brief      Celebrate only an accepted last-item completion in today's nonempty List
@@ -1754,6 +1757,7 @@ struct SlidingFocusDeleteAction<ID: Equatable>: ViewModifier
         if enabled { sliding(content) } else { content }
     }
 
+
     ///
     /// @fcn        SlidingFocusDeleteAction.sliding(_:)
     /// @brief      Present sliding in SlidingFocusDeleteAction
@@ -1818,6 +1822,7 @@ struct SlidingFocusDeleteAction<ID: Equatable>: ViewModifier
         .onDisappear { if isOpen { exposedID = nil } }
     }
 
+
     ///
     /// @fcn        SlidingFocusDeleteAction.close
     /// @brief      Close the swipe action
@@ -1856,6 +1861,7 @@ struct FocusSwipeTapGuard
     {
         blockedUntil = instant.advanced(by: .milliseconds(250))
     }
+
 
     ///
     /// @fcn        FocusSwipeTapGuard.allowsTap(at:)

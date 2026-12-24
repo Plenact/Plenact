@@ -232,6 +232,8 @@ enum PortableStructuralEdits
 
             entries.append(["source": source, "target": id])
         }
+
+
         for label in base["labels"] as? [[String: Any]] ?? []
         {
             let id = label["id"] as! String     /* Record or view identity */
@@ -320,6 +322,8 @@ enum PortableStructuralEdits
                 }
             }
         }
+
+
         if let card
         {
             seedNested(try MigrationContentValues.object(card))
@@ -609,6 +613,7 @@ enum PortableStructuralEdits
                 return value
             }
 
+
             var raw        =                                                                            /* Unprocessed source value   */
                 try JSONSerialization.jsonObject(with: JSONEncoder().encode(week)) as! [String: Any]
             var collection = raw["collection"] as! [String: Any]                                        /* Personal collection record */
@@ -872,6 +877,8 @@ enum PortableStructuralEdits
                 }
             }
         }
+
+
         for record in content["cards"] as! [[String: Any]] where deleted.contains(record["id"] as! String)
         {
             collectNestedIDs(record["payload"]!)
@@ -965,6 +972,8 @@ enum PortableStructuralEdits
             return (field.hasSuffix("_id") || field.hasSuffix("_ids")) &&
                 (value as? String).map { deleted.contains($0.lowercased()) } == true
         }
+
+
         guard !referencesDeleted(base) else
         {
             throw PortableEditedExport.Failure.unsupported
@@ -1255,6 +1264,7 @@ enum PortableStructuralEdits
                 }
                 return value
             }
+
 
             var raw        = rawTemplates[index]                        /* Unprocessed source value   */
             var collection = raw["collection"] as! [String: Any]        /* Personal collection record */

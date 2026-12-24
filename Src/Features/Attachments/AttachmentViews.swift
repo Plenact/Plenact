@@ -1069,6 +1069,7 @@ final class CaptureAudioPlayback: NSObject, ObservableObject, AVAudioPlayerDeleg
         }
     }
 
+
     @Published var errorMessage: String?        /* User-facing failure message */
 
 
@@ -1473,6 +1474,7 @@ struct CardPhotoReviewButton: UIViewRepresentable
         ///
         init(onReview: @escaping () -> Void) { self.onReview = onReview }
 
+
         ///
         /// @fcn        CardPhotoReviewButton.Coordinator.review
         /// @brief      Consume the image button activation independently of list navigation
@@ -1483,6 +1485,7 @@ struct CardPhotoReviewButton: UIViewRepresentable
         @objc func review() { onReview() }
     }
 
+
     ///
     /// @fcn        CardPhotoReviewButton.makeCoordinator
     /// @brief      Create one target for the lifetime of the native button
@@ -1491,6 +1494,7 @@ struct CardPhotoReviewButton: UIViewRepresentable
     /// @return     (Coordinator) make coordinator
     ///
     func makeCoordinator() -> Coordinator { Coordinator(onReview: onReview) }
+
 
     ///
     /// @fcn        CardPhotoReviewButton.makeUIView(context:)
@@ -1511,6 +1515,7 @@ struct CardPhotoReviewButton: UIViewRepresentable
         return button
     }
 
+
     ///
     /// @fcn        CardPhotoReviewButton.sizeThatFits(_:uiView:context:)
     /// @brief      Match the image proposal rather than the empty button's intrinsic content size
@@ -1526,6 +1531,7 @@ struct CardPhotoReviewButton: UIViewRepresentable
     {
         CGSize(width: proposal.width ?? 44, height: proposal.height ?? 44)
     }
+
 
     ///
     /// @fcn        CardPhotoReviewButton.updateUIView(_:context:)
@@ -1576,6 +1582,7 @@ private struct DocumentPreview: UIViewControllerRepresentable {
         ///
         init(_ url: URL) { self.url = url }
 
+
         ///
         /// @fcn        DocumentPreview.Coordinator.numberOfPreviewItems(in:)
         /// @brief      Resolve number of preview items for Coordinator
@@ -1586,6 +1593,7 @@ private struct DocumentPreview: UIViewControllerRepresentable {
         /// @return     (Int) number of preview items
         ///
         func numberOfPreviewItems(in controller: QLPreviewController) -> Int { 1 }
+
 
         ///
         /// @fcn        DocumentPreview.Coordinator.previewController(_:previewItemAt:)
@@ -1602,6 +1610,7 @@ private struct DocumentPreview: UIViewControllerRepresentable {
         }
     }
 
+
     ///
     /// @fcn        DocumentPreview.makeCoordinator
     /// @brief      Create the coordinator for DocumentPreview
@@ -1610,6 +1619,7 @@ private struct DocumentPreview: UIViewControllerRepresentable {
     /// @return     (Coordinator) make coordinator
     ///
     func makeCoordinator() -> Coordinator { Coordinator(url) }
+
 
     ///
     /// @fcn        DocumentPreview.makeUIViewController(context:)
@@ -1625,6 +1635,7 @@ private struct DocumentPreview: UIViewControllerRepresentable {
         controller.dataSource = context.coordinator
         return controller
     }
+
 
     ///
     /// @fcn        DocumentPreview.updateUIViewController(_:context:)

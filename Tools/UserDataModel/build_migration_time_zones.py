@@ -78,6 +78,7 @@ def build() -> dict:
                 .total_seconds()
             )
 
+
         rows = [[start, offset(start)]]
         instant = start
         while instant < end:

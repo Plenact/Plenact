@@ -220,6 +220,8 @@ struct PortableWorkspaceCandidate
         {
             values[key] = try JSONEncoder().encode(value)
         }
+
+
         try put("Plenact.CalendarWeeks.v1", calendar)
         try put("Plenact.Board.v1", current.collection.lists)
         try put("Plenact.PersonalCollections.v1", personal)

@@ -1059,6 +1059,7 @@ extension PlenactBoardDocumentTests
             }
         }
 
+
         fill(&first);
         fill(&second)
 
@@ -1239,6 +1240,7 @@ extension PlenactBoardDocumentTests
             (view as? UITextField).map { [$0] } ?? view.subviews.flatMap(fields)
         }
 
+
         ///
         /// @fcn        PlenactBoardDocumentTests.testCompletedTitleTypographyInNativeEditors.assertColor(_:_:)
         /// @brief      Compare rendered colors in a common RGB space
@@ -1263,6 +1265,8 @@ extension PlenactBoardDocumentTests
                 XCTAssertEqual(a, e, accuracy: 0.001)
             }
         }
+
+
         let editors = fields(host.view)
         let card = try XCTUnwrap(editors.first(where: { $0.text == "Completed card" }))
         let note = try XCTUnwrap(editors.first(where: { $0.text == "Completed note" }))
@@ -1398,6 +1402,7 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(ActivityPreview.all.visible(0), 0)
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testActivityMorningSeparatesPassedTimesFromDateOnly
     /// @brief      Verify activity morning separates passed times from date only
@@ -1427,6 +1432,8 @@ extension PlenactBoardDocumentTests
         func group() -> ActivityFocus? {
             ActivityFocusSelection.dueGroup(card, now: now, calendar: calendar)
         }
+
+
         XCTAssertEqual(group(), .stillOpen)
         card.isTitleChecked = true
         XCTAssertNil(group())
@@ -1440,6 +1447,7 @@ extension PlenactBoardDocumentTests
         card.dueDate = now
         XCTAssertEqual(group(), .dueSoon)
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testActivityDueSoonExcludesOverdueCompletedUndatedAndLaterItems
@@ -1985,6 +1993,7 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(defaults.data(forKey: ActivityRecentStore.key), before)
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testCreatedActivityRecentsIgnoreRetainedArchivedAndDividerRecords
     /// @brief      Bulk applications record only new active content; discarded Notes leave no
@@ -2043,6 +2052,7 @@ extension PlenactBoardDocumentTests
 private final class HostedCalendar {
     var editor: CardDateEditorSheet?
 }
+
 
 ///
 /// Card date dismiss probe
@@ -2198,6 +2208,7 @@ extension PlenactBoardDocumentTests
         XCTAssertEqual(older.editHistory?.count, 1, "Sorting must not mutate records")
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testSavedActivityReceiptsTrackBookmarkAndEditButNotUnchangedSaves
     /// @brief      Verify saved activity receipts track bookmark and edit but not unchanged saves
@@ -2236,6 +2247,7 @@ extension PlenactBoardDocumentTests
         ActivitySavedOrderStore.record(previous: [saved], current: [owner], defaults: defaults)
         XCTAssertNil(ActivitySavedOrderStore.decode(defaults.data(forKey: ActivitySavedOrderStore.key))[key])
     }
+
 
     ///
     /// @fcn        PlenactBoardDocumentTests.testSavedActivityHintsRollbackAndOlderRecoveryJournalsRemainReadable
@@ -2418,6 +2430,7 @@ extension PlenactBoardDocumentTests {
         XCTAssertFalse(owner.lists[0].retiredCardIDs.contains(2))
     }
 
+
     ///
     /// @fcn        PlenactBoardDocumentTests.testDetailUndoRejectsFailedSaveAndReplacedArchive
     /// @brief      Verify detail undo rejects failed save and replaced archive
@@ -2501,6 +2514,7 @@ extension PlenactBoardDocumentTests {
             return view.subviews.flatMap { lists($0) }
         }
 
+
         ///
         /// @fcn        PlenactBoardDocumentTests.testActivityPreviewRespectsDevicePreferenceInOneScrollingList.rows
         /// @brief      Resolve rows
@@ -2518,6 +2532,8 @@ extension PlenactBoardDocumentTests {
             let list = try XCTUnwrap(browsers.first)
             return (0..<list.numberOfSections).reduce(0) { $0 + list.numberOfItems(inSection: $1) }
         }
+
+
         let initial = try await rows()
         defaults.set(ActivityPreview.three.rawValue, forKey: ActivityPreview.key)
         let compact = try await rows()

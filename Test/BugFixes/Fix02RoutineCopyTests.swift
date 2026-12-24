@@ -74,6 +74,7 @@ extension PlanningTemplateHistoryTests {
         }
     }
 
+
     ///
     /// @fcn        PlanningTemplateHistoryTests.testRoutineCopyPreservesOutsideLinksAndRemapsNestedAndRetainedSteps
     /// @brief      Verify routine copy preserves outside links and remaps nested and retained steps
@@ -128,6 +129,7 @@ extension PlanningTemplateHistoryTests {
         try routine.transferRoutineItems([duplicate], from: day, to: 2, copy: false, root: root)
         XCTAssertEqual(routine.collection.lists[2].cards.last?.checklists, duplicate.checklists)
     }
+
 
     ///
     /// @fcn        PlanningTemplateHistoryTests.testRoutineDayCopyEditDuplicateAndMoveLeaveSavedRoutineUnchanged

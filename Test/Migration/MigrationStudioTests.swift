@@ -386,6 +386,7 @@ final class MigrationStudioTests: XCTestCase
         }
     }
 
+
     ///
     /// @fcn        MigrationStudioTests.testAppearanceLibraryRetainsExactSourceOrderAndIndependentIds
     /// @brief      Compare the new ordered record with original artwork IDs and retained base

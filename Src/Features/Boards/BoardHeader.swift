@@ -54,6 +54,7 @@ struct BoardListCounts: DynamicProperty
         _boards = AppStorage(wrappedValue: true, "Plenact.ListCounts.boards", store: store)
     }
 
+
     ///
     /// @fcn        BoardListCounts.visible(isWeek:)
     /// @brief      Check the visible condition for BoardListCounts
@@ -233,6 +234,7 @@ struct BoardHeaderShortcuts
     /// @return     (Bool) Whether the condition holds
     ///
     func showsCompletionFilter(hidden: Bool) -> Bool { !isWeek || hidden }
+
 
     ///
     /// @fcn        BoardHeaderShortcuts.showsZoom

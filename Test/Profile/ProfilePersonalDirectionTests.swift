@@ -38,6 +38,7 @@ final class ProfilePersonalDirectionTests: XCTestCase
         XCTAssertEqual(try JSONDecoder().decode(LocalProfile.self, from: data), original)
     }
 
+
     ///
     /// @fcn        ProfilePersonalDirectionTests.testValuesNormalizeWithoutDroppingCustomInputOrAuthoredMeaning
     /// @brief      Verify values normalize without dropping custom input or authored meaning
@@ -56,6 +57,7 @@ final class ProfilePersonalDirectionTests: XCTestCase
         XCTAssertEqual(result.reminder, "One useful step is enough")
         XCTAssertEqual(result.normalized(), result)
     }
+
 
     ///
     /// @fcn        ProfilePersonalDirectionTests.testProfileSaveReloadAndPreferenceUpdateKeepDirection
@@ -83,6 +85,7 @@ final class ProfilePersonalDirectionTests: XCTestCase
         XCTAssertNil(empty.personalDirection)
     }
 
+
     ///
     /// @fcn        ProfilePersonalDirectionTests.testPartialDirectionFieldsDecodeWithDefaults
     /// @brief      Verify partial direction fields decode with defaults
@@ -98,6 +101,7 @@ final class ProfilePersonalDirectionTests: XCTestCase
         let result = try JSONDecoder().decode(ProfilePersonalDirection.self, from: data)
         XCTAssertEqual(result.reminder, "Keep going"); XCTAssertTrue(result.values.isEmpty); XCTAssertEqual(result.becoming, "")
     }
+
 
     ///
     /// @fcn        ProfilePersonalDirectionTests.testOptionalProfileControlsRenderWithoutSaving

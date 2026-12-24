@@ -1611,6 +1611,7 @@ extension ContentView
         }
     }
 
+
     ///
     /// @fcn        ContentView.moveOwnerID
     /// @brief      Move owner ID
@@ -1704,6 +1705,7 @@ struct BoardListMovePresentation: ViewModifier
             }
     }
 
+
     ///
     /// @fcn        BoardListMovePresentation.commit(_:_:)
     /// @brief      Apply the selected list move
@@ -1783,6 +1785,7 @@ private struct BoardScheduleMove: View
         self.submit = submit
         _draft = State(initialValue: move.shifted ?? move.original)
     }
+
 
     ///
     /// @fcn        BoardScheduleMove.body

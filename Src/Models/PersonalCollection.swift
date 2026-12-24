@@ -158,6 +158,7 @@ enum BrewSpace
         owner.isActive && owner.isBrew && owner.lists.contains { !$0.isArchived }
     }
 
+
     ///
     /// @fcn        BrewSpace.available(in:)
     /// @brief      Resolve available for BrewSpace
@@ -172,6 +173,7 @@ enum BrewSpace
         let matches = library.filter(isDestination)
         return matches.count == 1 ? matches.first : nil
     }
+
 
     ///
     /// @fcn        BrewSpace.includingDestination(_:)
@@ -260,6 +262,7 @@ struct PersonalCollection: Identifiable, Hashable, Codable
         savedCardIDs = bookmarks
     }
 
+
     ///
     /// @fcn        PersonalCollection.applyListDeletion(_:)
     /// @brief      Apply list deletion
@@ -282,6 +285,7 @@ struct PersonalCollection: Identifiable, Hashable, Codable
         }
     }
 
+
     ///
     /// @fcn        PersonalCollection.retainIfEmpty(_:)
     /// @brief      Handle retain if empty for PersonalCollection
@@ -296,6 +300,7 @@ struct PersonalCollection: Identifiable, Hashable, Codable
             emptyBoardRetiredIDs = (emptyBoardRetiredIDs ?? []).union(ids)
         }
     }
+
 
     var savedCardIDs:          Set<Int>                         /* Bookmarked cards retained by the collection */
     var isArchived:            Bool?            = nil           /* Optional archive state for older saved data */

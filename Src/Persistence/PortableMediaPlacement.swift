@@ -132,6 +132,8 @@ struct PortableMediaPlacement
                 }
             }
         }
+
+
         usage(export, path: "")
 
         var filenames: [String: String] = [:]                   /* Original file basenames    */

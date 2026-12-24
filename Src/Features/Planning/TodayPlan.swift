@@ -450,6 +450,7 @@ struct TodayPlanView: View
         _draft = State(initialValue: DailyPlan(date: date, calendar: calendar))
     }
 
+
     ///
     /// @fcn        TodayPlanView.sources
     /// @brief      Resolve sources for TodayPlanView
@@ -713,6 +714,7 @@ struct TodayPlanView: View
                 "Opens the original item; Back returns to this plan"
             )
     }
+
 
     ///
     /// @fcn        TodayPlanView.planForm(space:)
@@ -981,7 +983,6 @@ struct TodayPlanView: View
     }
 
 
-
     ///
     /// @fcn        TodayPlanView.planPage(space:)
     /// @brief      Keep each side independently scrollable while sharing draft and save controls
@@ -1106,6 +1107,7 @@ struct TodayPlanView: View
         }
         .tint(PlanningFormPalette.accent(for: colorScheme))
     }
+
 
     ///
     /// @fcn        TodayPlanView.body
@@ -1538,6 +1540,7 @@ struct DailyPriorityPicker: View
         .accessibilityAddTraits(selected ? [.isSelected] : [])
     }
 
+
     ///
     /// @fcn        DailyPriorityPicker.routine(_:)
     /// @brief      Present routine in DailyPriorityPicker
@@ -1573,6 +1576,7 @@ struct DailyPriorityPicker: View
             }
         }
     }
+
 
     ///
     /// @fcn        DailyPriorityPicker.body
@@ -1871,6 +1875,7 @@ struct NewDailyPriorityView: View
             break
         }
     }
+
 
     ///
     /// @fcn        NewDailyPriorityView.body

@@ -3033,3 +3033,43 @@ extension PlenactBoardDocumentTests {
         XCTAssertEqual(root.indexPathsForVisibleItems.count, 1)
     }
 }
+
+#if DEBUG
+extension PlenactBoardDocumentTests {
+    @MainActor
+    func testLibraryHeaderStackWithMyWeek() async throws {
+        let routine = try XCTUnwrap(PlanningRoutineLibrary.seeded.templates.first { $0.id == PlanningRoutineLibrary.jmrID })
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        defer {
+            BoardListsView.libraryStackProbe = nil
+            window.isHidden = true
+            window.rootViewController = nil
+            previous?.makeKeyAndVisible()
+        }
+        for filter in [LibraryBrowseFilter.all, .examples] {
+            var peaks: [String: Int] = [:]
+            BoardListsView.libraryStackProbe = { stage in
+                var marker = 0
+                let address = withUnsafePointer(to: &marker) { Int(bitPattern: $0) }
+                peaks[stage] = max(peaks[stage, default: 0], Int(bitPattern: pthread_get_stackaddr_np(pthread_self())) - address)
+            }
+            window.rootViewController = UIHostingController(rootView: BoardListsView(
+                retainedWeekLists: routine.collection.lists, collections: .constant([]),
+                registerListNewNote: { _ in }, onOpenSaved: {}, browseFilter: filter))
+            window.makeKeyAndVisible()
+            try await Task.sleep(for: .milliseconds(350))
+            window.layoutIfNeeded()
+            for stage in ["inset", "header"] {
+                let peak = try XCTUnwrap(peaks[stage], stage)
+                print("LIBRARY_HEADER_DEPTH", filter.rawValue, stage, peak)
+                StackBudget.verify(peak)
+                #if arch(arm64)
+                XCTAssertLessThan(peak, 512 * 1024, "\(filter.rawValue) \(stage)")
+                #endif
+            }
+        }
+    }
+}
+#endif

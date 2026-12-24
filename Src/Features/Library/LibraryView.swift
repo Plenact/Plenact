@@ -1691,12 +1691,31 @@ struct BoardListsView: View
         return savedFilters.selected.map { "Find in " + $0.name } ?? browseFilter.searchPrompt
     }
 
-    private var libraryHeader: some View        /* Library header */
+    #if DEBUG
+    @MainActor static var libraryStackProbe: (@MainActor (String) -> Void)?
+    #endif
+
+    // Build the header separately from the navigation and inset builders. Their
+    // combined Debug stack frames can exhaust the iPhone main thread on launch.
+    private struct LibraryComponent: View {
+        let content: () -> AnyView
+        var body: some View { content() }
+    }
+
+    private var libraryHeader: some View {
+        LibraryComponent { AnyView(libraryHeaderContent) }
+    }
+
+    private var libraryHeaderContent: some View
     {
         VStack(spacing: 12)
         {
             HStack(spacing: 0)
             {
+                #if DEBUG
+                let _ = Self.libraryStackProbe?("header")
+                let _ = PerformanceStack.sample("library")
+                #endif
                 collectionFilterMenu
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Button
@@ -2445,7 +2464,7 @@ struct BoardListsView: View
     {                           /* Personal collection directory and management sheets */
         VStack(spacing: 0) {
             if browseFilter == .examples { libraryHeader }
-            libraryNavigation
+            LibraryComponent { AnyView(libraryNavigation) }
         }
         .onChange(of: examplePath) { _, path in
             isLibrarySearchFocused = false
@@ -2636,6 +2655,10 @@ struct BoardListsView: View
             {
                 VStack(spacing: 0)
                 {
+                    #if DEBUG
+                    let _ = Self.libraryStackProbe?("inset")
+                    let _ = PerformanceStack.sample("library")
+                    #endif
                     if browseFilter != .examples { libraryHeader }
                     if showsPlateShelf
                     {

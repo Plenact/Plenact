@@ -6,6 +6,7 @@ import statistics
 from collections import defaultdict
 
 ROUTES = """
+PlenactBoardDocumentTests/testLibraryHeaderStackWithMyWeek
 PlenactBoardDocumentTests/testTodayFocusRefreshesLiveWorkspaceEdits
 PlenactBoardDocumentTests/testWeekRowOpensNoteWithStepsAfterReturningToBoard
 PlenactBoardDocumentTests/testWeekCardActionMenuStack

@@ -1317,6 +1317,7 @@ struct TodayHomeView: View
                     }
 
 
+                    StrikePlanTile()
                     TodayComponent { AnyView(focusContent) }
 
                     yourShortcutsSection

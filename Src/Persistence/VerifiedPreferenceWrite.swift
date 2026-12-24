@@ -65,7 +65,7 @@ enum WorkspacePayload {
     private static let prefix = Data("Plenact-payload-v1:".utf8)
     static let keys: Set<String> = [
         "Plenact.PlanningTemplates.v1", "Plenact.CalendarWeeks.v1", "Plenact.Board.v1",
-        "Plenact.PersonalCollections.v1", "Plenact.DayListHistory.v1",
+        "Plenact.PersonalCollections.v1", "Plenact.DayListHistory.v1", "Plenact.StrikePlans.v1",
         "Plenact.ExampleLoadUndo.v1", "Plenact.DailyReviewTransaction.v1",
         "Plenact.ExampleCardLocations.Backup.v4"
     ]

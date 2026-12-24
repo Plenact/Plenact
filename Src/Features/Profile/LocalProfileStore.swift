@@ -68,7 +68,7 @@ enum LocalProfileStore
 
 
     ///
-    /// @fcn        LocalProfileStore.commit(_:preferences:flags:readingChoice:to:finish:)
+    /// @fcn        LocalProfileStore.commit(_:preferences:flags:readingChoice:strike:to:finish:)
     /// @brief      Persist the local profile update
     /// @details    Requires `profile.preferences == preferences` before continuing
     ///
@@ -76,17 +76,19 @@ enum LocalProfileStore
     /// @param[in]  preferences  Preferences (LocalProfilePreferences)
     /// @param[in]  flags        Flags ([String: Bool])
     /// @param[in]  readingChoice  Optional draft text size to commit with the settings
+    /// @param[in]  strike         Optional whiteboard settings in the same rollback group
     /// @param[in]  defaults     Preference store to read or update
     /// @param[in]  finish       Callback for finish
     ///
     /// @return     (Bool) Whether the condition holds
     ///
     static func commit(_ profile: LocalProfile?, preferences: LocalProfilePreferences,
-                       flags: [String: Bool] = [:], readingChoice: Int? = nil,
+                       flags: [String: Bool] = [:], readingChoice: Int? = nil, strike: StrikeSettings? = nil,
                        to defaults: UserDefaults = .standard,
                        finish: () -> Bool = { true }) -> Bool {
         var writes: [String: Data] = [:]
         do {
+            if let strike { writes[StrikeSettings.key] = try JSONEncoder().encode(strike) }
             writes[PlanPreferencesStore.key] = try JSONEncoder().encode(preferences)
             if let profile {
                 guard profile.preferences == preferences else { return false }
@@ -135,6 +137,7 @@ enum LocalProfileStore
         defaults.removeObject(forKey: storageKey)
         defaults.removeObject(forKey: ComfortMode.key)
         defaults.removeObject(forKey: ComfortMode.sizeKey)
+        defaults.removeObject(forKey: StrikeSettings.key)
     }
 }
 

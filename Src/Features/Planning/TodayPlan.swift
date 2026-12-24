@@ -393,6 +393,10 @@ struct TodayPlanView: View
     @State private var showsPicker         = false                      /* Picker visibility              */
     @State private var showsNewPriority    = false                      /* New Priority visibility        */
     @State private var showsVision         = false                      /* Vision visibility              */
+    @Environment(\.dynamicTypeSize) private var strikeReadingSize
+    @Environment(\.controlSize) private var strikeControlSize
+    @AppStorage(StrikeSettings.key) private var strikeData = Data()
+    @State private var showsStrikePlan = false
     @State private var showsRoutine = false
     @State private var inspirationEntry: InspirationEntry?
     @State private var showsNext = false
@@ -1036,6 +1040,10 @@ struct TodayPlanView: View
                             {
                                 Label("Your routine", systemImage: "calendar.badge.clock")
                             }
+                            let strike = StrikeSettings.load(strikeData)
+                            if strike.enabled && (space != .post || strike.post) {
+                                Button("Strike Plan", systemImage: "pencil.and.list.clipboard") { showsStrikePlan = true }
+                            }
                             let entry: InspirationEntry = space == .post ? .post : .pre
                             Button { inspirationEntry = entry } label: {
                                 Label(entry.rawValue, systemImage: "sparkles")
@@ -1128,7 +1136,7 @@ struct TodayPlanView: View
                     pre: AnyView(planPage(space: .pre)), center: centerContent,
                     post: AnyView(planPage(space: .post)),
                     planBusy: hasChanges || loadError != nil || saveError != nil || openedItem != nil
-                        || showsPicker || showsNewPriority || showsVision || showsRoutine || inspirationEntry != nil || showsNext
+                        || showsPicker || showsNewPriority || showsVision || showsRoutine || showsStrikePlan || inspirationEntry != nil || showsNext
                         || showsReview || showsCheckIn || showsDailyReview || showsWeeklyReview
                         || showsPeriodicReview || confirmsDiscard)
             }
@@ -1165,6 +1173,11 @@ struct TodayPlanView: View
         }
         .sheet(item: $inspirationEntry) { entry in
             InspirationHome(entry: entry, date: date, calendar: planCalendar)
+        }
+        .sheet(isPresented: $showsStrikePlan) {
+            StrikeBoard(settings: StrikeSettings.load(strikeData))
+                .environment(\.dynamicTypeSize, strikeReadingSize)
+                .environment(\.controlSize, strikeControlSize)
         }
         .sheet(isPresented: $showsRoutine) { YourRoutineView(defaults: defaults) }
         .sheet(isPresented: $showsPeriodicReview)

@@ -253,7 +253,7 @@ def select(profile: str, tests: list[dict]) -> list[dict]:
             }
             or Path(t["file"]).parts[1] in DEVELOPER
             or Path(t["file"]).stem
-            in {"PersistenceWriteTests", "PlanReminderTests", "PlanningTemplateHistoryTests"}
+            in {"PersistenceWriteTests", "StrikePlanTests", "PlanReminderTests", "PlanningTemplateHistoryTests"}
             or t["id"].startswith("PlenactTests/PlanningTemplateHistoryTests/")
         ]
     pattern = DEFENSE if profile == "defense_testing" else EDGE

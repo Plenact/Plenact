@@ -1,0 +1,226 @@
+// -------------------------------------------------------------------------------------------------
+// @file       StrikePlanTests.swift
+// @brief      Strike Plan storage, links and rendering checks
+// @details    Exercise synthetic objectives, isolated preferences and checked workspace callbacks.
+//
+// -------------------------------------------------------------------------------------------------
+@testable import Plenact
+import SwiftUI
+import XCTest
+
+
+///
+/// Protect the daily board and the original items it links to
+///
+/// @section    Purpose
+///     Protect the daily board and the original items it links to
+///
+@MainActor
+final class StrikePlanTests: XCTestCase
+{
+    ///
+    /// @fcn        StrikePlanTests.testSettingsAndRollback
+    /// @brief      Verify the default and first-run profile preset
+    /// @details    A canceled settings transaction retains the previous options
+    ///
+    /// @return     (Void) Reports assertions to XCTest
+    ///
+    /// @throws     Isolated preferences unavailable
+    ///
+    func testSettingsAndRollback() throws {
+        let name = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        XCTAssertFalse(StrikeSettings.load(nil).enabled)
+        #if DEBUG
+        for name in ["Alan", " alan  Kowaleski "] {
+            XCTAssertTrue(StrikeSettings.selection(name: name, isNew: true, draft: nil).enabled)
+            XCTAssertFalse(StrikeSettings.selection(name: name, isNew: true, draft: StrikeSettings()).enabled)
+        }
+        #endif
+        let draft = StrikeSettings(enabled: true, importance: false)
+        XCTAssertTrue(LocalProfileStore.commit(nil, preferences: .init(), strike: draft, to: defaults))
+        XCTAssertFalse(LocalProfileStore.commit(nil, preferences: .init(), strike: StrikeSettings(), to: defaults, finish: { false }))
+        XCTAssertEqual(StrikeSettings.load(defaults.data(forKey: StrikeSettings.key)), draft)
+    }
+
+
+    ///
+    /// @fcn        StrikePlanTests.testBoardOrderAndHistory
+    /// @brief      Verify history, carry forward, removal and rejection of stale changes
+    /// @details    Check an unreadable record cannot be overwritten by a new board
+    ///
+    /// @return     (Void) Reports assertions to XCTest
+    ///
+    /// @throws     Storage setup or verified writing fails
+    ///
+    func testBoardOrderAndHistory() throws {
+        let name = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let first = StrikeObjective(title: "Walk", importance: 1, avoided: true, note: "Rain")
+        let second = StrikeObjective(title: "Call", importance: 3, outcome: .completed)
+        let prior = "2026-12-23"
+        let day = "2026-12-24"
+        try StrikeBook.save([first, second], day: prior, replacing: [], to: defaults)
+        var next = first.carried()
+        XCTAssertFalse(next.avoided)
+        XCTAssertTrue(next.note.isEmpty)
+        XCTAssertEqual(next.origin, first.id)
+        XCTAssertNotEqual(next.id, first.id)
+        next.outcome = .completed
+        try StrikeBook.save([next], day: day, replacing: [], to: defaults)
+        XCTAssertThrowsError(try StrikeBook.save([], day: day, replacing: [], to: defaults))
+        try StrikeBook.save([], day: day, replacing: [next], to: defaults)
+        XCTAssertEqual(try StrikeBook.load(from: defaults).days[prior], [first, second])
+        let damaged = Data("incomplete".utf8)
+        defaults.set(damaged, forKey: StrikeBook.key)
+        XCTAssertThrowsError(try StrikeBook.save([first], day: day, replacing: [], to: defaults))
+        XCTAssertEqual(defaults.data(forKey: StrikeBook.key), damaged)
+    }
+
+
+    ///
+    /// @fcn        StrikePlanTests.testLinkedOutcomes
+    /// @brief      Update an exact Note and Week Card across colliding identifiers
+    /// @details    Reject stale sources and locked originals and preserve other edits
+    ///
+    /// @return     (Void) Reports assertions to XCTest
+    ///
+    /// @throws     Missing synthetic item
+    ///
+    func testLinkedOutcomes() throws {
+        let card = KanbanCard(id: 155, word: "Workshop", listTitle: "Today", createdAt: .now)
+        var week = DatedPlanningWeek.make(for: .now, calendar: .current)
+        week.collection.lists[0].cards = [card]
+        var library = PersonalCollection(title: "Ideas", kind: .list)
+        var note = card
+        note.presentation = .note
+        library.lists[0].cards = [note]
+        var access = PlanningCalendarAccess(document: PlanningCalendarDocument(
+            currentWeekKey: week.startKey, firstWeekday: Calendar.current.firstWeekday, weeks: [week]),
+            library: [library], saveWeek: { week = $0; return true }, openCurrentWeek: {}, openToday: {},
+            openLibraryCard: { _ in }, saveLibrary: { library = $0; return true })
+        access.resolveStepLibrary = { _ in library }
+        access.resolveWeek = { id in id == week.id ? week : nil }
+        let source = try XCTUnwrap(access.searchableItems.first { $0.collectionID == library.id })
+        let row = StrikeObjective(title: "Workshop", link: DailyPlanPriority(source))
+        XCTAssertTrue(StrikeBook.apply(.completed, note: "", source: source, access: access))
+        XCTAssertTrue(library.lists[0].cards[0].isTitleChecked)
+        XCTAssertFalse(week.collection.lists[0].cards[0].isTitleChecked)
+        XCTAssertFalse(StrikeBook.apply(.missed, note: "Stale", source: source, access: access))
+        access.library = [library]
+        XCTAssertEqual(row.refreshed(in: access.searchableItems).outcome, .completed)
+        let other = try XCTUnwrap(access.searchableItems.first { $0.collectionID == week.id && $0.card.id == card.id })
+        XCTAssertTrue(StrikeBook.apply(.missed, note: "Chores", source: other, access: access))
+        XCTAssertEqual(week.collection.lists[0].cards[0].missedNote, "Chores")
+        library.lists[0].cards[0].isEditingLocked = true
+        let live = try XCTUnwrap(row.link?.resolve(in: access.searchableItems))
+        XCTAssertFalse(StrikeBook.apply(.open, note: "", source: live, access: access))
+        XCTAssertTrue(library.lists[0].cards[0].isTitleChecked)
+        access.saveLibrary = { _ in false }
+        library.lists[0].cards[0].isEditingLocked = false
+        XCTAssertFalse(StrikeBook.apply(.open, note: "", source: live, access: access))
+        XCTAssertTrue(library.lists[0].cards[0].isTitleChecked)
+    }
+
+
+    ///
+    /// @fcn        StrikePlanTests.testTrayTravelAndRelease
+    /// @brief      Check both directions and limits of the Today preview
+    /// @details    Exercise partial pulls, flicks and large type without changing objectives
+    ///
+    /// @return     (Void) Reports assertions to XCTest
+    ///
+    func testTrayTravelAndRelease() {
+        XCTAssertEqual(StrikeRoll.height(full: 120, rolledUp: true, travel: 30), 30)
+        XCTAssertEqual(StrikeRoll.height(full: 120, rolledUp: false, travel: -30), 90)
+        XCTAssertEqual(StrikeRoll.height(full: 120, rolledUp: false, travel: -300), 0)
+        XCTAssertEqual(StrikeRoll.height(full: 120, rolledUp: true, travel: 300), 120)
+        XCTAssertTrue(StrikeRoll.destination(full: 200, rolledUp: false, travel: -20, projected: -90))
+        XCTAssertFalse(StrikeRoll.destination(full: 400, rolledUp: true, travel: 70, projected: 72))
+        XCTAssertFalse(StrikeRoll.destination(full: 120, rolledUp: false, travel: -8, projected: -12))
+        XCTAssertTrue(StrikeRoll.destination(full: 40, rolledUp: true, travel: -50, projected: -70))
+        XCTAssertFalse(StrikeRoll.destination(full: 40, rolledUp: true, travel: 22, projected: 22))
+    }
+
+
+    ///
+    /// @fcn        StrikePlanTests.testUnrolledPlanGrowsBeyondFourObjectives
+    /// @brief      Verify that each additional objective extends the unrolled board
+    /// @details    Compare consecutive rendered heights at a fixed width and text size
+    ///
+    /// @return     (Void) Reports assertions to XCTest
+    ///
+    /// @throws     SwiftUI cannot render the preview
+    ///
+    func testUnrolledPlanGrowsBeyondFourObjectives() throws {
+        var rows: [StrikeObjective] = []
+        var previous: CGFloat = 0
+        var fourRows: CGFloat = 0
+        for number in 1...12 {
+            rows.append(StrikeObjective(title: "Objective \(number)", importance: 1))
+            let preview = StrikePreview(settings: StrikeSettings(enabled: true), rows: rows,
+                                        unreadable: false, rolledUp: .constant(false), expanded: .constant(true)) {}
+            let renderer = ImageRenderer(content: preview.frame(width: 360).dynamicTypeSize(.xxLarge))
+            let height = try XCTUnwrap(renderer.uiImage).size.height
+            XCTAssertGreaterThan(height, previous, "Objective \(number) should add a row")
+            previous = height
+            if number == 4 { fourRows = height }
+            let initial = StrikePreview(settings: StrikeSettings(enabled: true), rows: rows,
+                                        unreadable: false, rolledUp: .constant(false), expanded: .constant(false)) {}
+            let compact = ImageRenderer(content: initial.frame(width: 360).dynamicTypeSize(.xxLarge))
+            XCTAssertEqual(try XCTUnwrap(compact.uiImage).size.height, number <= 4 ? height : fourRows, accuracy: 1)
+        }
+    }
+
+
+    ///
+    /// @fcn        StrikePlanTests.testWhiteboardAtLargerText
+    /// @brief      Render populated, ordered boards at large text sizes
+    /// @details    Use an isolated domain and verify presentation makes no edits
+    ///
+    /// @return     (Void) Reports assertions to XCTest
+    ///
+    /// @throws     Window or snapshot setup fails
+    ///
+    func testWhiteboardAtLargerText() async throws {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let day = PlanningDate.key(.now)
+        let rows = [StrikeObjective(title: "Morning reflection", importance: 3, outcome: .completed),
+                    StrikeObjective(title: "Prepare for patients", importance: 2),
+                    StrikeObjective(title: "Call community partner", importance: 1, avoided: true, note: "Try after lunch"),
+                    StrikeObjective(title: "Sketch the workshop outline", importance: 3),
+                    StrikeObjective(title: "Walk the dog", importance: 2),
+                    StrikeObjective(title: "Review tomorrow’s plan", importance: 1)]
+        try StrikeBook.save(rows, day: day, replacing: [], to: defaults)
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        defer { window.isHidden = true; window.rootViewController = nil; previous?.makeKeyAndVisible() }
+        let settings = StrikeSettings(enabled: true)
+        let screens = [AnyView(VStack(spacing: 16) {
+                           StrikePreview(settings: settings, rows: rows, unreadable: false, rolledUp: .constant(false), expanded: .constant(false)) {}
+                           StrikePreview(settings: settings, rows: rows, unreadable: false, rolledUp: .constant(false), expanded: .constant(true)) {}
+                           StrikePreview(settings: settings, rows: rows, unreadable: false, rolledUp: .constant(true), expanded: .constant(false)) {}
+                       }.padding().background(Color.gray.opacity(0.15))),
+                       AnyView(StrikeBoard(defaults: defaults, settings: settings)),
+                       AnyView(StrikeBoard(defaults: defaults, settings: settings).dynamicTypeSize(.accessibility3))]
+        for (index, screen) in screens.enumerated() {
+            let host = UIHostingController(rootView: screen)
+            window.rootViewController = host
+            window.makeKeyAndVisible()
+            try await Task.sleep(for: .milliseconds(450))
+            let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
+                window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+            }
+            let attachment = XCTAttachment(image: image)
+            attachment.name = "Strike Plan \(index)"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+            XCTAssertEqual(try StrikeBook.load(from: defaults).days[day], rows)
+        }
+    }
+}

@@ -23,6 +23,7 @@ struct PlanSettingsView: View
         PlanPreferencesStore.load()
     @State private var hidesEmptyCompletedSections = CompletedCardSectionPolicy.isEnabled()
     @State private var confirmsListMoves = ListMoveConfirmation.isEnabled()
+    @State private var strikeOptions = StrikeSettings.load()
     @State private var comfortMode = UserDefaults.standard.bool(forKey: ComfortMode.key)
     @Environment(\.deviceReadingSize) private var deviceReadingSize
     @State private var readingChoice = UserDefaults.standard.integer(forKey: ComfortMode.sizeKey)
@@ -62,7 +63,8 @@ struct PlanSettingsView: View
                      ListMoveConfirmation.key: confirmsListMoves,
                      ComfortMode.key: comfortMode,
                      CardContentExpansionPolicy.key: expandsSectionsOnAdd]
-        guard LocalProfileStore.commit(updated, preferences: preferences, flags: flags, readingChoice: readingChoice, finish: {
+        guard LocalProfileStore.commit(updated, preferences: preferences, flags: flags, readingChoice: readingChoice,
+            strike: strikeOptions, finish: {
             access?.setFirstWeekday(firstWeekday) != false
         }) else { return false }
         if let updated { onSaveProfile(updated) }
@@ -106,6 +108,7 @@ struct PlanSettingsView: View
                     group in
                     Section
                     {
+                        if group == .planning { StrikeSettingsLink(settings: $strikeOptions) }
                         ForEach(group.pages)
                         {
                             page in
@@ -209,6 +212,7 @@ struct PlanSettingsView: View
             if preferences != PlanPreferencesStore.load() || firstWeekday != savedFirstWeekday
                 || hidesEmptyCompletedSections != CompletedCardSectionPolicy.isEnabled()
                 || confirmsListMoves != ListMoveConfirmation.isEnabled()
+                || strikeOptions != StrikeSettings.load()
                 || readingChoice != UserDefaults.standard.integer(forKey: ComfortMode.sizeKey)
                 || comfortMode != UserDefaults.standard.bool(forKey: ComfortMode.key)
                 || expandsSectionsOnAdd != CardContentExpansionPolicy.isEnabled()

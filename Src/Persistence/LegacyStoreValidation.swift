@@ -21,6 +21,7 @@ enum LegacyStoreValidation
     static let jsonKeys: Set<String> = [                                                        /* JSON keys */
         "Plenact.Board.v1", "Plenact.CalendarWeeks.v1", "Plenact.PersonalCollections.v1",
         "Plenact.LibrarySavedFilters.v1", "Plenact.LabelLibrary.v1", "Plenact.LocalProfile.v1", "Plenact.PlanPreferences.v1",
+        "Plenact.StrikePlans.v1", "Plenact.StrikeSettings.v1",
         "Plenact.PlanningTemplates.v1", "Plenact.DailyPlans.v1", "Plenact.WeeklyReviews.v1",
         "Plenact.PeriodicReviews.v1", "Plenact.PersonalReflections.v1", "Plenact.ReviewRhythm.v1", "Plenact.PlanReminders.v1", "Plenact.Studio.Settings.v1",
         "Plenact.Studio.Artwork.v1", "Plenact.LibraryImportant.v1", "Plenact.WeekAppearance.v1",
@@ -201,6 +202,8 @@ enum LegacyStoreValidation
             switch key
             {
             case "Plenact.FirstRun.v1": try decode(FirstRunSetup.Progress.self, data)
+            case "Plenact.StrikePlans.v1": try decode(StrikeBook.self, data)
+            case "Plenact.StrikeSettings.v1": try decode(StrikeSettings.self, data)
             case "Plenact.DayListHistory.v1": try decode([DayListHistoryStore.Entry].self, data)
             case "Plenact.NewCardLayout.v1": try decode(CardSectionLayout.self, data)
             case "Plenact.Board.v1": try decode([KanbanList].self, data)

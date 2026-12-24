@@ -170,6 +170,19 @@ struct AccountSettingsView: View
 
     @State private var hidesEmptyCompletedSections = CompletedCardSectionPolicy.isEnabled()
     @State private var confirmsListMoves = ListMoveConfirmation.isEnabled()
+    @State private var strikeDraft: StrikeSettings?
+
+    ///
+    /// @fcn        AccountSettingsView.strikeOptions
+    /// @brief      Follow the first-run profile name until the user changes Strike Plan
+    /// @details    Keep the whiteboard draft pending until Account saves
+    ///
+    /// @return     (Binding<StrikeSettings>) Editable settings
+    ///
+    private var strikeOptions: Binding<StrikeSettings> {
+        Binding(get: { StrikeSettings.selection(name: trimmedDisplayName, isNew: profile == nil, draft: strikeDraft) },
+                set: { strikeDraft = $0 })
+    }
     @Environment(\.deviceReadingSize) private var deviceReadingSize
     @State private var readingChoice = UserDefaults.standard.integer(forKey: ComfortMode.sizeKey)
     @State private var expandsSectionsOnAdd = CardContentExpansionPolicy.isEnabled()
@@ -305,7 +318,8 @@ struct AccountSettingsView: View
                      ListMoveConfirmation.key: confirmsListMoves,
                      ComfortMode.key: comfortMode.wrappedValue,
                      CardContentExpansionPolicy.key: expandsSectionsOnAdd]
-        guard LocalProfileStore.commit(updatedProfile, preferences: updatedProfile.preferences, flags: flags, readingChoice: readingChoice, finish: {
+        guard LocalProfileStore.commit(updatedProfile, preferences: updatedProfile.preferences, flags: flags, readingChoice: readingChoice,
+            strike: strikeOptions.wrappedValue, finish: {
             !didLoadWeekStart || planningAccess?.setFirstWeekday(firstWeekday) != false
         }) else {
             if LocalProfileStore.load()?.avatarPhotoFileName != updatedProfile.avatarPhotoFileName {
@@ -357,6 +371,7 @@ struct AccountSettingsView: View
                 group in
                 Section
                 {
+                    if group == .planning { StrikeSettingsLink(settings: strikeOptions) }
                     ForEach(group.pages)
                     {
                         page in

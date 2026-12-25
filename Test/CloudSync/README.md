@@ -53,3 +53,14 @@ The runner checks the supplied document's contents. It cannot verify which progr
 ## Release boundary
 
 The private service remains pinned to Model 1.0. Model 1.2 checks use a synthetic snapshot and test-only persistence. No result here verifies physical-device sync, native outboxes, MySQL lock behavior, HTTPS delivery, real backup restoration, production latency or a 1.2 server. Require separate isolated staging evidence and both native adapters before enabling live synchronization.
+
+## Native Strike Plan handoff
+
+In a combined development checkout, run ./Tools/Continuity/run.sh from the parent workspace.
+StrikePlanTests.testPortableStrikePlans saves synthetic objectives to isolated preferences and
+exports one ordered Model 1.2 group through StrikeBook.portablePlans(resolve:). Only the test
+maps the known fixture Card. Production callers must supply durable owner-qualified identities
+and reject stale links. The test never uploads a user workspace or changes notification settings.
+
+The parent runner checks this group inside a complete synthetic workspace, reopens SQLite and
+tests the desktop projection. This is separate from the simulated Windows edit in category five.

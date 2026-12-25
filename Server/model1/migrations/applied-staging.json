@@ -1,6 +1,6 @@
 {
   "database": "justirl2_plenact_m1_stage",
-  "evidence": "Operator-provided phpMyAdmin output, November 21, 2026 for 001-004. Staging phpMyAdmin and read-only SSH verification, December 25, 2026 for 005.",
+  "evidence": "Operator-provided phpMyAdmin output, November 21, 2026 for 001-004. Staging phpMyAdmin and read-only SSH verification, December 25, 2026 for 005. Verified 006 via phpMyAdmin and SSH on December 25, 2026.",
   "migrations": [
     {
       "id": "001_core",
@@ -44,6 +44,16 @@
       "source_sha256": "339df2a670804b97958e804aa4aab579d9fbdf59ac30024d0a8d423232889f92",
       "reported_applied_at_utc": "2026-12-25 16:22:27.767315",
       "observed_tables": 3,
+      "observed_engine": "InnoDB",
+      "observed_table_collation": "utf8mb4_unicode_ci",
+      "checksum_equality_confirmed": true
+    },
+    {
+      "id": "006_workspace_versions",
+      "source": "006_workspace_versions.sql",
+      "source_sha256": "27994f4672c812d99c028f8e7fc662c180d7244e21bf65296a06d7ce4b82b955",
+      "reported_applied_at_utc": "2026-12-25 16:55:06.850367",
+      "observed_tables": 1,
       "observed_engine": "InnoDB",
       "observed_table_collation": "utf8mb4_unicode_ci",
       "checksum_equality_confirmed": true

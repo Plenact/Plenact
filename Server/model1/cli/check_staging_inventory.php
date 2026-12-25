@@ -2,7 +2,7 @@
 declare(strict_types=1);
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 
-// Frozen inventory for the 004 -> 005 transition. Stream over SSH without deploying.
+// Frozen inventory for transitions through 006. Stream over SSH without deploying.
 const STAGING_INVENTORY = [
     '001_core' => ['cb58318d79e2afe764400390012abf85bbd6bf34940e12da8556f75fed025fc8',
         ['m1_schema_migrations','m1_accounts','m1_workspaces','m1_record_heads','m1_record_revisions','m1_changes','m1_transaction_receipts','m1_operation_receipts']],
@@ -14,6 +14,8 @@ const STAGING_INVENTORY = [
         ['m1_asset_uploads','m1_asset_chunks','m1_asset_blobs','m1_asset_operations']],
     '005_lifecycle_jobs' => ['339df2a670804b97958e804aa4aab579d9fbdf59ac30024d0a8d423232889f92',
         ['m1_lifecycle_jobs','m1_lifecycle_blob_targets','m1_backup_artifacts']],
+    '006_workspace_versions' => ['27994f4672c812d99c028f8e7fc662c180d7244e21bf65296a06d7ce4b82b955',
+        ['m12_workspace_versions']],
 ];
 
 /** Reject partial imports, unknown migrations, duplicate rows and storage drift. */
@@ -25,13 +27,17 @@ function stagingInventoryState(array $ledger, array $tables): string
         foreach ($names as $name) {
             $expectedTables[] = [$name, 'InnoDB', 'utf8mb4_unicode_ci'];
         }
-        if ($id === '004_asset_transfer' || $id === '005_lifecycle_jobs') {
+        if (count($expectedLedger) >= 4) {
             sort($ledger);
             sort($tables);
             sort($expectedLedger);
             sort($expectedTables);
             if ($ledger === $expectedLedger && $tables === $expectedTables) {
-                return $id === '004_asset_transfer' ? '005 absent' : '005 recorded';
+                return match ($id) {
+                    '004_asset_transfer' => '005 absent',
+                    '005_lifecycle_jobs' => '005 recorded',
+                    '006_workspace_versions' => '006 recorded',
+                };
             }
         }
     }
@@ -49,7 +55,7 @@ try {
     $db->exec('START TRANSACTION READ ONLY');
     $ledger = $db->query('SELECT migration_id, source_sha256 FROM m1_schema_migrations')->fetchAll(PDO::FETCH_NUM);
     $tables = $db->query("SELECT table_name, engine, table_collation FROM information_schema.tables
-        WHERE table_schema = DATABASE() AND LEFT(table_name, 3) = 'm1_'")->fetchAll(PDO::FETCH_NUM);
+        WHERE table_schema = DATABASE() AND (LEFT(table_name, 3) = 'm1_' OR LEFT(table_name, 4) = 'm12_')")->fetchAll(PDO::FETCH_NUM);
     $db->exec('ROLLBACK');
     echo stagingInventoryState($ledger, $tables), ', ', count($ledger), ' matching migrations, ',
         count($tables), " matching tables. Backup and restore unverified.\n";

@@ -150,7 +150,6 @@ struct ContentView: View
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: target.forward ? .trailing : .leading)
-                .padding(.horizontal, 16)
                 .transition(.opacity)
             }
         }
@@ -1039,6 +1038,10 @@ struct ContentView: View
                                     ? WeekReturnLayout.bottomPadding(viewportBottom: listArea.frame(in: .global).maxY,
                                                                      toolbarTop: weekToolbarDock?.edge?.top)
                                     : 0
+                                let futurePadding = showsWeekNavigation && weekToolbarHeight > 0
+                                    ? WeekReturnLayout.futureDayPadding(viewportBottom: listArea.frame(in: .global).maxY,
+                                                                        edge: weekToolbarDock?.edge)
+                                    : 0
                                 let columnWidth = presentation.columnWidth(     /* Column width */
                                     viewportWidth: listArea.size.width,
                                     accessibilitySize: dynamicTypeSize.isAccessibilitySize,
@@ -1085,6 +1088,11 @@ struct ContentView: View
                                                 let isToday = WeekDayHighlight.isToday(
                                                     date, now: todayHighlightDate,
                                                     calendar: planningCalendarAccess?.document.calendar ?? .current)
+                                                let isFutureDay = date.map {
+                                                    (planningCalendarAccess?.document.calendar ?? .current)
+                                                        .compare($0, to: todayHighlightDate, toGranularity: .day) == .orderedDescending
+                                                } ?? false
+                                                let panelHeight = max(1, listArea.size.height - (isFutureDay ? futurePadding : 0))
                                                 let distance = keepMounted
                                                     ? (columns.firstIndex { $0.offset == listIndex } ?? center) - center : 0
                                                 WeekColumnSlot(distance: distance, memory: viewportMemory,
@@ -1092,8 +1100,7 @@ struct ContentView: View
                                                 {
                                                     KanbanListView(
                                                         list: list,
-                                                        availableListHeight: max(1, listArea.size.height
-                                                            - (showsWeekNavigation && !isToday ? 48 + returnPadding : 0)) / layoutZoomScale,
+                                                        availableListHeight: panelHeight / layoutZoomScale,
                                                         displaySettings: displaySettings,
                                                         presentation: presentation,
                                                         labelLibrary: labelLibrary,
@@ -1272,6 +1279,7 @@ struct ContentView: View
                                                                 list.id, appearance: appearance, in: &lists)
                                                         },
                                                         showsListCounts: showsListCounts,
+                                                        isWeekColumn: showsWeekNavigation,
                                                         isPastDay: showsWeekNavigation && CompletedCardDisplay.isPastDay(
                                                             date, now: todayHighlightDate,
                                                             calendar: planningCalendarAccess?.document.calendar ?? .current),

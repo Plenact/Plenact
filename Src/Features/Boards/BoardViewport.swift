@@ -1421,6 +1421,24 @@ struct WeekReturnTarget: Equatable {
 ///     Translate the direction and distance to Today into chevron placement
 ///
 enum WeekReturnLayout {
+    ///
+    /// @fcn        WeekReturnLayout.futureDayPadding(viewportBottom:edge:)
+    /// @brief      Keep the rounded end of a future day above the toolbar and New button
+    /// @details    Count only the overlap and missing clearance in screen points before zoom.
+    ///             Compact toolbars have no raised button.
+    ///
+    /// @param[in]  viewportBottom  Bottom of the Week viewport in global coordinates
+    /// @param[in]  edge            Visible toolbar geometry, if present
+    ///
+    /// @return     (CGFloat) Space to subtract from the maximum panel height
+    ///
+    static func futureDayPadding(viewportBottom: CGFloat, edge: ToolbarNoticeEdge?) -> CGFloat {
+        guard let edge else { return 0 }
+        let top = edge.button.isEmpty ? edge.top : min(edge.top, edge.button.minY)
+        return bottomPadding(viewportBottom: viewportBottom, toolbarTop: top)
+    }
+
+
     // The viewport may already end above the toolbar in a sheet or with a keyboard.
 
     ///
@@ -1455,14 +1473,14 @@ struct WeekReturnButton: View {
     ///
     /// @fcn        WeekReturnButton.body
     /// @brief      Build the week return button interface
-    /// @details    Includes “Return to today” in the rendered content
+    /// @details    Anchor the chevrons to the outer edge within a 44-point tap target
     ///
     /// @return     (some View) week return button content
     ///
     var body: some View {
         Button(action: action) {
             TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion || scenePhase != .active)) { time in
-                HStack(spacing: -1) {
+                HStack(spacing: -2) {
                     ForEach(0..<target.count, id: \.self) { index in
                         Image(systemName: target.forward ? "chevron.forward" : "chevron.backward")
                             .opacity(target.opacity(at: index, elapsed: time.date.timeIntervalSince(start),
@@ -1470,10 +1488,11 @@ struct WeekReturnButton: View {
                     }
                 }
             }
-            .font(.system(size: 19, weight: .semibold))
+            .font(.system(size: 16, weight: .bold))
             .foregroundStyle(Color(red: 1, green: 0.83, blue: 0.55))
-            .shadow(color: .black.opacity(0.55), radius: 2, y: 1)
-            .frame(minWidth: 52, minHeight: 44)
+            .shadow(color: .black.opacity(0.85), radius: 1.5, y: 1)
+            .padding(.horizontal, 6)
+            .frame(width: 44, height: 44, alignment: target.forward ? .trailing : .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

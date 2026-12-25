@@ -191,6 +191,7 @@ struct KanbanListView: View
     var boardAppearance: BoardAppearance              = BoardAppearance()       /* Board appearance              */
     var onAppearance:    ((ItemAppearance?) -> Bool)? = nil                     /* Publish appearance choices    */
     var showsListCounts = true
+    var isWeekColumn = false
     var isPastDay = false
     @Environment(\.colorScheme) private var dayColorScheme
     var isCurrentDay                                  = false                   /* Current Day state             */
@@ -295,6 +296,7 @@ struct KanbanListView: View
     /// Measured height of the list header used to size its card collection
     @State private var headerHeight: CGFloat = 72       /* Measured list-header height with an initial estimate */
     /// Measured card heights keyed by stable card identity
+    @State private var measuredCaptureHeight: CGFloat = 44
     @State private var measuredCardHeights: [Int: CGFloat] = [:]        /* Actual card-row heights keyed by identity */
 
     @State private var deletingCard: KanbanCard?        /* Swipe deletion awaiting confirmation       */
@@ -452,6 +454,15 @@ struct KanbanListView: View
 
 
     ///
+    /// @fcn        KanbanListView.fitsWeekRows
+    /// @brief      Identify Week panels that should fit measured rows
+    /// @details    Include standalone day columns and extra Week lists without a date
+    ///
+    /// @return     (Bool) Whether to use Week row sizing
+    ///
+    private var fitsWeekRows: Bool { isWeekColumn || isPastDay || isCurrentDay || !weekShortcuts.isEmpty }
+
+    ///
     /// @fcn        KanbanListView.cardCollectionContentHeight
     /// @brief      Estimate the vertical space required by this list's rows
     /// @details    Uses measured card heights when available, scaled minimums for unmeasured rows,
@@ -466,11 +477,12 @@ struct KanbanListView: View
         let rowHeight = visibleCards.reduce(CGFloat.zero)    /* Row height */
         {
         height, card in         /* Accumulated measured or estimated card heights  */
-            if isPastDay, let measured = measuredCardHeights[card.id], measured > 0
+            if fitsWeekRows, let measured = measuredCardHeights[card.id], measured > 0
             {
-                // The past-day panel should fit the rendered rows, including short inactive Cards.
+                // Week columns should fit the rendered rows, including short inactive Cards.
                 let compactDivider = card.isSectionDivider && boardAppearance.cardDetail == .compact
-                return height + measured + (usesNoteList ? 0 : (compactDivider ? 4 : 8))
+                let insets: CGFloat = card.isSectionDivider && usesNoteList ? 0 : (compactDivider ? 4 : 8)
+                return height + measured + insets
             }
             return height
             + (card.isSectionDivider
@@ -481,30 +493,29 @@ struct KanbanListView: View
         }
 
 
-        let footer: CGFloat = isPastDay ? 16 : 64 + todayFooterSpacing
-        return max(isPastDay ? 44 : 88, rowHeight + footer + (showsAllComplete ? 168 : 0) + (guidanceVisible ? 220 : 0))
+        let footer: CGFloat = isPastDay ? 16 : (fitsWeekRows ? measuredCaptureHeight + 8 + weekFooterSpacing : 64)
+        let minimum: CGFloat = fitsWeekRows ? 44 : 88
+        return max(minimum, rowHeight + footer + (showsAllComplete ? 168 : 0) + (guidanceVisible ? 220 : 0))
     }
 
-
-    // Past days already end in a 16-point drop target.
 
     ///
     /// @fcn        KanbanListView.panelBottomPadding
     /// @brief      Resolve panel bottom padding for KanbanListView
-    /// @details    Returns `isPastDay ? 0 : 24`
+    /// @details    Week columns include bottom space in their final row
     ///
     /// @return     (CGFloat) panel bottom padding
     ///
-    private var panelBottomPadding: CGFloat { isPastDay ? 0 : 24 }
+    private var panelBottomPadding: CGFloat { fitsWeekRows ? 0 : 24 }
 
     ///
-    /// @fcn        KanbanListView.todayFooterSpacing
-    /// @brief      Resolve today footer spacing for KanbanListView
-    /// @details    Returns `weekShortcuts.isEmpty ? 0 : 15`
+    /// @fcn        KanbanListView.weekFooterSpacing
+    /// @brief      Resolve Week footer spacing for KanbanListView
+    /// @details    Keep the same inset below the Add row with shortcuts open or closed
     ///
     /// @return     (CGFloat) today footer spacing
     ///
-    private var todayFooterSpacing: CGFloat { weekShortcuts.isEmpty ? 0 : 15 }
+    private var weekFooterSpacing: CGFloat { fitsWeekRows && !isPastDay ? 15 : 0 }
 
     ///
     /// @fcn        KanbanListView.shortcutHeight
@@ -905,7 +916,7 @@ struct KanbanListView: View
                         GeometryReader
                         {
                             geometry in
-                            if isPastDay
+                            if fitsWeekRows
                             {
                                 Color.clear.preference(key: BoardCardHeightPreferenceKey.self,
                                     value: [card.id: geometry.size.height])
@@ -1113,6 +1124,11 @@ struct KanbanListView: View
 
 
             captureFooter
+            .onGeometryChange(for: CGFloat.self) { geometry in
+                fitsWeekRows && !isPastDay ? geometry.size.height : 0
+            } action: { height in
+                if height > 0 { measuredCaptureHeight = height }
+            }
             .background
             {
                 cardDropSurface
@@ -1121,7 +1137,7 @@ struct KanbanListView: View
             {
                 cardInsertionMarker(before: nil)
             }
-            .listRowInsets(EdgeInsets(top: 4, leading: 8, bottom: 4 + todayFooterSpacing, trailing: 8))
+            .listRowInsets(EdgeInsets(top: 4, leading: 8, bottom: 4 + weekFooterSpacing, trailing: 8))
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
 
@@ -1152,11 +1168,11 @@ struct KanbanListView: View
         .scrollContentBackground(.hidden)
         .scrollBounceBehavior(weekShortcuts.isEmpty ? .automatic : .always, axes: .vertical)
         .contentMargins(.vertical, 0, for: .scrollContent)
-        .contentMargins(.bottom, weekShortcuts.isEmpty && cardCollectionContentHeight > cardCollectionHeight ? 80 : 0, for: .scrollContent)
+        .contentMargins(.bottom, !shortcutPull.isOpen && cardCollectionContentHeight > cardCollectionHeight ? 80 : 0, for: .scrollContent)
         .background(.clear)
         .frame(height: cardCollectionHeight)
         .background(BoardViewportScrollProbe(memory: viewportMemory, key: "list:\(list.id)",
-            showsBottomBoundary: weekShortcuts.isEmpty && presentation == .standard && allowsBottomBoundary,
+            showsBottomBoundary: !shortcutPull.isOpen && presentation == .standard && allowsBottomBoundary,
             onScrollMotion: { moving in if moving && guidanceVisible { guidanceInteractionRequest += 1 } },
             shortcutPull: allowsShortcutPull ? shortcutPull : nil))
         // Native swipe presentation survives isEditing = false. Only departed Lists receive

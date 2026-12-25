@@ -2408,6 +2408,24 @@ extension PlenactBoardDocumentTests
 
 extension PlenactBoardDocumentTests {
     ///
+    /// @fcn        PlenactBoardDocumentTests.testFutureDayClearsRaisedNewButton
+    /// @brief      Verify future days clear both compact and raised toolbars
+    /// @details    Preserve all available space when the viewport already clears the toolbar
+    ///
+    /// @return     (Void) Reports layout assertions to XCTest
+    ///
+    func testFutureDayClearsRaisedNewButton() {
+        let frame = CGRect(x: 0, y: 700, width: 430, height: 74)
+        let raised = ToolbarNoticeEdge(frame: frame, layout: .phoneRegular)
+        let compact = ToolbarNoticeEdge(frame: frame, layout: .phoneCompact)
+        XCTAssertEqual(WeekReturnLayout.futureDayPadding(viewportBottom: 750, edge: raised), 48)
+        XCTAssertEqual(WeekReturnLayout.futureDayPadding(viewportBottom: 750, edge: compact), 62)
+        XCTAssertEqual(WeekReturnLayout.futureDayPadding(viewportBottom: 690, edge: raised), 0)
+        XCTAssertEqual(WeekReturnLayout.futureDayPadding(viewportBottom: 750, edge: nil), 0)
+    }
+
+
+    ///
     /// @fcn        PlenactBoardDocumentTests.testWeekReturnClearsToolbarWithoutDoubleCountingInsets
     /// @brief      Verify week return clears toolbar without double counting insets
     /// @details    Checks `WeekReturnLayout.bottomPadding` against the expected outcome

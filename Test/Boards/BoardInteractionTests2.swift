@@ -23,6 +23,87 @@ import XCTest
 extension PlenactBoardDocumentTests
 {
     ///
+    /// @fcn        PlenactBoardDocumentTests.testWeekTodayFitsCollapsedCardsAndCapture
+    /// @brief      Fit Today to its rendered rows while the shortcut tray is closed
+    /// @details    Host a short day with two inactive cards, a divider and the inline Add row.
+    ///             Check the resting footer, then verify vertical scrolling with 30 cards.
+    ///
+    /// @return     (Void) Reports layout assertions to XCTest
+    ///
+    /// @throws     The window scene or rendered list could not be located
+    ///
+    @MainActor
+    func testWeekTodayFitsCollapsedCardsAndCapture() async throws {
+        let now = Date.now
+        var week = DatedPlanningWeek.make(for: now)
+        let target = try XCTUnwrap(week.dayListIDs[PlanningDate.key(now)])
+        let index = try XCTUnwrap(week.collection.lists.firstIndex { $0.id == target })
+        let title = week.collection.lists[index].title
+        week.collection.lists[index].cards = [
+            KanbanCard(id: 1, word: "Wake", listTitle: title, isInactive: true),
+            KanbanCard(id: 2, word: "Coffee", listTitle: title, isInactive: true),
+            KanbanCard(id: 3, word: "", listTitle: title, isDivider: true)
+        ]
+        let access = PlanningCalendarAccess(
+            document: PlanningCalendarDocument(currentWeekKey: week.startKey, weeks: [week]),
+            library: QuickListNavigation.names.map { DefaultListTutorial.makeStarter(title: $0) },
+            saveWeek: { _ in false }, openCurrentWeek: {}, openToday: {}, openLibraryCard: { _ in },
+            saveLibrary: { _ in false })
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+            previous?.makeKeyAndVisible()
+            defaults.removePersistentDomain(forName: suite)
+        }
+        let board = ContentView(lists: .constant([week.collection.lists[index]]),
+                                boardTargetListID: .constant(target), allowsAddingLists: false,
+                                viewportOwnerID: week.id, viewportDefaults: defaults)
+        window.rootViewController = UIHostingController(rootView: board.environment(\.planningCalendarAccess, access))
+        window.makeKeyAndVisible()
+        try await Task.sleep(for: .seconds(2))
+        var queue: [UIView] = [window]
+        var collection: UICollectionView?
+        while let view = queue.popLast() {
+            if let list = view as? UICollectionView, list.visibleCells.count >= 4 {
+                collection = list
+                break
+            }
+            queue.append(contentsOf: view.subviews)
+        }
+        let list = try XCTUnwrap(collection)
+        XCTAssertEqual(list.bounds.height, list.contentSize.height, accuracy: 3)
+
+        var longDay = week.collection.lists[index]
+        longDay.cards = (1...30).map { KanbanCard(id: $0, word: "Item \($0)", listTitle: title) }
+        let longBoard = ContentView(lists: .constant([longDay]), boardTargetListID: .constant(target),
+                                    allowsAddingLists: false, viewportOwnerID: UUID(), viewportDefaults: defaults)
+        window.rootViewController = UIHostingController(rootView: longBoard.environment(\.planningCalendarAccess, access))
+        try await Task.sleep(for: .seconds(1))
+        queue = [window]
+        collection = nil
+        while let view = queue.popLast() {
+            if let rows = view as? UICollectionView, rows.contentSize.height > rows.bounds.height * 2 {
+                collection = rows
+                break
+            }
+            queue.append(contentsOf: view.subviews)
+        }
+        let rows = try XCTUnwrap(collection)
+        XCTAssertTrue(rows.isScrollEnabled)
+        XCTAssertGreaterThan(rows.bounds.height, list.bounds.height)
+        let offset = rows.bounds.height / 2
+        rows.setContentOffset(CGPoint(x: 0, y: offset), animated: false)
+        try await Task.sleep(for: .milliseconds(150))
+        XCTAssertGreaterThan(rows.contentOffset.y, 0)
+    }
+
+
+    ///
     /// @fcn        PlenactBoardDocumentTests.testWeekShortcutPullRequiresDeliberateTravelAndRelease
     /// @brief      Verify week shortcut pull requires deliberate travel and release
     /// @details    Checks that `pull.isOpen` is false

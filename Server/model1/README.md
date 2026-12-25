@@ -200,3 +200,24 @@ MySQL locks and translates time and token expressions. It cannot verify MySQL ra
 This service has no HTTP route, staging migration or connection to the 1.0 change feed.
 Before deployment, define authoritative version ownership, retention and lifecycle
 cleanup, provision a compatible validator and verify concurrent MySQL transactions.
+
+### December 25, 2026 — development preview only
+
+Migration 006 added m12_workspace_versions to staging. The six verified migrations now
+cover 21 tables. The HTTP preview uses the private Workspace12 service through
+/staging/api/user-data/preview12/preview12.php. The 1.0 feed and personal sync remain separate.
+
+The private workspace12-v1 directory holds the six validator modules, 1.0 to 1.2 schemas,
+synthetic fixture and private PHP helpers. It uses the existing private dependency directory.
+cli/init_preview12.php is a one-time operator command in a fresh private directory. Its stdout
+contains bearer keys. Redirect it directly to an owner-only file outside Git. Never log it.
+The preview accepts only the generated sessions and only their synthetic workspace. The
+private preview.json expiry closes the route within 24 hours. Removing that configuration
+disables access immediately. Do not rerun provisioning to retry an uncertain result.
+
+GET returns the epoch, revision and editable test titles. POST accepts only epoch, revision,
+operation, id, create and title. Each accepted change validates the complete new workspace.
+An identical retry uses the original revision. A conflicting save returns 409. Clients must
+review the latest revision before resubmitting. Saves are capped at revision 101.
+Expiry does not erase stored versions. Keep test data synthetic until retention, purge,
+restore and personal account binding are implemented and verified.

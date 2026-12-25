@@ -1058,7 +1058,7 @@ struct TodayFocusSettingsSection: View
 /// Local development tools for private workspace continuity
 ///
 /// @section    Purpose
-///     Separate connection state from synthetic identity checks and keep live actions disabled
+///     Separate personal synchronization from the isolated staging workspace
 ///
 private struct ContinuitySettingsView: View
 {
@@ -1066,20 +1066,24 @@ private struct ContinuitySettingsView: View
 
     ///
     /// @fcn        ContinuitySettingsView.body
-    /// @brief      Show offline readiness without starting a network session
+    /// @brief      Offer explicit staging access alongside offline readiness
     /// @details    Keep diagnostic results for the lifetime of the page
     ///
     /// @return     (some View) Development controls
     ///
     var body: some View {
         Form {
-            Section("Connection") {
+            Section("Development") {
+                NavigationLink("Shared test Cards") { SharedPreviewCards() }
+                Text("Test titles only. Your personal plans stay on this device.").font(.footnote)
+            }
+            Section("Personal synchronization") {
                 LabeledContent("Status", value: "Not connected")
                 LabeledContent("Last sync", value: "Never")
                 Toggle("Synchronization", isOn: .constant(false)).disabled(true)
                 Button("Sync now") {}.disabled(true)
                 DisclosureGroup("Connection details") {
-                    Text("Development preview • Model 1.2. Private account sync is unavailable. No data is sent.")
+                    Text("Development preview • Model 1.2. Personal account sync is unavailable.")
                 }
             }
             Section("Local checks") {
@@ -1095,6 +1099,184 @@ private struct ContinuitySettingsView: View
             Section("Synchronization history") { Text("No cloud activity yet.") }
         }
         .navigationTitle("Plenact Cloud")
+    }
+}
+
+
+///
+/// Display the isolated staging workspace without accessing local plans
+///
+/// @section    Purpose
+///     Load a revision explicitly and preserve the draft when another device saves first
+///
+private struct SharedPreviewCards: View
+{
+    ///
+    /// Minimal title projection for a staging Card
+    ///
+    /// @section    Purpose
+    ///     Preserve the server identity independently of list ordering
+    ///
+    struct Row: Decodable, Identifiable {
+        let id: String
+        let title: String
+    }
+
+    ///
+    /// Snapshot of the shared staging list
+    ///
+    /// @section    Purpose
+    ///     Bind every edit to the loaded epoch and revision
+    ///
+    struct Snapshot: Decodable {
+        let epoch: String
+        let revision: Int
+        let cards: [Row]
+    }
+
+    @State private var access = ""
+    @State private var snapshot: Snapshot?
+    @State private var selected: String?
+    @State private var draft = ""
+    @State private var busy = false
+    @State private var status = "Use a temporary iPhone key. Only enter test titles."
+    @State private var pending: Data?
+
+    ///
+    /// @fcn        SharedPreviewCards.body
+    /// @brief      Choose a remote Card or start a new title
+    /// @details    Keep credentials in memory only
+    ///
+    /// @return     (some View) Staging editor
+    ///
+    var body: some View {
+        Form {
+            Section("Development workspace") {
+                SecureField("iPhone key", text: $access)
+                    .textInputAutocapitalization(.never).autocorrectionDisabled()
+                    .onChange(of: access) { _, _ in
+                        snapshot = nil
+                        selected = nil
+                        pending = nil
+                        draft = ""
+                        status = "Load the shared list to begin."
+                    }
+                Button(snapshot == nil ? "Load test Cards" : "Refresh") {
+                    Task { await exchange(nil) }
+                }.disabled(access.count != 64)
+                Text(status).font(.footnote)
+            }
+            if let snapshot {
+                Section("Revision \(snapshot.revision)") {
+                    ForEach(snapshot.cards) { row in
+                        Button {
+                            selected = row.id
+                            draft = row.title
+                        } label: {
+                            HStack {
+                                Text(row.title)
+                                if selected == row.id { Image(systemName: "checkmark") }
+                            }
+                        }
+                    }
+                    Button("New test Card") { selected = nil; draft = "" }
+                }.disabled(pending != nil)
+                Section(selected == nil ? "Create" : "Rename") {
+                    TextField("Test title", text: $draft).disabled(pending != nil)
+                    Button(pending == nil ? "Save to staging" : "Retry same save") {
+                        let change: [String: Any] = [
+                            "epoch": snapshot.epoch, "revision": snapshot.revision,
+                            "id": selected ?? UUID().uuidString.lowercased(), "create": selected == nil,
+                            "title": draft, "operation": UUID().uuidString.lowercased()
+                        ]
+                        guard let data = pending ?? (try? JSONSerialization.data(withJSONObject: change)) else { return }
+                        pending = data
+                        Task { await exchange(data) }
+                    }.disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || draft.utf8.count > 240)
+                }
+            }
+        }
+        .disabled(busy)
+        .navigationTitle("Shared test Cards")
+    }
+
+
+    ///
+    /// @fcn        SharedPreviewCards.exchange(_:)
+    /// @brief      Read or save through the staging endpoint
+    /// @details    Preserve exact retry bytes for ambiguous failures and reject redirects
+    ///
+    /// @param[in]  body  Optional encoded change
+    ///
+    /// @return     (Void) Updates the displayed snapshot or status
+    ///
+    private func exchange(_ body: Data?) async {
+        busy = true
+        defer { busy = false }
+        let session = URLSession(configuration: .ephemeral, delegate: PreviewRedirectGuard(), delegateQueue: nil)
+        defer { session.invalidateAndCancel() }
+        var request = URLRequest(url: URL(string: "https://plenact.com/staging/api/user-data/preview12/preview12.php")!)
+        request.timeoutInterval = 40
+        request.httpShouldHandleCookies = false
+        request.setValue("Bearer " + access, forHTTPHeaderField: "Authorization")
+        request.setValue("PlenactDev/1.2", forHTTPHeaderField: "User-Agent")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        if let body {
+            request.httpMethod = "POST"
+            request.httpBody = body
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        }
+        do {
+            let (data, response) = try await session.data(for: request)
+            switch (response as? HTTPURLResponse)?.statusCode {
+            case 200:
+                snapshot = try JSONDecoder().decode(Snapshot.self, from: data)
+                if body != nil { selected = nil; draft = "" }
+                pending = nil
+                status = body == nil ? "Loaded. Review any draft before saving." : "Saved to staging."
+            case 401, 403:
+                status = "Check your temporary key or its expiration."
+            case 409:
+                pending = nil
+                status = "Another edit or a limit blocked this save. Refresh and compare your draft."
+            case 422:
+                pending = nil
+                status = "Check the title and refresh the list."
+            default:
+                status = "Request unconfirmed. Refresh to check the shared list."
+            }
+        } catch {
+            status = "Connection interrupted. Refresh to check the shared list."
+        }
+    }
+}
+
+
+///
+/// Prevent temporary credentials from following redirects
+///
+/// @section    Purpose
+///     Accept responses from the configured endpoint only
+///
+private final class PreviewRedirectGuard: NSObject, URLSessionTaskDelegate
+{
+    ///
+    /// @fcn        PreviewRedirectGuard.urlSession(_:task:willPerformHTTPRedirection:newRequest:completionHandler:)
+    /// @brief      Decline HTTP redirects
+    /// @details    Return the original response to the caller
+    ///
+    /// @param[in]  session            Active session
+    /// @param[in]  task               Request task
+    /// @param[in]  response           Redirect response
+    /// @param[in]  request            Proposed destination
+    /// @param[in]  completionHandler  Redirect decision
+    ///
+    /// @return     (Void) Refuses redirection
+    ///
+    nonisolated func urlSession(_ session: URLSession, task: URLSessionTask,
+        willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,
+        completionHandler: @escaping @Sendable (URLRequest?) -> Void) {
+        completionHandler(nil)
     }
 }
 #endif

@@ -32,13 +32,15 @@ try {
     $service=new Workspace12($db,new ValidationProcess('/usr/bin/python3',$root.'/Tools/UserDataModel/workspace_12.py'));
     $state=$service->read($token,$w);
     $method=$_SERVER['REQUEST_METHOD'];
+    $native=($_GET['view']??'')==='native';
     $receipt=null;
     if ($method==='POST') {
         if (strtolower(trim(explode(';',$_SERVER['CONTENT_TYPE']??'')[0]))!=='application/json') result12(415,[]);
-        $body=file_get_contents('php://input',false,null,0,4097);
-        if (strlen($body)>4096) result12(413,[]);
+        $limit=$native ? 110000 : 4096;
+        $body=file_get_contents('php://input',false,null,0,$limit+1);
+        if (strlen($body)>$limit) result12(413,[]);
         $change=json_decode($body,true,8);
-        if (!is_array($change) || count($change)!==6 || !is_int($change['revision']??null)
+        if (!is_array($change) || count($change)!==($native ? 8 : 6) || !is_int($change['revision']??null)
             || !is_bool($change['create']??null)) result12(422,['error'=>'invalid_change']);
         foreach (['epoch','operation','id','title'] as $field) {
             if (!is_string($change[$field]??null)) result12(422,['error'=>'invalid_change']);
@@ -52,12 +54,12 @@ try {
         $query->execute([$w,$state['epoch'],$base]);
         $row=$query->fetch(PDO::FETCH_ASSOC);
         if (!$row || !hash_equals(hash('sha256',$row['document']),$row['digest'])) result12(503,[]);
-        $document=previewChange($row['document'],$change['id'],$change['title'],$change['create']);
+        $document=previewChange($row['document'],$change['id'],$change['title'],$change['create'],$native ? $change : null);
         $receipt=$service->save($token,$w,$state['epoch'],$base,$change['operation'],$document);
         $state=$service->read($token,$w);
     } elseif ($method!=='GET') result12(405,[]);
     result12(200,['epoch'=>$state['epoch'],'revision'=>$state['revision'],
-        'cards'=>previewCards($state['document']),'receipt'=>$receipt]);
+        'cards'=>previewCards($state['document'],$native),'receipt'=>$receipt]);
 } catch (ApiFailure $error) {
     result12($error->status,['error'=>$error->errorCode]);
 } catch (Throwable $error) {

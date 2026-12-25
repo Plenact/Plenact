@@ -19,4 +19,22 @@ foreach ([[$id,'Duplicate',true],[$id,' ',false],[Plenact\PrivateAuth\uuid(),'Mi
     try { previewChange($edited,...$args); throw new RuntimeException('Invalid preview accepted'); }
     catch (ApiFailure $expected) {}
 }
+$fields = ['presentation'=>'note','description'=>"First line\nCafé 🌿"];
+$note = previewChange($raw,$id,'Native note',true,$fields);
+$validator->workspace12($note);
+$renamed = previewChange($note,$id,'Legacy rename',false);
+if (previewCards($renamed,true)[0] !== ['id'=>$id,'title'=>'Legacy rename'] + $fields) {
+    throw new RuntimeException('Lost native fields');
+}
+$before = json_decode($raw,true);
+$after = json_decode(previewChange($raw,previewCards($raw)[0]['id'],'New title',false,$fields),true);
+$expected = &$before['base_workspace']['base_workspace']['planning']['content']['cards'][0]['payload'];
+$expected['title']='New title';
+$expected['description_override']=$fields['description'];
+$expected['presentation']='note';
+if ($after !== $before) throw new RuntimeException('Changed unrelated fields');
+foreach ([[], ['presentation'=>'task'] + $fields, ['description'=>str_repeat('x',16385)] + $fields, ['description'=>null,'presentation'=>'bad']] as $invalid) {
+    try { previewChange($raw,$id,'Invalid',true,$invalid); throw new RuntimeException('Bad fields accepted'); }
+    catch (ApiFailure $expectedError) {}
+}
 echo "PASS: synthetic create, rename and invalid requests.\n";

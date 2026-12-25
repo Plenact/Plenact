@@ -183,3 +183,10 @@ Operator import plus exact SSH fingerprint/table checks verified migration 004. 
 ### Verified assets tested through HTTPS
 
 Synthetic private MySQL/file and HTTPS tests passed assembled SHA-256/length verification, atomic verified revision publication, commit deduplication, owner isolation, full/Range/If-Range retrieval, empty originals and unavailable-original errors. PHP's ETag was removed by hosting; an API-local response-header rule restored strong verified digests, confirmed by live tests. No global/parent configuration changed. All 11 captured asset JSON responses passed pinned schema/semantic validation, and the existing core HTTPS diagnostic passed again. All diagnostic rows/files were removed and routes disabled; the invited workspace is unchanged. Explicit purge/account deletion and recoverable backup/restore remain pending.
+
+## December 25, 2026 — lifecycle storage
+
+Migration 005 was applied once on staging at 16:22:27 UTC. The 17 existing tables were
+joined by m1_lifecycle_jobs, m1_lifecycle_blob_targets and m1_backup_artifacts.
+All five ledger hashes matched. This supersedes the November 22 pending import checkpoint.
+Staging contains disposable test data. A recoverable backup remains unverified.

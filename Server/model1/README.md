@@ -165,4 +165,13 @@ Migration 005 adds three staging-only stores: lifecycle jobs with exact request/
 
 `private/deletion_journal.php` prepares a signed owner-only append-only acceptance ledger outside the database/service-backup directory. It stores only generated target identities/digests/receipts, rejects conflicting overwrite/path/key/tamper attempts, and is intended to be verified/replayed before restored service activation. Tests use an ephemeral local journal only; no real journal/key has been provisioned or deletion accepted. Worker scheduling, restore gating, complete reference checks, immediate revocation and revoked-session exact-receipt recovery are still implementation requirements, not established behavior. Public lifecycle routes remain unavailable.
 
-Read-only SSH preflight confirms migrations 001-004 match their frozen source hashes, zero 005 ledger rows, and zero new lifecycle tables. The non-destructive qualified import is prepared and statically checked; an operator phpMyAdmin import is required because runtime credentials remain DML-only. Do not grant runtime DDL or run deletes manually. No invited workspace or public route was changed by this preparation.
+### December 25, 2026 — staging migration 005 applied
+
+The operator import through phpMyAdmin matched the qualified file byte for byte. A separate
+read-only SSH check verified all five source hashes and 20 InnoDB tables. SHOW CREATE TABLE
+confirmed the three new definitions including keys and the target-to-job foreign key.
+See migrations/applied-staging.json. Never repeat this import on the existing database.
+
+This disposable development environment proceeded without a verified restore. No jobs were
+queued, permissions changed or public routes enabled by the migration. Backup recovery and
+Model 1.2 client synchronization remain separate work.

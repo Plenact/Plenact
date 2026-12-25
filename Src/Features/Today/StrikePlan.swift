@@ -175,6 +175,58 @@ struct StrikeBook: Codable, Equatable
     var days: [String: [StrikeObjective]] = [:]
 
     ///
+    /// @fcn        StrikeBook.portablePlans(resolve:)
+    /// @brief      Encode the ordered Model 1.2 Strike Plan group without modifying local storage
+    /// @details    Resolve links through the workspace identity map and reject unknown references
+    ///
+    /// @param[in]  resolve  Return portable collection and Card identities for the exact source
+    ///
+    /// @return     (Data) Encoded array of daily plans
+    ///
+    /// @throws     Invalid objective, day or unmapped link
+    ///
+    func portablePlans(resolve: (DailyPlanPriority) -> (collection: UUID, card: UUID)?) throws -> Data {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let date = DateFormatter()
+        date.locale = Locale(identifier: "en_US_POSIX")
+        date.timeZone = TimeZone(secondsFromGMT: 0)
+        date.dateFormat = "yyyy-MM-dd"
+        var plans: [[String: Any]] = []
+        for day in days.keys.sorted() {
+            guard let parsed = date.date(from: day), date.string(from: parsed) == day,
+                  let rows = days[day], Set(rows.map(\.id)).count == rows.count else {
+                throw CocoaError(.coderInvalidValue)
+            }
+            var objectives: [[String: Any]] = []
+            for row in rows {
+                guard (1...3).contains(row.importance),
+                      !row.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                    throw CocoaError(.coderInvalidValue)
+                }
+                var item: [String: Any] = [
+                    "id": row.id.uuidString.lowercased(), "title": row.title, "importance": row.importance,
+                    "origin_id": row.origin?.uuidString.lowercased() as Any? ?? NSNull(),
+                    "link": NSNull(), "outcome": row.outcome.rawValue, "avoided": row.avoided, "note": row.note
+                ]
+                if let link = row.link {
+                    guard let ids = resolve(link) else { throw CocoaError(.coderInvalidValue) }
+                    let created = link.sourceCreatedAt.map { formatter.string(from: $0) }
+                    item["link"] = [
+                        "collection_id": ids.collection.uuidString.lowercased(),
+                        "card_id": ids.card.uuidString.lowercased(), "title": link.title,
+                        "location": link.location, "source_created_at_utc": created as Any? ?? NSNull()
+                    ] as [String: Any]
+                }
+                objectives.append(item)
+            }
+            plans.append(["day": day, "objectives": objectives])
+        }
+        return try JSONSerialization.data(withJSONObject: plans, options: [.sortedKeys])
+    }
+
+
+    ///
     /// @fcn        StrikeBook.load(from:)
     /// @brief      Read boards without overwriting damaged data
     /// @details    Resolve large workspace payloads before decoding

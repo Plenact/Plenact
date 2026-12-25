@@ -1654,6 +1654,7 @@ struct TodayHomeView: View
                 AccountSettingsView(
                     profile: profile,
                     lists: lists,
+                    nativeLists: $lists, previewArchive: archivedLists,
                     onSave: onSaveProfile,
                     onRemove: onRemoveProfile
                 )

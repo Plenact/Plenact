@@ -128,6 +128,8 @@ struct AccountSettingsView: View
     let isFirstRunProfile: Bool
     @FocusState private var profileNameFocused: Bool
     let profile:  LocalProfile?                 /* Existing local profile */
+    let nativeLists: Binding<[KanbanList]>?
+    let previewArchive: [KanbanList]
     let lists:    [KanbanList]                  /* Default-list choices   */
     let onSave:   (LocalProfile) -> Void        /* Profile save callback  */
     let onRemove: ()             -> Void        /* Profile removal        */
@@ -214,12 +216,14 @@ struct AccountSettingsView: View
 
 
     ///
-    /// @fcn        AccountSettingsView.init(profile:lists:isFirstRunProfile:onSave:onRemove:)
+    /// @fcn        AccountSettingsView.init(profile:lists:nativeLists:previewArchive:isFirstRunProfile:onSave:onRemove:)
     /// @brief      Initialize local profile drafts and callbacks
     /// @details    Seeds existing values or calm defaults for first profile creation
     ///
     /// @param[in]  profile            Existing local profile when editing, or nil when creating
     /// @param[in]  lists              Current Board lists available as a default
+    /// @param[in]  nativeLists        Optional Week editing access for development
+    /// @param[in]  previewArchive     Lists with reserved identifiers
     /// @param[in]  isFirstRunProfile  Is first run profile (Bool)
     /// @param[in]  onSave             Publish the profile only after storage verification
     /// @param[in]  onRemove           Callback removing only local profile data
@@ -231,6 +235,8 @@ struct AccountSettingsView: View
     init(
         profile:  LocalProfile?,
         lists:    [KanbanList],
+        nativeLists: Binding<[KanbanList]>? = nil,
+        previewArchive: [KanbanList] = [],
         isFirstRunProfile: Bool = false,
         onSave:   @escaping (LocalProfile) -> Void,
         onRemove: @escaping ()             -> Void
@@ -241,6 +247,8 @@ struct AccountSettingsView: View
         self.isFirstRunProfile = isFirstRunProfile
         self.profile = profile
         self.lists = lists
+        self.nativeLists = nativeLists
+        self.previewArchive = previewArchive
         self.onSave = onSave
         self.onRemove = onRemove
 
@@ -666,7 +674,7 @@ struct AccountSettingsView: View
                         Section("Routine") { YourRoutineButton() }
                         #if DEBUG
                         Section {
-                            NavigationLink { ContinuitySettingsView() } label: {
+                            NavigationLink { ContinuitySettingsView(nativeLists: nativeLists, archived: previewArchive) } label: {
                                 Label("Plenact Cloud", systemImage: "icloud")
                             }
                         }
@@ -1055,6 +1063,57 @@ struct TodayFocusSettingsSection: View
 
 #if DEBUG
 ///
+/// Local staging import rules
+///
+/// @section    Purpose
+///     Match portable identity before allocating a local numeric identifier
+///
+enum NativePreview {
+    ///
+    /// @fcn        NativePreview.apply(_:title:details:kind:destination:lists:archived:)
+    /// @brief      Apply a single record without replacing the local workspace
+    /// @details    Reject ambiguous, locked and archived matches
+    ///
+    /// @param[in]  id           Shared identity
+    /// @param[in]  title        Saved title
+    /// @param[in]  details      Saved description
+    /// @param[in]  kind         Card or Note
+    /// @param[in]  destination  Local list for new records
+    /// @param[in,out]  lists    Active lists
+    /// @param[in]  archived     Reserved lists
+    ///
+    /// @return     (Bool) Whether the item was applied
+    ///
+    static func apply(_ id: UUID, title: String, details: String?, kind: ItemPresentation,
+                      destination: Int?, lists: inout [KanbanList], archived: [KanbanList]) -> Bool {
+        let all = lists + archived
+        guard !KanbanCard.isDividerTitle(title), !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
+        let count = all.flatMap(\.allCards).filter { $0.previewID == id }.count
+        if count == 1 {
+            for i in lists.indices where !lists[i].isArchived {
+                guard let j = lists[i].cards.firstIndex(where: { $0.previewID == id }) else { continue }
+                var card = lists[i].cards[j]
+                guard !card.isEditingLocked, !card.isSectionDivider else { return false }
+                card.word = title
+                card.descriptionOverride = details
+                card.presentation = kind
+                lists[i].cards[j] = card
+                return true
+            }
+        }
+        guard count == 0, let i = lists.firstIndex(where: { $0.id == destination && !$0.isArchived }) else { return false }
+        let maximum = KanbanList.reservedCardMaximum(all)
+        guard maximum < Int.max else { return false }
+        var card = KanbanCard(id: maximum + 1, word: title, listTitle: lists[i].title,
+                              descriptionOverride: details, presentation: kind, createdAt: Date())
+        card.previewID = id
+        lists[i].cards.append(card)
+        return true
+    }
+}
+
+
+///
 /// Local development tools for private workspace continuity
 ///
 /// @section    Purpose
@@ -1062,6 +1121,8 @@ struct TodayFocusSettingsSection: View
 ///
 private struct ContinuitySettingsView: View
 {
+    let nativeLists: Binding<[KanbanList]>?
+    let archived: [KanbanList]
     @State private var history: [String] = []
 
     ///
@@ -1074,7 +1135,7 @@ private struct ContinuitySettingsView: View
     var body: some View {
         Form {
             Section("Development") {
-                NavigationLink("Shared test Cards") { SharedPreviewCards() }
+                NavigationLink("Shared test Cards") { SharedPreviewCards(nativeLists: nativeLists, archived: archived) }
                 Text("Test titles only. Your personal plans stay on this device.").font(.footnote)
             }
             Section("Personal synchronization") {
@@ -1112,12 +1173,14 @@ private struct ContinuitySettingsView: View
 private struct SharedPreviewCards: View
 {
     ///
-    /// Minimal title projection for a staging Card
+    /// Editable fields for a staging Card
     ///
     /// @section    Purpose
     ///     Preserve the server identity independently of list ordering
     ///
     struct Row: Decodable, Identifiable {
+        let description: String?
+        let presentation: ItemPresentation
         let id: String
         let title: String
     }
@@ -1134,12 +1197,99 @@ private struct SharedPreviewCards: View
         let cards: [Row]
     }
 
+    let nativeLists: Binding<[KanbanList]>?
+    let archived: [KanbanList]
+    @State private var source: Int?
+    @State private var destination: Int?
+    @State private var details = ""
+    @State private var note = false
+    @State private var confirmImport = false
+
+    ///
+    /// @fcn        SharedPreviewCards.choose(_:)
+    /// @brief      Load all editable fields together
+    /// @details    Clear any previous local selection
+    ///
+    /// @param[in]  row  Optional staging record
+    ///
+    /// @return     (Void) Replaces the review draft
+    ///
+    private func choose(_ row: Row?) {
+        source = nil
+        selected = row?.id
+        draft = row?.title ?? ""
+        details = row?.description ?? ""
+        note = row?.presentation == .note
+    }
+
+
+    ///
+    /// @fcn        SharedPreviewCards.transfer(_:)
+    /// @brief      Review one local item or receive the selected server revision
+    /// @details    Updating a linked record keeps it in its own list
+    ///
+    /// @param[in]  state  Loaded test workspace
+    ///
+    /// @return     (some View) Explicit local actions
+    ///
+    @ViewBuilder
+    private func transfer(_ state: Snapshot) -> some View {
+        if let nativeLists {
+            Section("Local test items") {
+                Menu("Load a local Card or Note into draft") {
+                    ForEach(nativeLists.wrappedValue.filter { !$0.isArchived }) { list in
+                        Menu(list.title) {
+                            ForEach(list.cards.filter { !$0.isSectionDivider && !$0.isEditingLocked }) { card in
+                                Button(card.word) {
+                                    let link = card.previewID?.uuidString.lowercased()
+                                    guard link == nil || state.cards.contains(where: { $0.id == link }) else {
+                                        status = "Linked item unavailable. Refresh first."
+                                        return
+                                    }
+                                    source = card.id
+                                    selected = link
+                                    draft = card.word
+                                    details = card.descriptionOverride ?? ""
+                                    note = card.presentation == .note
+                                    status = "Review before sharing. Only use synthetic test content."
+                                }
+                            }
+                        }
+                    }
+                }
+                if let row = state.cards.first(where: { $0.id == selected }), source == nil {
+                    Picker("List for new items", selection: $destination) {
+                        Text("Choose").tag(nil as Int?)
+                        ForEach(nativeLists.wrappedValue.filter { !$0.isArchived }) { list in
+                            Text(list.title).tag(Optional(list.id))
+                        }
+                    }
+                    Button("Receive saved version on iPhone") { confirmImport = true }
+                        .confirmationDialog("Replace the linked title, description and type in place, or add a new item to the chosen list?", isPresented: $confirmImport, titleVisibility: .visible) {
+                            Button("Apply saved version") {
+                                var lists = nativeLists.wrappedValue
+                                guard let id = UUID(uuidString: row.id),
+                                      NativePreview.apply(id, title: row.title, details: row.description,
+                                        kind: row.presentation, destination: destination, lists: &lists, archived: archived) else {
+                                    status = "Choose a list or check for archived, locked or duplicate items."
+                                    return
+                                }
+                                nativeLists.wrappedValue = lists
+                                status = "Applied to the local list."
+                            }
+                        }
+                }
+            }.disabled(pending != nil)
+        }
+    }
+
+
     @State private var access = ""
     @State private var snapshot: Snapshot?
     @State private var selected: String?
     @State private var draft = ""
     @State private var busy = false
-    @State private var status = "Use a temporary iPhone key. Only enter test titles."
+    @State private var status = "Use a temporary iPhone key. Only share synthetic test items."
     @State private var pending: Data?
 
     ///
@@ -1156,22 +1306,27 @@ private struct SharedPreviewCards: View
                     .textInputAutocapitalization(.never).autocorrectionDisabled()
                     .onChange(of: access) { _, _ in
                         snapshot = nil
-                        selected = nil
+                        choose(nil)
                         pending = nil
-                        draft = ""
                         status = "Load the shared list to begin."
                     }
                 Button(snapshot == nil ? "Load test Cards" : "Refresh") {
                     Task { await exchange(nil) }
-                }.disabled(access.count != 64)
+                }.disabled(access.count != 64 || pending != nil)
+                if pending != nil && !busy {
+                    Button("Discard retry and reload") {
+                        pending = nil
+                        choose(nil)
+                        Task { await exchange(nil) }
+                    }
+                }
                 Text(status).font(.footnote)
             }
             if let snapshot {
                 Section("Revision \(snapshot.revision)") {
                     ForEach(snapshot.cards) { row in
                         Button {
-                            selected = row.id
-                            draft = row.title
+                            choose(row)
                         } label: {
                             HStack {
                                 Text(row.title)
@@ -1179,20 +1334,24 @@ private struct SharedPreviewCards: View
                             }
                         }
                     }
-                    Button("New test Card") { selected = nil; draft = "" }
+                    Button("New test Card or Note") { choose(nil) }
                 }.disabled(pending != nil)
-                Section(selected == nil ? "Create" : "Rename") {
+                transfer(snapshot)
+                Section(selected == nil ? "Create" : "Update") {
+                    Toggle("Note", isOn: $note).disabled(pending != nil)
+                    TextField("Test description", text: $details, axis: .vertical).disabled(pending != nil)
                     TextField("Test title", text: $draft).disabled(pending != nil)
                     Button(pending == nil ? "Save to staging" : "Retry same save") {
                         let change: [String: Any] = [
                             "epoch": snapshot.epoch, "revision": snapshot.revision,
                             "id": selected ?? UUID().uuidString.lowercased(), "create": selected == nil,
+                            "description": details, "presentation": note ? "note" : "card",
                             "title": draft, "operation": UUID().uuidString.lowercased()
                         ]
                         guard let data = pending ?? (try? JSONSerialization.data(withJSONObject: change)) else { return }
                         pending = data
                         Task { await exchange(data) }
-                    }.disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || draft.utf8.count > 240)
+                    }.disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || draft.utf8.count > 240 || details.utf8.count > 16384)
                 }
             }
         }
@@ -1215,7 +1374,7 @@ private struct SharedPreviewCards: View
         defer { busy = false }
         let session = URLSession(configuration: .ephemeral, delegate: PreviewRedirectGuard(), delegateQueue: nil)
         defer { session.invalidateAndCancel() }
-        var request = URLRequest(url: URL(string: "https://plenact.com/staging/api/user-data/preview12/preview12.php")!)
+        var request = URLRequest(url: URL(string: "https://plenact.com/staging/api/user-data/preview12/preview12.php?view=native")!)
         request.timeoutInterval = 40
         request.httpShouldHandleCookies = false
         request.setValue("Bearer " + access, forHTTPHeaderField: "Authorization")
@@ -1231,9 +1390,25 @@ private struct SharedPreviewCards: View
             switch (response as? HTTPURLResponse)?.statusCode {
             case 200:
                 snapshot = try JSONDecoder().decode(Snapshot.self, from: data)
-                if body != nil { selected = nil; draft = "" }
-                pending = nil
                 status = body == nil ? "Loaded. Review any draft before saving." : "Saved to staging."
+                if let request = body,
+                   let fields = try JSONSerialization.jsonObject(with: request) as? [String: Any],
+                   let key = fields["id"] as? String,
+                   let row = snapshot?.cards.first(where: { $0.id == key }) {
+                    if let source, let nativeLists, let uuid = UUID(uuidString: key) {
+                        var lists = nativeLists.wrappedValue
+                        let matches = lists.indices.filter { i in lists[i].cards.contains { $0.id == source } }
+                        if matches.count == 1, let i = matches.first,
+                           let j = lists[i].cards.firstIndex(where: { $0.id == source }),
+                           !lists[i].cards[j].isEditingLocked, !lists[i].cards[j].isSectionDivider,
+                           lists[i].cards[j].previewID == nil || lists[i].cards[j].previewID == uuid {
+                            lists[i].cards[j].previewID = uuid
+                            nativeLists.wrappedValue = lists
+                        } else { status = "Saved remotely. Local link unavailable." }
+                    }
+                    choose(row)
+                }
+                if body != nil { pending = nil }
             case 401, 403:
                 status = "Check your temporary key or its expiration."
             case 409:

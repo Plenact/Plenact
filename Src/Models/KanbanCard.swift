@@ -63,6 +63,9 @@ enum CardOutcome: String, CaseIterable, Codable, Sendable
 ///
 struct KanbanCard: Identifiable, Hashable, Codable, Sendable
 {
+    #if DEBUG
+    var previewID: UUID? = nil
+    #endif
     let id:                    Int              /* Stable numeric identifier for the card             */
     var metadata: CardMetadata?
     var editHistory: [CardEditRecord]? = nil    /* Saved content changes; absent on legacy records    */
@@ -1131,6 +1134,9 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
         inactive = try container.decodeIfPresent(Bool.self, forKey: .inactive) == true ? true : nil
         planReminder = try container.decodeIfPresent(PlanItemReminder.self, forKey: .planReminder)
         editHistory = try container.decodeIfPresent([CardEditRecord].self, forKey: .editHistory)
+        #if DEBUG
+        previewID = try container.decodeIfPresent(UUID.self, forKey: .previewID)
+        #endif
         metadata = try CardMetadata.extract(from: &editHistory)
         let markers = (editHistory ?? []).filter
         {
@@ -1207,6 +1213,9 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
         try values.encodeIfPresent(descriptionOverride, forKey: .descriptionOverride)
         try values.encodeIfPresent(todayFocusTitle, forKey: .todayFocusTitle)
         try values.encodeIfPresent(subtitleOverride, forKey: .subtitleOverride)
+        #if DEBUG
+        try values.encodeIfPresent(previewID, forKey: .previewID)
+        #endif
         try values.encodeIfPresent(itemPresentation, forKey: .itemPresentation)
         try values.encodeIfPresent(listDisplayFormat, forKey: .listDisplayFormat)
         try values.encodeIfPresent(appearance, forKey: .appearance)
@@ -1228,6 +1237,9 @@ struct KanbanCard: Identifiable, Hashable, Codable, Sendable
         case planReminder
         case id
         case editHistory
+        #if DEBUG
+        case previewID
+        #endif
         case word
         case listTitle
         case isDivider

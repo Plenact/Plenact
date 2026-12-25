@@ -18,6 +18,41 @@ import XCTest
 @MainActor
 final class StrikePlanTests: XCTestCase
 {
+    #if DEBUG
+    ///
+    /// @fcn        StrikePlanTests.testNativeStagingImport
+    /// @brief      Reopen a received Note and apply a Card revision
+    /// @details    Preserve the numeric identity and unrelated content and refuse locked edits
+    ///
+    /// @return     (Void) Reports assertions to XCTest
+    ///
+    /// @throws     Local encoding or decoding failure
+    ///
+    func testNativeStagingImport() throws {
+        let id = UUID()
+        var lists = [KanbanList(id: 1, title: "Friday", cards: [])]
+        XCTAssertTrue(NativePreview.apply(id, title: "Test", details: "Café\n🌿", kind: .note,
+            destination: 1, lists: &lists, archived: []))
+        let local = try XCTUnwrap(lists[0].cards.first)
+        XCTAssertEqual(local.presentation, .note)
+        lists[0].cards[0].subtitleOverride = "Local"
+        lists = try JSONDecoder().decode([KanbanList].self, from: JSONEncoder().encode(lists))
+        XCTAssertEqual(lists[0].cards.first?.descriptionOverride, "Café\n🌿")
+        XCTAssertTrue(NativePreview.apply(id, title: "Updated", details: "Revised", kind: .card,
+            destination: nil, lists: &lists, archived: []))
+        XCTAssertEqual(lists[0].cards.count, 1)
+        XCTAssertEqual(lists[0].cards[0].id, local.id)
+        XCTAssertEqual(lists[0].cards[0].word, "Updated")
+        XCTAssertEqual(lists[0].cards[0].presentation, .card)
+        XCTAssertEqual(lists[0].cards[0].subtitleOverride, "Local")
+        lists[0].cards[0].isEditingLocked = true
+        XCTAssertFalse(NativePreview.apply(id, title: "Blocked", details: nil, kind: .note,
+            destination: 1, lists: &lists, archived: []))
+        XCTAssertEqual(lists[0].cards[0].word, "Updated")
+    }
+    #endif
+
+
     ///
     /// @fcn        StrikePlanTests.testContinuityCardIdentity
     /// @brief      Preserve the same portable UUID through native edits and a collection move

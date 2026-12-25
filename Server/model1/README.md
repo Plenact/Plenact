@@ -185,3 +185,18 @@ The fixture's internal identifiers remain opaque to this test. The temporary
 account, workspace and record use fresh database IDs. The test exercises MySQL
 JSON storage and conditional revision updates only. It bypasses service validation,
 authentication, revision history and change feeds. Never use it for application saves.
+
+### Private Model 1.2 revision service — local development only
+
+Workspace12 uses the existing private session lookup, a separate workspace_12.py
+validator process and immutable versions keyed by workspace, epoch and revision.
+Read first for the current epoch and revision. A retry must reuse the exact UTF-8
+bytes, operation identifier and base revision. A stale writer must read and reconcile.
+The snapshot must already contain the authenticated account and workspace identities.
+
+The test schema lives only in tests/workspace12_schema.sql. Run the CloudSync suite
+to exercise it using synthetic sessions and file-backed SQLite. The adapter removes
+MySQL locks and translates time and token expressions. It cannot verify MySQL races.
+This service has no HTTP route, staging migration or connection to the 1.0 change feed.
+Before deployment, define authoritative version ownership, retention and lifecycle
+cleanup, provision a compatible validator and verify concurrent MySQL transactions.

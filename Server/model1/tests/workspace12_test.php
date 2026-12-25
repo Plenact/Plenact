@@ -32,6 +32,8 @@ function rejected(string $code, callable $request): void
 $root = dirname(__DIR__,3);
 $validator = new ValidationProcess($argv[1], $root.'/Tools/UserDataModel/workspace_12.py');
 $raw = file_get_contents($root.'/Doc/Strategy/Architecture/User-Data-Model/Contracts/1.2/Fixtures/complete-workspace.json');
+$exchange = ($argv[2] ?? '') === '--exchange';
+if ($exchange) $raw = trim(fgets(STDIN));
 $value = json_decode($raw, false, 128, JSON_THROW_ON_ERROR);
 $w = $value->workspace_id;
 $a = $value->base_workspace->base_workspace->account->id;
@@ -72,13 +74,27 @@ try {
     rejected('unauthorized', fn()=> $service->read('', $w));
     rejected('not_found', fn()=> $service->read($third,$w));
     rejected('identity_mismatch', fn()=> $service->save($third,$foreign,$epoch,0,uuid(),$raw));
-    rejected('validation_failed', fn()=> $service->save($token,$w,$epoch,0,uuid(),'{"x":0,"x":1}'));
+    rejected('validation_failed', fn()=> $service->save($token,$w,$epoch,0,uuid(),'{"workspace_id":"wrong",'.substr(ltrim($raw),1)));
     rejected('payload_too_large', fn()=> $service->save($token,$w,$epoch,0,uuid(),str_repeat(' ',8388609)));
     verify($service->save($token,$w,$epoch,0,$op,$raw)['revision'] === 1);
     unset($service,$db);
     $db = $open();
     $service = new Workspace12($db,$validator);
-    verify($service->read($second,$w)['document'] === $raw);
+    $loaded = $service->read($second,$w)['document'];
+    verify($loaded === $raw);
+    if ($exchange) {
+        echo $loaded,"\n";
+        fflush(STDOUT);
+        $intent = json_decode(fgets(STDIN), true, 8, JSON_THROW_ON_ERROR);
+        $incoming = json_decode($loaded, false, 128, JSON_THROW_ON_ERROR);
+        $cards = $incoming->base_workspace->base_workspace->planning->content->cards;
+        $matches = array_filter($cards, fn($card) => $card->id === $intent['card_id']);
+        verify(count($matches) === 1 && $intent['title'] === 'Desktop edit');
+        $target = reset($matches);
+        verify(!$target->payload->editing_locked && !$target->payload->archived);
+        $target->payload->title = $intent['title'];
+        $edited = json_encode($incoming, JSON_THROW_ON_ERROR);
+    }
     verify($service->save($second,$w,$epoch,0,$op,$raw)['replay']);
     rejected('operation_mismatch', fn()=> $service->save($second,$w,$epoch,0,$op,$edited));
     rejected('epoch_changed', fn()=> $service->save($second,$w,uuid(),1,uuid(),$edited));
@@ -96,15 +112,18 @@ try {
     unset($service,$db);
     $db = $open();
     $service = new Workspace12($db,$validator);
-    verify($service->read($token,$w)['document'] === $edited);
+    $returned = $service->read($token,$w)['document'];
+    verify($returned === $edited);
+    if ($exchange) echo $returned,"\n";
     verify((int)$db->query('SELECT COUNT(*) FROM m12_workspace_versions')->fetchColumn() === 2);
     $db->exec("UPDATE m12_workspace_versions SET document='broken' WHERE revision=2");
     rejected('invalid_document', fn()=> $service->read($second,$w));
+    rejected('invalid_document', fn()=> $service->save($second,$w,$epoch,1,$editId,$edited));
     $db->exec("UPDATE m1_private_sessions SET expires_at_utc='2000-01-01'");
     rejected('unauthorized', fn()=> $service->save($token,$w,$epoch,2,uuid(),$edited));
     $db->exec("UPDATE m1_private_sessions SET expires_at_utc='2099-01-01', revoked_at_utc=CURRENT_TIMESTAMP");
     rejected('unauthorized', fn()=> $service->read($token,$w));
-    echo "Verified private 1.2 saves, reopen, session isolation, retry, rollback and conflicts.\n";
+    echo "PASS: verified private 1.2 saves, reopen, session isolation, retry, rollback and conflicts.\n";
 } finally {
     unset($service,$db);
     unlink($file);

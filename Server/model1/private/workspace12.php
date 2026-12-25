@@ -78,11 +78,14 @@ final class Workspace12
         return $this->scoped($token, $workspace, $account, function ($current) use ($workspace, $epoch, $base, $operation, $raw) {
             if ($epoch !== $current) throw new ApiFailure(409, 'epoch_changed');
             $digest = hash('sha256', $raw);
-            $query = $this->db->prepare('SELECT revision, digest FROM m12_workspace_versions
+            $query = $this->db->prepare('SELECT revision, digest, document FROM m12_workspace_versions
                 WHERE workspace_id=? AND epoch=? AND operation_id=?');
             $query->execute([$workspace, $epoch, $operation]);
             $prior = $query->fetch(PDO::FETCH_ASSOC);
             if ($prior) {
+                if (!hash_equals($prior['digest'], hash('sha256', $prior['document']))) {
+                    throw new ApiFailure(503, 'invalid_document');
+                }
                 if ((int)$prior['revision'] !== $base + 1 || !hash_equals($prior['digest'], $digest)) {
                     throw new ApiFailure(409, 'operation_mismatch');
                 }

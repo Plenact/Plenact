@@ -12,6 +12,10 @@ final class ValidationProcess {
     public function graph(array $heads,string $account,string $workspace): void {
         $this->run('graph',json_encode(['account_id'=>$account,'workspace_id'=>$workspace,'heads'=>(object)$heads],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES));
     }
+    public function workspace12(string $raw): void {
+        if (strlen($raw)>8388608) throw new ApiFailure(413,'payload_too_large');
+        $this->run('workspace-12', $raw);
+    }
     private function run(string $mode,string $input): void {
         $process=proc_open([$this->python,$this->script,$mode],[0=>['pipe','r'],1=>['pipe','w'],2=>['pipe','w']],$pipes,null,null,['bypass_shell'=>true]);
         if (!is_resource($process)) throw new ApiFailure(503,'invalid_document','retry_later');

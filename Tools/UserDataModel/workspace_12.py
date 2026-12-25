@@ -14,6 +14,8 @@ from __future__ import annotations
 # Imports & Globals
 # ==================================================================================================
 import argparse
+import json
+import sys
 from calendar import monthrange
 from datetime import date
 from pathlib import Path
@@ -22,7 +24,9 @@ from typing import Any, Iterable, Optional
 
 from jsonschema import Draft202012Validator, FormatChecker
 from appearance_contract import CONTRACTS_11, registry, validate_workspace
-from validate_contract import ContractError, load_json, validate_date
+from validate_contract import (
+    MAX_JSON_BYTES, ContractError, finite_float, load_json, reject_constant, unique_object, validate_date,
+)
 
 ROOT = CONTRACTS_11.parent / "1.2"
 SCHEMA = load_json(ROOT / "workspace-export.schema.json")
@@ -276,6 +280,19 @@ def require_capability(read: Iterable[str], write: Optional[Iterable[str]] = Non
 
 
 if __name__ == "__main__":
+    # Private validator subprocess mode. Never echo workspace contents or validation paths.
+    if sys.argv[1:] == ["workspace-12"]:
+        try:
+            raw = sys.stdin.buffer.read(MAX_JSON_BYTES + 1)
+            require(len(raw) <= MAX_JSON_BYTES, "input_too_large")
+            validate(json.loads(raw.decode("utf-8"), object_pairs_hook=unique_object,
+                                parse_constant=reject_constant, parse_float=finite_float))
+        except (ValueError, KeyError, TypeError, RecursionError):
+            print('{"valid":false,"category":"validation_failed"}')
+            sys.exit(2)
+        print('{"valid":true}')
+        sys.exit(0)
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("workspace", type=Path, nargs="?", default=ROOT / "Fixtures/complete-workspace.json")
     try:

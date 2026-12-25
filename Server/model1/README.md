@@ -175,3 +175,13 @@ See migrations/applied-staging.json. Never repeat this import on the existing da
 This disposable development environment proceeded without a verified restore. No jobs were
 queued, permissions changed or public routes enabled by the migration. Backup recovery and
 Model 1.2 client synchronization remain separate work.
+
+### Synthetic 1.2 storage probe
+
+Use the root Tools/Continuity/probe-workspace.sh runner. The CLI template rejects
+unbound or changed input. It uses the existing storage_probe convention inside
+an InnoDB transaction on staging, then rolls back and verifies zero residual rows.
+The fixture's internal identifiers remain opaque to this test. The temporary
+account, workspace and record use fresh database IDs. The test exercises MySQL
+JSON storage and conditional revision updates only. It bypasses service validation,
+authentication, revision history and change feeds. Never use it for application saves.

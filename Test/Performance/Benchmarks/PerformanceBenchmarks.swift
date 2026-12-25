@@ -27,6 +27,27 @@ final class PerformanceBenchmarksTests: XCTestCase {
     /// @throws     Propagates errors from fixture setup or the operation under test
     ///
     func testWorkspaceScaling() throws {
+        let days = min(3650, PerformanceFixture.level.sizes.last ?? 100)
+        try autoreleasepool {
+            let fixture = PerformanceFixture()
+            var book = StrikeBook()
+            for offset in 0..<days {
+                let date = try XCTUnwrap(fixture.calendar.date(byAdding: .day, value: -offset, to: fixture.day))
+                book.days[PlanningDate.key(date, calendar: fixture.calendar)] = (1...8).map {
+                    StrikeObjective(title: "Objective \($0)", importance: 2, outcome: .completed)
+                }
+            }
+            XCTAssertEqual(book.days.count, days)
+            let encoded = try PerformanceFixture.measure("strikeEncode", days) { try JSONEncoder().encode(book) }
+            print("PLBYTES strikeDays \(days) \(encoded.count)")
+            let restored = try PerformanceFixture.measure("strikeDecode", days) {
+                try JSONDecoder().decode(StrikeBook.self, from: encoded)
+            }
+            XCTAssertTrue(restored == book, "Strike history changed")
+        }
+        let attributes = try FileManager.default.attributesOfFileSystem(forPath: NSTemporaryDirectory())
+        let free = try XCTUnwrap(attributes[.systemFreeSize] as? NSNumber)
+        print("PLFREE \(free.uint64Value)")
         for count in PerformanceFixture.level.sizes {
             try autoreleasepool {
                 print("PLBEGIN scale \(count)")

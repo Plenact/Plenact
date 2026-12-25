@@ -77,11 +77,21 @@ def main() -> int:
     parser.add_argument("level", choices=perf.LEVELS, nargs="?", default="quick")
     parser.add_argument("--plan", action="store_true")
     parser.add_argument("--baseline", type=Path)
+    parser.add_argument("--device-log", type=Path, help="Review a physical XCTest console capture offline")
     parser.add_argument(
         "--device-type", default="com.apple.CoreSimulator.SimDeviceType.iPhone-15-Pro-Max"
     )
     parser.add_argument("--runtime")
     args = parser.parse_args()
+    if args.device_log:
+        report = perf.summarize(args.device_log.read_text(errors="replace"), args.level)
+        if "iOS estimate" not in report["resources"]["checks"]:
+            parser.error("No physical device memory allowance found in capture")
+        out = qa.allocate(qa.TEST)
+        report["status"] = "OBSERVATIONS ONLY"
+        perf.save(out, report)
+        print(out / "performance.md", *report["resources"]["warnings"], *report["errors"], sep="\n")
+        return int(bool(report["errors"]))
     selected = perf.selection(qa.inventory())
     if args.plan:
         print(args.level, perf.LEVELS[args.level], *[t["id"] for t in selected], sep="\n")
@@ -140,7 +150,7 @@ def main() -> int:
                 baseline["status"] != "PASSED"
                 or baseline["level"] != args.level
                 or any(
-                    metadata[k] != baseline["environment"][k]
+                    metadata[k] != baseline.get("environment", {}).get(k)
                     for k in ("xcode", "host", "runtime", "deviceType")
                 )
             ):
@@ -246,6 +256,8 @@ def main() -> int:
         report["errors"].extend(errors)
         report.update(environment=metadata, status="FAILED" if report["errors"] else "PASSED")
         perf.save(out, report)
+        for warning in report["resources"]["warnings"]:
+            print("RESOURCE REVIEW", warning)
         qa.dump(out / "steps.json", run.steps)
         print(report["status"], out / "performance.md", *report["errors"], sep="\n")
         if derived.exists():

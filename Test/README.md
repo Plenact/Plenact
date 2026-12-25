@@ -2,6 +2,27 @@
 
 Start with the [test operations and Support playbook](../Doc/Testing/README.md): prerequisites, selection, numbered output, release acceptance, and failure triage. See [verification and blockers](../Doc/Testing/Release-Confidence-Status.md) before treating the gate as release-ready.
 
+## Resource health
+
+On a Mac with Xcode and an iOS Simulator runtime, run from the repository root.
+
+```sh
+./Test/run_resource_health.sh
+./Test/run_resource_health.sh weekly
+```
+
+Choose the first command for a quick check or the second for the 10,000-item workload.
+From inside `Test/`, use `./run_resource_health.sh weekly`. The launcher prints a new
+numbered output directory at startup and the report path when finished.
+
+- Open `Test/out_NNNN/performance.md` for the resource table, warnings and stack checkpoints.
+- Keep `performance.json` beside it for automatic comparisons with compatible runs.
+- Review `native-tests.log` and `native.xcresult` for individual simulator tests.
+
+A passing run can still have resource warnings. Review the headroom table before release.
+Add `--plan` to preview test selection without starting a simulator or writing a report.
+See [performance and integrity](Performance/README.md) for all workloads and device log analysis.
+
 ## Scheduling relocation
 
 Run `python3 Test/Runner/run_tests.py schedule_relocation` for the focused simulator checks.

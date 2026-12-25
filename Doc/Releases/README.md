@@ -12,6 +12,8 @@ Add concise, user-facing notes under Unreleased. Group related work under Added,
 
 ## Preparing a version
 
+Before each TestFlight release, run `./Test/run_resource_health.sh weekly` and complete the [resource review](../Testing/README.md#testflight-resource-check) for the candidate build.
+
 1. Fetch all tags with `git fetch --tags`. Check the current coverage with `python3 Tools/release_notes.py --check`.
 2. Move the relevant Unreleased bullets into a dated section such as `## v2.1 — 2026-12-19`. Use the tagged commit’s author date. Include a comparison link when the two revisions share history. Remove the Unreleased section if it would be empty.
 3. Review the diff and commit the notes with the release contents. Create the agreed version tag locally on that exact commit. Check the current commit with `git rev-parse HEAD` and the local tag with `git rev-parse 'v2.1^{commit}'`, substituting the new tag.

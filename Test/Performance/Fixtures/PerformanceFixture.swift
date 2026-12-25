@@ -7,6 +7,7 @@
 
 import XCTest
 import Darwin
+import os
 @testable import Plenact
 
 ///
@@ -184,15 +185,47 @@ struct PerformanceFixture {
     /// @throws     Propagates errors from the throwing calls in measure
     ///
     static func measure<T>(_ name: String, _ count: Int, _ work: () throws -> T) rethrows -> T {
+        checkpoint(name, count, "before")
         let memory = resident()
         let cpu = cpuSeconds()
         let start = ProcessInfo.processInfo.systemUptime
         defer {
             let ms = (ProcessInfo.processInfo.systemUptime - start) * 1000
             let cpuMS = (cpuSeconds() - cpu) * 1000
+            checkpoint(name, count, "after")
             print("PLPERF \(level.rawValue) \(name) \(count) \(ms) \(cpuMS) \(memory) \(resident())")
         }
         return try work()
+    }
+
+
+    ///
+    /// @fcn        PerformanceFixture.checkpoint(_:_:_:)
+    /// @brief      Sample task footprint and device memory headroom outside timed operations
+    /// @details    A simulator has no comparable iOS process allowance
+    ///
+    /// @param[in]  name    Synthetic workload
+    /// @param[in]  count   Workload size
+    /// @param[in]  phase   Sampling boundary
+    ///
+    /// @return     (Void) Writes a resource observation to the test log
+    ///
+    static func checkpoint(_ name: String, _ count: Int, _ phase: String) {
+        var info = task_vm_info_data_t()
+        var words = mach_msg_type_number_t(MemoryLayout.size(ofValue: info) / MemoryLayout<integer_t>.size)
+        let result = withUnsafeMutablePointer(to: &info) {
+            $0.withMemoryRebound(to: integer_t.self, capacity: Int(words)) {
+                task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &words)
+            }
+        }
+        XCTAssertEqual(result, KERN_SUCCESS)
+        XCTAssertGreaterThan(info.phys_footprint, 0)
+        #if targetEnvironment(simulator)
+        let available = -1
+        #else
+        let available = os_proc_available_memory()
+        #endif
+        print("PLRESOURCE \(name) \(count) \(phase) \(info.phys_footprint) \(available)")
     }
 
 

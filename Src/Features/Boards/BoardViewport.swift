@@ -154,6 +154,61 @@ final class BoardViewportMemory
     let key:                 String                     /* Lookup or persistence key       */
     private let defaults:    UserDefaults               /* Preference storage domain       */
     var state:               BoardViewportState         /* Current operation state         */
+    var lastReportedVisibleListID: Int?
+    var isBoardScrolling = false
+    fileprivate var pendingWeekPosition: (origin: Int?, target: Int)?
+
+
+    ///
+    /// @fcn        BoardViewportMemory.weekPosition(_:)
+    /// @brief      Keep transient Week centers out of the active list state
+    /// @details    Let SwiftUI read its latest target while a finger or momentum moves the board.
+    ///             An explicit navigation request takes precedence over a pending center.
+    ///
+    /// @param[in]  active  List selected by the board
+    ///
+    /// @return     (Binding<Int?>) Scroll position for standard Week paging
+    ///
+    func weekPosition(_ active: Binding<Int?>) -> Binding<Int?> {
+        Binding(get: {
+            if let pending = self.pendingWeekPosition, pending.origin == active.wrappedValue {
+                return pending.target
+            }
+            return active.wrappedValue
+        }, set: { value, transaction in
+            if self.isBoardScrolling || self.horizontalScrollView?.isDragging == true
+                || self.horizontalScrollView?.isDecelerating == true {
+                if let value {
+                    self.pendingWeekPosition = (self.pendingWeekPosition?.origin ?? active.wrappedValue, value)
+                }
+                return
+            }
+            self.pendingWeekPosition = nil
+            active.transaction(transaction).wrappedValue = value
+        })
+    }
+
+
+    ///
+    /// @fcn        BoardViewportMemory.settleWeekPosition(_:validIDs:)
+    /// @brief      Publish only the final Week list once movement stops
+    /// @details    Discard canceled swipes, removed targets and superseded navigation
+    ///
+    /// @param[in]  active    Current board selection
+    /// @param[in]  validIDs  Lists still available in the current presentation
+    ///
+    /// @return     (Void) Updates the selection only if it changed
+    ///
+    func settleWeekPosition(_ active: Binding<Int?>, validIDs: [Int]) {
+        defer { pendingWeekPosition = nil }
+        guard let pending = pendingWeekPosition, pending.origin == active.wrappedValue,
+              pending.target != active.wrappedValue, validIDs.contains(pending.target) else { return }
+        active.wrappedValue = pending.target
+    }
+
+
+    weak var horizontalScrollView: UIScrollView?
+    var lastViewportActivity: TimeInterval = 0
     var horizontalRestoreAllowed = true                 /* Horizontal restore allowed      */
 
     private var pendingSave: DispatchWorkItem?          /* Pending save                    */
@@ -223,6 +278,9 @@ final class BoardViewportMemory
             return
         }
 
+        if key == "horizontal", state.offsets[key] != max(0, offset) {
+            lastViewportActivity = CACurrentMediaTime()
+        }
         state.offsets[key] = max(0, offset)
 
         scheduleSave()
@@ -335,6 +393,7 @@ struct BoardViewportScrollProbe: UIViewRepresentable
     let key:    String                                                  /* Lookup or persistence key   */
     var showsBottomBoundary = false
     var horizontal = false                                              /* Horizontal scrolling axis   */
+    var weekGlide = false
     var initialScroll: InitialScroll? = nil
     var returnToTopDistance: CGFloat = 0
     var onReturnToTop: ((Bool) -> Void)? = nil
@@ -423,6 +482,7 @@ struct BoardViewportScrollProbe: UIViewRepresentable
         context.coordinator.configure(memory: memory, key: key, horizontal: horizontal, resetRequest: resetRequest, initialScroll: initialScroll, returnToTopDistance: returnToTopDistance,
                                       onReturnToTop: onReturnToTop, onScrollMotion: onScrollMotion,
                                       showsBottomBoundary: showsBottomBoundary)
+        context.coordinator.weekGlide = weekGlide
         context.coordinator.shortcutPull = shortcutPull
 
         view.attached =
@@ -454,6 +514,7 @@ struct BoardViewportScrollProbe: UIViewRepresentable
         context.coordinator.configure(memory: memory, key: key, horizontal: horizontal, resetRequest: resetRequest, initialScroll: initialScroll, returnToTopDistance: returnToTopDistance,
                                       onReturnToTop: onReturnToTop, onScrollMotion: onScrollMotion,
                                       showsBottomBoundary: showsBottomBoundary)
+        context.coordinator.weekGlide = weekGlide
         context.coordinator.shortcutPull = shortcutPull
         if view.window != nil
         {
@@ -492,6 +553,52 @@ struct BoardViewportScrollProbe: UIViewRepresentable
     {
         private var key        = ""             /* Lookup or persistence key */
         private var horizontal = false          /* Horizontal scrolling axis */
+
+        // Keep the native fast glide observed on device-sized Week layouts.
+        static let weekRate = UIScrollView.DecelerationRate.fast
+        private var priorRate: UIScrollView.DecelerationRate?
+
+        ///
+        /// @fcn        BoardViewportScrollProbe.Coordinator.weekGlide
+        /// @brief      Track whether the current Week uses standard paging
+        /// @details    Synchronize the attached scroll view when the board switches presentation
+        ///
+        /// @return     (Void) Updates the native rate when the paging mode changes
+        ///
+        var weekGlide = false {
+            didSet {
+                guard let scroll else { return }
+                applyGlide(to: scroll, enabled: weekGlide && horizontal)
+                guard horizontal && weekGlide else { return }
+                // SwiftUI can reset the rate when installing its alignment behavior later in this pass.
+                DispatchQueue.main.async { [weak self, weak scroll] in
+                    guard let self, let scroll, self.scroll === scroll, self.horizontal, self.weekGlide else { return }
+                    self.applyGlide(to: scroll, enabled: true)
+                }
+            }
+        }
+
+        ///
+        /// @fcn        BoardViewportScrollProbe.Coordinator.applyGlide(to:enabled:)
+        /// @brief      Tune horizontal Week momentum without taking over the pan recognizer
+        /// @details    Restore the original rate on zoom or removal if the probe still owns it
+        ///
+        /// @param[in]  scroll    Attached native scroll view
+        /// @param[in]  enabled   Whether standard Week paging is active
+        ///
+        /// @return     (Void) Updates only the native deceleration rate
+        ///
+        private func applyGlide(to scroll: UIScrollView, enabled: Bool) {
+            if enabled {
+                guard scroll.decelerationRate != Self.weekRate else { return }
+                priorRate = scroll.decelerationRate
+                scroll.decelerationRate = Self.weekRate
+            } else if let priorRate {
+                if scroll.decelerationRate == Self.weekRate { scroll.decelerationRate = priorRate }
+                self.priorRate = nil
+            }
+        }
+
 
         private var showsBottomBoundary = false
         private let bottomBoundary = CAShapeLayer()
@@ -747,6 +854,8 @@ struct BoardViewportScrollProbe: UIViewRepresentable
         private func attach(_ scroll: UIScrollView)
         {
             self.scroll = scroll
+            applyGlide(to: scroll, enabled: weekGlide && horizontal)
+            if horizontal { memory?.horizontalScrollView = scroll }
             shortcutPull?.attach(to: scroll)
             observation = scroll.observe(\.contentOffset, options: [.new])
             {
@@ -763,6 +872,9 @@ struct BoardViewportScrollProbe: UIViewRepresentable
             DispatchQueue.main.async
             {
                 [weak self] in
+                if let self, let scroll = self.scroll, self.horizontal && self.weekGlide {
+                    self.applyGlide(to: scroll, enabled: true)
+                }
                 self?.restore()
                 self?.applyInitialScroll()
             }
@@ -819,6 +931,11 @@ struct BoardViewportScrollProbe: UIViewRepresentable
         {
             guard onScrollMotion != nil, scrollMotionTask == nil, let scroll,
                   scroll.isDragging || scroll.isDecelerating else { return }
+            if horizontal && weekGlide && scroll.isDragging { applyGlide(to: scroll, enabled: true) }
+            #if DEBUG
+            let start = CACurrentMediaTime()
+            let measuringWeek = horizontal && weekGlide && scroll.isDragging
+            #endif
             // One observer per motion session, rather than canceling/recreating one every frame
             scrollMotionTask = Task { [weak self] in
                 guard let self, !Task.isCancelled else { return }
@@ -834,6 +951,11 @@ struct BoardViewportScrollProbe: UIViewRepresentable
                 }
                 catch { return }
                 guard !Task.isCancelled else { return }
+                #if DEBUG
+                if measuringWeek, self.weekGlide, let last = self.memory?.lastViewportActivity, last > start {
+                    print("Week swipe (first to last offset change): \(Int(((last - start) * 1000).rounded())) ms")
+                }
+                #endif
                 self.scrollMotionTask = nil
                 self.onScrollMotion?(false)
             }
@@ -1032,6 +1154,12 @@ struct BoardViewportScrollProbe: UIViewRepresentable
         {
             scrollMotionTask?.cancel()
             scrollMotionTask = nil
+            if let scroll { applyGlide(to: scroll, enabled: false) }
+            if horizontal, memory?.horizontalScrollView === scroll {
+                memory?.horizontalScrollView = nil
+                memory?.isBoardScrolling = false
+                memory?.pendingWeekPosition = nil
+            }
             initialScrollTask?.cancel()
             initialScrollTask = nil
             returnToTopTask?.cancel()
@@ -1135,13 +1263,14 @@ struct BoardPinchState
 struct BoardZoomScrollBehavior: ScrollTargetBehavior
 {
     let panoramic: Bool         /* Board overview mode */
+    var allowsMultiListSwipe = false
 
 
     ///
     /// @fcn        BoardZoomScrollBehavior.updateTarget(_:context:)
     /// @brief      Apply column snapping only in standard board mode
-    /// @details    Delegates to SwiftUI's view-aligned behavior outside panoramic mode; panoramic
-    ///             scrolling retains its proposed target
+    /// @details    Allow momentum to cross multiple Week lists before aligning the destination.
+    ///             Keep automatic limits on other boards and free movement when zoomed out.
     ///
     /// @param[in,out] target   Proposed native scroll target, updated in place when the snapping
     ///                         rules apply
@@ -1151,10 +1280,9 @@ struct BoardZoomScrollBehavior: ScrollTargetBehavior
     ///
     func updateTarget(_ target: inout ScrollTarget, context: TargetContext)
     {
-        if !panoramic
-        {
-            ViewAlignedScrollTargetBehavior().updateTarget(&target, context: context)
-        }
+        guard !panoramic else { return }
+        ViewAlignedScrollTargetBehavior(limitBehavior: allowsMultiListSwipe ? .never : .automatic)
+            .updateTarget(&target, context: context)
     }
 }
 
@@ -1353,5 +1481,84 @@ struct WeekReturnButton: View {
         .accessibilityHint("Centers today’s list in Week")
         .accessibilityIdentifier("week.returnToToday")
         .onChange(of: target) { _, _ in start = .now }
+    }
+}
+
+
+///
+/// Board column stack
+///
+/// @section    Purpose
+///     Keep a standard seven-day Week mounted across page boundaries while virtualizing larger boards
+///
+struct BoardColumnStack<Content: View>: View {
+    let keepMounted: Bool
+    let spacing: CGFloat
+    @ViewBuilder let content: () -> Content
+
+    ///
+    /// @fcn        BoardColumnStack.body
+    /// @brief      Select the layout for a bounded Week or a larger workspace
+    /// @details    Both paths preserve the same page spacing and target identities
+    ///
+    /// @return     (some View) Horizontal columns
+    ///
+    var body: some View {
+        if keepMounted {
+            HStack(alignment: .top, spacing: spacing, content: content).scrollTargetLayout()
+        } else {
+            LazyHStack(alignment: .top, spacing: spacing, content: content).scrollTargetLayout()
+        }
+    }
+}
+
+
+///
+/// Week column slot
+///
+/// @section    Purpose
+///     Reserve fixed page geometry while preparing offscreen days in distance order
+///
+struct WeekColumnSlot<Content: View>: View {
+    let distance: Int
+    let memory: BoardViewportMemory
+    let viewportWidth: CGFloat
+    @ViewBuilder let content: () -> Content
+    @State private var ready = false
+
+    ///
+    /// @fcn        WeekColumnSlot.body
+    /// @brief      Mount the current page and neighbors before preparing distant days
+    /// @details    Give visible pages priority and space out offscreen work after scrolling settles
+    ///
+    /// @return     (some View) A stable scroll target with deferred offscreen content
+    ///
+    var body: some View {
+        if ready || abs(distance) <= 1 {
+            content().onAppear { if !ready { ready = true } }
+        } else {
+            Color.clear
+                .onGeometryChange(for: Bool.self) { proxy in
+                    let frame = proxy.frame(in: .named("WeekListsViewport"))
+                    return frame.width > 0 && viewportWidth > 0 && frame.maxX > -frame.width / 2
+                        && frame.minX < viewportWidth + frame.width / 2
+                } action: { nearby in
+                    if nearby { ready = true }
+                }
+                .task(id: distance) {
+                    let order = (abs(distance) - 2) * 2 + (distance < 0 ? 1 : 0)
+                    do {
+                        try await Task.sleep(for: .milliseconds(120 + order * 55))
+                        while memory.isBoardScrolling || memory.horizontalScrollView?.isTracking == true
+                            || memory.horizontalScrollView?.isDecelerating == true
+                            || CACurrentMediaTime() - memory.lastViewportActivity < 0.09 {
+                            try await Task.sleep(for: .milliseconds(80))
+                        }
+                        try Task.checkCancellation()
+                        memory.lastViewportActivity = CACurrentMediaTime()
+                        ready = true
+                    } catch { return }
+                }
+        }
     }
 }

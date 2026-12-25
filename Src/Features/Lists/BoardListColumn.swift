@@ -910,9 +910,11 @@ struct KanbanListView: View
                                 Color.clear.preference(key: BoardCardHeightPreferenceKey.self,
                                     value: [card.id: geometry.size.height])
                             }
-                            Color.clear.preference(
-                                key: BoardCardFramePreferenceKey.self,
-                                value: [card.id: geometry.frame(in: .global)])
+                            if draggedCardID != nil {
+                                Color.clear.preference(
+                                    key: BoardCardFramePreferenceKey.self,
+                                    value: [card.id: geometry.frame(in: .global)])
+                            }
                         }
                     }
                     .background
@@ -1054,9 +1056,11 @@ struct KanbanListView: View
                         GeometryReader
                         {
                             geometry in
-                            Color.clear.preference(
-                                key: BoardCardFramePreferenceKey.self,
-                                value: [card.id: geometry.frame(in: .global)])
+                            if draggedCardID != nil {
+                                Color.clear.preference(
+                                    key: BoardCardFramePreferenceKey.self,
+                                    value: [card.id: geometry.frame(in: .global)])
+                            }
                         }
                     }
                     .background

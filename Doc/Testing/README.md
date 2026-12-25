@@ -50,6 +50,20 @@ Test\run_developer_test_support.bat --plan
 
 Each native test has a 120-second execution allowance, and the per-command timeout defaults to 1800 seconds; use `--timeout SECONDS` for a deliberate change. No automatic retry hides a first failure. A native execution-allowance message stops the command before Xcode can restart into remaining tests; partial diagnostic/coverage extraction is attempted and never changes failure into success. A timeout terminates the command process group and fails the run. A retained result can be incomplete. Run profiles sequentially on a workstation to avoid resource contention.
 
+## TestFlight resource check
+
+Before every TestFlight release, run the weekly workload on the candidate revision from the repository root.
+
+```sh
+./Test/run_resource_health.sh weekly
+```
+
+- [ ] Check the printed output directory for a passing run and complete evidence. Resolve failed checks and rerun after relevant changes.
+- [ ] Review `performance.md` even when the run passes. Compare first and repeat Today and Week mounts, CPU, memory growth and the highest stack checkpoint. Investigate warnings and record the release decision.
+- [ ] Retain `performance.md` and `performance.json` with the candidate build and commit. Confirm suspected user-facing stalls or memory pressure on a dedicated physical device.
+
+The [resource suite](../../Test/Performance/README.md) uses a disposable simulator. This manual check complements the production gate and device acceptance below.
+
 ## Production release gate
 
 ```sh

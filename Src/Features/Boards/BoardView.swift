@@ -477,8 +477,6 @@ struct ContentView: View
     @State var boardBoundaryJumpRequest = 0                             /* Trigger distinguishing repeated boundary-navigation requests */
     @State var boardBoundaryJumpTarget:                                 /* Board boundary jump target                                   */
     BoardListReordering.BoardListBoundary?                              /* First or last list boundary requested for navigation         */
-    /// Last visible list identity sent through `onListViewed`
-    @State var lastReportedVisibleListID: Int?          /* Last centered list reported to the parent */
     /// Currently centered list identity
     @State var visibleListID: Int?      /* List identity currently centered in the viewport */
     /// List identity currently being dragged for reordering
@@ -574,7 +572,6 @@ struct ContentView: View
     }
 
     @State private var swipeDismissal = BoardSwipeDismissalState()
-    @State private var isBoardScrolling = false
     @State private var swipeUndo = ListSwipeUndo()
     @Environment(\.accessibilityReduceMotion) private var reduceSwipeMotion
 
@@ -1061,26 +1058,37 @@ struct ContentView: View
                                 ? max(14, (listArea.size.width - columnWidth * layoutListScale) / 2)
                                 : 14
 
+                                let weekPaging = showsWeekNavigation && presentation == .standard
+                                    && !usesFreeBoardScrolling && draggedListID == nil && draggedCardID == nil
+                                let keepMounted = showsWeekNavigation && lists.count <= 8
+                                let columns = Array(lists.enumerated()).filter {
+                                    !hidesCompletedDays || !isPastWeekDay($0.element.id)
+                                }
+                                let center = columns.firstIndex { $0.element.id == (boardTargetListID ?? visibleListID) } ?? 0
                                 ScrollViewReader
                                 {
                                     listProxy in
 
                                     ScrollView(.horizontal, showsIndicators: false)
                                     {
-                                        LazyHStack(
-                                            alignment: .top,
+                                        BoardColumnStack(
+                                            keepMounted: keepMounted,
                                             spacing: (presentation == .standard ? 17 : 12)
                                             * (usesFreeBoardScrolling ? layoutZoomScale : tabletScale)
                                         )
                                         {
-                                            ForEach(Array(lists.enumerated()).filter { pair in presentedLists.contains { $0.id == pair.element.id } }, id: \.element.id)
+                                            ForEach(columns, id: \.element.id)
                                             {
                                                 listIndex, list in
 
+                                                let date = dayDate(for: list.id)
                                                 let isToday = WeekDayHighlight.isToday(
-                                                    dayDate(for: list.id), now: todayHighlightDate,
+                                                    date, now: todayHighlightDate,
                                                     calendar: planningCalendarAccess?.document.calendar ?? .current)
-                                                ZStack
+                                                let distance = keepMounted
+                                                    ? (columns.firstIndex { $0.offset == listIndex } ?? center) - center : 0
+                                                WeekColumnSlot(distance: distance, memory: viewportMemory,
+                                                               viewportWidth: listArea.size.width)
                                                 {
                                                     KanbanListView(
                                                         list: list,
@@ -1264,14 +1272,16 @@ struct ContentView: View
                                                                 list.id, appearance: appearance, in: &lists)
                                                         },
                                                         showsListCounts: showsListCounts,
-                                                        isPastDay: isPastWeekDay(list.id),
+                                                        isPastDay: showsWeekNavigation && CompletedCardDisplay.isPastDay(
+                                                            date, now: todayHighlightDate,
+                                                            calendar: planningCalendarAccess?.document.calendar ?? .current),
                                                         isCurrentDay: isToday,
                                                         weekShortcuts: QuickListNavigation.weekShortcuts(
                                                             isWeek: showsWeekNavigation,
                                                             isToday: isToday, in: planningCalendarAccess?.library ?? []),
-                                                        isCenteredColumn: visibleListID == list.id,
-                                                        assignedDate: dayDate(for: list.id),
-                                                        datedTitle: dayDate(for: list.id).map
+                                                        isCenteredColumn: !isToday || visibleListID == list.id,
+                                                        assignedDate: date,
+                                                        datedTitle: date.map
                                                         {
                                                             PlanningDate.listTitle(list.title, on: $0)
                                                         },
@@ -1368,11 +1378,20 @@ struct ContentView: View
                                         }
 
                                         .frame(maxHeight: .infinity, alignment: .top)
-                                        .scrollTargetLayout()
                                         .background(
                                             BoardViewportScrollProbe(
                                                 memory: viewportMemory, key: "horizontal", horizontal: true,
-                                                onScrollMotion: { isBoardScrolling = $0 }))
+                                                weekGlide: weekPaging && !reducesMotion,
+                                                onScrollMotion: { moving in
+                                                    viewportMemory.isBoardScrolling = moving
+                                                    if !moving {
+                                                        viewportMemory.settleWeekPosition($visibleListID,
+                                                            validIDs: weekPaging ? columns.map { $0.element.id } : [])
+                                                    }
+                                                    if !moving && !swipeDismissal.pending.isEmpty {
+                                                        swipeDismissal.settle(isScrolling: false)
+                                                    }
+                                                }))
                                     }
 
                                     .overlay {
@@ -1387,9 +1406,10 @@ struct ContentView: View
                                         if let current = visibleListID, !ids.contains(current) { visibleListID = ids.first }
                                     }
                                     .contentMargins(.horizontal, horizontalInset, for: .scrollContent)
-                                    .scrollTargetBehavior(BoardZoomScrollBehavior(panoramic: usesFreeBoardScrolling))
+                                    .scrollTargetBehavior(BoardZoomScrollBehavior(panoramic: usesFreeBoardScrolling,
+                                                                                  allowsMultiListSwipe: weekPaging))
                                     .scrollPosition(
-                                        id: $visibleListID,
+                                        id: weekPaging ? viewportMemory.weekPosition($visibleListID) : $visibleListID,
                                         anchor: presentation == .standard && !isPanoramic ? .center : .leading
                                     )
                                     .scrollDisabled(draggedListID != nil || boardPinch.active)
@@ -1444,14 +1464,16 @@ struct ContentView: View
                                             {
                                                 $0.id == listID
                                             }),
-                                        listID != lastReportedVisibleListID
+                                        listID != viewportMemory.lastReportedVisibleListID
                                         else
                                         {
                                             return
                                         }
 
-                                        swipeDismissal.left(lastReportedVisibleListID, for: listID)
-                                        lastReportedVisibleListID = listID
+                                        if !swipeDismissal.potentiallyExposed.isEmpty {
+                                            swipeDismissal.left(viewportMemory.lastReportedVisibleListID, for: listID)
+                                        }
+                                        viewportMemory.lastReportedVisibleListID = listID
 
                                         onListViewed(listID)
                                     }
@@ -1816,18 +1838,14 @@ struct ContentView: View
 
                 viewportMemory.scheduleSave()
             }
-            .onChange(of: isBoardScrolling)
+            .task(id: swipeDismissal.pending)
             {
-                _, scrolling in
-                swipeDismissal.settle(isScrolling: scrolling)
-            }
-            .task(id: lastReportedVisibleListID)
-            {
+                guard !swipeDismissal.pending.isEmpty else { return }
                 // Programmatic jumps may not enter native dragging/deceleration
                 do { try await Task.sleep(for: .milliseconds(200)) }
                 catch { return }
                 guard !Task.isCancelled else { return }
-                swipeDismissal.settle(isScrolling: isBoardScrolling)
+                swipeDismissal.settle(isScrolling: viewportMemory.isBoardScrolling)
             }
             .onChange(of: visibleListID)
             {

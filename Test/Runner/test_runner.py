@@ -66,6 +66,60 @@ class RunnerTests(unittest.TestCase):
 
 
     ################################################################################################
+    # @fcn        test_resource_headroom
+    # @brief      Verify device allowance, teardown recovery and simulator fallback.
+    # @details    Keep missing observations distinct from a zero allowance on hardware.
+    #
+    # @return     (None)
+    ################################################################################################
+    def test_resource_headroom(self) -> None:
+
+        log = """PLRESOURCE navigation 2 before 104857600 104857600
+PLRESOURCE navigation 2 after 83886080 20971520
+PLRESOURCE weekLayout 12 before 104857600 209715200
+PLPERF quick weekLayout 12 250 120 110 120
+PLRESOURCE weekLayout 12 after 125829120 104857600
+PLFREE 1048576000
+PLBYTES calendar 100 1048576"""
+        report = qa.performance.summarize(log, "quick")
+        self.assertEqual(qa.performance.assess(1100000, 1008 * 1024), "fail")
+        rows = report["resources"]["checks"]
+        self.assertEqual(rows["iOS estimate"]["percent"], 80)
+        self.assertEqual(rows["iOS estimate"]["status"], "watch")
+        self.assertEqual(rows["Sampled footprint"]["value"], 120)
+        self.assertEqual(rows["Net after UI teardown"]["value"], -20)
+        self.assertEqual(rows["UI mount"]["status"], "over")
+        self.assertEqual(rows["Largest sample vs free space"]["percent"], 0.1)
+        zero = qa.performance.summarize(log.replace("80 20971520", "80 0"), "quick")
+        self.assertEqual(zero["resources"]["checks"]["iOS estimate"]["margin"], 0)
+        simulator = qa.performance.summarize("PLRESOURCE navigation 2 before 104857600 -1", "quick")
+        self.assertNotIn("iOS estimate", simulator["resources"]["checks"])
+        self.assertIn("Incomplete footprint observations navigation/2", simulator["errors"])
+        slower = qa.performance.summarize(log.replace("250 120", "350 170"), "quick", report)
+        self.assertTrue(any("medianMS increased" in w for w in slower["resources"]["warnings"]))
+
+
+    ################################################################################################
+    # @fcn        test_week_paging_report
+    # @brief      Separate page transition gaps from initial Week layout time.
+    # @details    Verify both directions and reject missing or duplicated page evidence.
+    #
+    # @return     (None)
+    ################################################################################################
+    def test_week_paging_report(self) -> None:
+
+        pages = [*range(1, 7), *range(5, -1, -1)]
+        log = "PLPAGEMOUNT 425\n" + "\n".join(f"PLPAGE {i} 16.7" for i in pages)
+        result = qa.performance.summarize(log, "weekly")
+        self.assertNotIn("Incomplete Week paging measurements", result["errors"])
+        self.assertEqual(result["frames"]["paging"]["worstMS"], 16.7)
+        slow = qa.performance.summarize(log.replace("PLPAGE 6 16.7", "PLPAGE 6 90"), "weekly")
+        self.assertTrue(any("Week paging" in w for w in slow["resources"]["warnings"]))
+        partial = qa.performance.summarize(log.replace("PLPAGE 6 16.7", ""), "weekly")
+        self.assertIn("Incomplete Week paging measurements", partial["errors"])
+
+
+    ################################################################################################
     # @fcn        test_performance_selection_and_delta
     # @brief      Verify performance selection and delta.
     # @details    Expect RuntimeError for the rejected input.

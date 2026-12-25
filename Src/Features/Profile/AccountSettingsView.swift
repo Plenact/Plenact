@@ -664,6 +664,13 @@ struct AccountSettingsView: View
                     if !isFirstRunProfile
                     {
                         Section("Routine") { YourRoutineButton() }
+                        #if DEBUG
+                        Section {
+                            NavigationLink { ContinuitySettingsView() } label: {
+                                Label("Plenact Cloud", systemImage: "icloud")
+                            }
+                        }
+                        #endif
                         Section("Context") { contextFields }
                     }
                     if !isFirstRunProfile && scrollDataWithProfile
@@ -1044,3 +1051,50 @@ struct TodayFocusSettingsSection: View
         }
     }
 }
+
+
+#if DEBUG
+///
+/// Local development tools for private workspace continuity
+///
+/// @section    Purpose
+///     Separate connection state from synthetic identity checks and keep live actions disabled
+///
+private struct ContinuitySettingsView: View
+{
+    @State private var history: [String] = []
+
+    ///
+    /// @fcn        ContinuitySettingsView.body
+    /// @brief      Show offline readiness without starting a network session
+    /// @details    Keep diagnostic results for the lifetime of the page
+    ///
+    /// @return     (some View) Development controls
+    ///
+    var body: some View {
+        Form {
+            Section("Connection") {
+                LabeledContent("Status", value: "Not connected")
+                LabeledContent("Last sync", value: "Never")
+                Toggle("Synchronization", isOn: .constant(false)).disabled(true)
+                Button("Sync now") {}.disabled(true)
+                DisclosureGroup("Connection details") {
+                    Text("Development preview • Model 1.2. Private account sync is unavailable. No data is sent.")
+                }
+            }
+            Section("Local checks") {
+                Button("Check Card identity") {
+                    let passed = (try? ContinuityCardIndex.checkLocalIdentity()) == true
+                    history.insert(Date.now.formatted(date: .omitted, time: .standard) +
+                                   (passed ? " • Card identity preserved" : " • Identity check failed"), at: 0)
+                    history = Array(history.prefix(10))
+                }
+                Text("Uses a sample Card. Your plans stay unchanged.").font(.footnote)
+                ForEach(history.indices, id: \.self) { Text(history[$0]) }
+            }
+            Section("Synchronization history") { Text("No cloud activity yet.") }
+        }
+        .navigationTitle("Plenact Cloud")
+    }
+}
+#endif

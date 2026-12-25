@@ -19,6 +19,52 @@ import XCTest
 final class StrikePlanTests: XCTestCase
 {
     ///
+    /// @fcn        StrikePlanTests.testPortableStrikePlans
+    /// @brief      Export saved synthetic objectives and a qualified link for desktop preview
+    /// @details    Reopen isolated storage and require stable bytes without changes to the original
+    ///
+    /// @return     (Void) Reports assertions to XCTest
+    ///
+    /// @throws     Invalid storage, identity or preview data
+    ///
+    func testPortableStrikePlans() throws {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let day = "2026-10-24"
+        let owner = UUID()
+        let stamp = Date(timeIntervalSince1970: 1792843200)
+        let card = KanbanCard(id: 155, word: "Workshop", listTitle: "Today", createdAt: stamp)
+        let source = PlanningSearchResult(weekKey: nil, collectionID: owner, collectionTitle: "Ideas",
+                                          listID: 1, listTitle: "Today", card: card)
+        let first = StrikeObjective(id: try XCTUnwrap(UUID(uuidString: "a0000000-0000-4000-8000-000000000008")),
+                                    title: "Walk • café", importance: 3, outcome: .completed)
+        let second = StrikeObjective(id: try XCTUnwrap(UUID(uuidString: "a0000000-0000-4000-8000-000000000009")),
+                                     title: "Workshop", importance: 1, origin: first.id,
+                                     link: DailyPlanPriority(source), outcome: .missed, note: "Plans changed")
+        try StrikeBook.save([first, second], day: day, replacing: [], to: defaults)
+        let book = try StrikeBook.load(from: defaults)
+        XCTAssertThrowsError(try book.portablePlans { _ in nil })
+        let collection = try XCTUnwrap(UUID(uuidString: "20000000-0000-4000-8000-000000000002"))
+        let portable = try XCTUnwrap(UUID(uuidString: "20000000-0000-4000-8000-000000000004"))
+        let data = try book.portablePlans { link in
+            guard link.ownerID == owner, link.cardID == 155, link.sourceCreatedAt == stamp else { return nil }
+            return (collection, portable)
+        }
+        XCTAssertEqual(try StrikeBook.load(from: defaults), book)
+        XCTAssertEqual(try book.portablePlans { _ in (collection, portable) }, data)
+        let plans = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [[String: Any]])
+        let rows = try XCTUnwrap(plans.first?["objectives"] as? [[String: Any]])
+        XCTAssertEqual(rows.compactMap { $0["title"] as? String }, [first.title, second.title])
+        XCTAssertThrowsError(try StrikeBook(days: ["2026-02-30": []]).portablePlans { _ in nil })
+        let attachment = XCTAttachment(data: data, uniformTypeIdentifier: "public.json")
+        attachment.name = "StrikePlans.json"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+
+    ///
     /// @fcn        StrikePlanTests.testSettingsAndRollback
     /// @brief      Verify the default and first-run profile preset
     /// @details    A canceled settings transaction retains the previous options

@@ -383,3 +383,215 @@ enum MigrationIdentityStore
         try data.write(to: url, options: [.atomic, .completeFileProtection])
     }
 }
+
+
+///
+/// Bind native Cards to portable identities in one private workspace
+///
+/// @section    Purpose
+///     Keep active assignments separate from the append-only migration journal. Only explicit
+///     moves change a binding. Callers must supply a verified workspace before any live use.
+///
+struct ContinuityCardIndex: Codable
+{
+    let workspace: UUID
+    private(set) var entries: [MigrationIdentityEntry] = []
+
+    ///
+    /// @fcn        ContinuityCardIndex.init(workspace:)
+    /// @brief      Start an empty workspace-specific index
+    /// @details    No local profile name participates in the namespace
+    ///
+    /// @param[in]  workspace  Expected private workspace
+    ///
+    /// @return     (ContinuityCardIndex) Empty bindings
+    ///
+    init(workspace: UUID) {
+        self.workspace = workspace
+    }
+
+
+    ///
+    /// @fcn        ContinuityCardIndex.source(owner:id:created:)
+    /// @brief      Qualify a numeric Card using the existing migration convention
+    /// @details    Reject unknown creation times until a legacy identity is verified
+    ///
+    /// @param[in]  owner    Native collection identity
+    /// @param[in]  id       Native Card number
+    /// @param[in]  created  Original creation instant
+    ///
+    /// @return     (MigrationSourceIdentity) Stable local source
+    ///
+    /// @throws     Missing or invalid creation time
+    ///
+    static func source(owner: UUID, id: Int, created: Date?) throws -> MigrationSourceIdentity {
+        guard let time = created?.timeIntervalSinceReferenceDate, time.isFinite else {
+            throw MigrationIdentityJournal.Failure.invalidSource
+        }
+        return MigrationSourceIdentity(recordType: "card", owner: owner.uuidString.lowercased(),
+                                       legacyID: String(id), discriminator: String(time))
+    }
+
+
+    ///
+    /// @fcn        ContinuityCardIndex.bind(_:portable:)
+    /// @brief      Reuse the exact saved binding or reserve a new UUID
+    /// @details    Accept an existing verified portable identity only when unambiguous
+    ///
+    /// @param[in]  source    Owner-qualified Card
+    /// @param[in]  portable  Optional existing identity for this workspace
+    ///
+    /// @return     (UUID) Portable Card identity
+    ///
+    /// @throws     Conflicting or invalid binding
+    ///
+    mutating func bind(_ source: MigrationSourceIdentity, portable: UUID? = nil) throws -> UUID {
+        try Self.validate(source)
+        if let entry = entries.first(where: { $0.source == source }) {
+            guard portable == nil || portable == entry.target else { throw MigrationIdentityJournal.Failure.conflictingWrite }
+            return entry.target
+        }
+        let target = portable ?? UUID()
+        guard target != workspace, target.uuidString != "00000000-0000-0000-0000-000000000000", !entries.contains(where: { $0.target == target }) else {
+            throw MigrationIdentityJournal.Failure.conflictingWrite
+        }
+        entries.append(MigrationIdentityEntry(source: source, target: target))
+        return target
+    }
+
+
+    ///
+    /// @fcn        ContinuityCardIndex.move(_:from:to:)
+    /// @brief      Preserve one Card identity across an explicit collection transfer
+    /// @details    Reject a stale original or occupied destination before changing the index
+    ///
+    /// @param[in]  target  Expected portable identity
+    /// @param[in]  from    Current qualified source
+    /// @param[in]  to      Destination using its new local number
+    ///
+    /// @return     (Void) Replace one binding
+    ///
+    /// @throws     Stale or conflicting move
+    ///
+    mutating func move(_ target: UUID, from: MigrationSourceIdentity, to: MigrationSourceIdentity) throws {
+        try Self.validate(to)
+        guard let i = entries.firstIndex(where: { $0.target == target && $0.source == from }),
+              from.discriminator == to.discriminator,
+              !entries.contains(where: { $0.source == to && $0.target != target }) else {
+            throw MigrationIdentityJournal.Failure.conflictingWrite
+        }
+        entries[i] = MigrationIdentityEntry(source: to, target: target)
+    }
+
+
+    ///
+    /// @fcn        ContinuityCardIndex.validate(_:)
+    /// @brief      Verify the owner, local number and creation key
+    /// @details    Accept only canonical migration source representations
+    ///
+    /// @param[in]  source  Candidate local identity
+    ///
+    /// @return     (Void) Validated Card identity
+    ///
+    /// @throws     Noncanonical source
+    ///
+    private static func validate(_ source: MigrationSourceIdentity) throws {
+        guard let owner = UUID(uuidString: source.owner), let number = Int(source.legacyID),
+              let time = Double(source.discriminator ?? ""), time.isFinite,
+              try Self.source(owner: owner, id: number, created: Date(timeIntervalSinceReferenceDate: time)) == source else {
+            throw MigrationIdentityJournal.Failure.invalidSource
+        }
+    }
+
+
+    ///
+    /// @fcn        ContinuityCardIndex.restore(_:workspace:)
+    /// @brief      Verify a persisted index before accepting any of its identities
+    /// @details    Reject wrong workspaces, duplicate sources and duplicate targets
+    ///
+    /// @param[in]  data       Encoded index
+    /// @param[in]  workspace  Expected private workspace
+    ///
+    /// @return     (Self) Validated bindings
+    ///
+    /// @throws     Corrupt or mismatched index
+    ///
+    static func restore(_ data: Data, workspace: UUID) throws -> Self {
+        let index = try JSONDecoder().decode(Self.self, from: data)
+        guard index.workspace == workspace, Set(index.entries.map(\.source)).count == index.entries.count,
+              Set(index.entries.map(\.target)).count == index.entries.count,
+              !index.entries.contains(where: { $0.target == workspace || $0.target.uuidString == "00000000-0000-0000-0000-000000000000" }) else {
+            throw MigrationIdentityJournal.Failure.corrupt
+        }
+        for entry in index.entries { try validate(entry.source) }
+        return index
+    }
+
+
+    ///
+    /// @fcn        ContinuityCardIndex.card(for:)
+    /// @brief      Read an already bound Strike Plan link without allocating an identity
+    /// @details    Unknown or stale links return nil so callers can block the export
+    ///
+    /// @param[in]  link  Native priority reference
+    ///
+    /// @return     (UUID?) Existing portable Card identity
+    ///
+    func card(for link: DailyPlanPriority) -> UUID? {
+        guard let source = try? Self.source(owner: link.ownerID, id: link.cardID, created: link.sourceCreatedAt) else {
+            return nil
+        }
+        return entries.first { $0.source == source }?.target
+    }
+
+
+    ///
+    /// @fcn        ContinuityCardIndex.save(at:expected:)
+    /// @brief      Write one private index only against its original disk snapshot
+    /// @details    Serialize local callers on the main actor and reject lost identities
+    ///
+    /// @param[in]  url       Private file reserved for this workspace
+    /// @param[in]  expected  Previously read bytes or nil for a new file
+    ///
+    /// @return     (Void) Replace the index atomically
+    ///
+    /// @throws     Stale, malformed or unreadable state
+    ///
+    @MainActor
+    func save(at url: URL, expected: Data?) throws {
+        guard try MigrationIdentityStore.read(at: url) == expected else {
+            throw MigrationIdentityJournal.Failure.conflictingWrite
+        }
+        let bytes = try JSONEncoder().encode(self)
+        guard bytes.count <= 32 * 1024 * 1024 else { throw MigrationIdentityJournal.Failure.corrupt }
+        _ = try Self.restore(bytes, workspace: workspace)
+        if let expected {
+            let original = try Self.restore(expected, workspace: workspace)
+            guard Set(original.entries.map(\.target)).isSubset(of: Set(entries.map(\.target))) else {
+                throw MigrationIdentityJournal.Failure.conflictingWrite
+            }
+        }
+        try bytes.write(to: url, options: [.atomic, .completeFileProtection])
+    }
+
+
+    ///
+    /// @fcn        ContinuityCardIndex.checkLocalIdentity
+    /// @brief      Exercise a synthetic Card without reading personal plans
+    /// @details    Reopen encoded state and transfer the Card to a second collection
+    ///
+    /// @return     (Bool) Whether the original UUID survived
+    ///
+    /// @throws     Invalid synthetic identity or data
+    ///
+    static func checkLocalIdentity() throws -> Bool {
+        let stamp = Date(timeIntervalSince1970: 1792843200)
+        let first = try source(owner: UUID(), id: 1, created: stamp)
+        let second = try source(owner: UUID(), id: 2, created: stamp)
+        var index = Self(workspace: UUID())
+        let id = try index.bind(first)
+        try index.move(id, from: first, to: second)
+        var saved = try restore(JSONEncoder().encode(index), workspace: index.workspace)
+        return try saved.bind(second) == id
+    }
+}

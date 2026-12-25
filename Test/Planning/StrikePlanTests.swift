@@ -19,6 +19,54 @@ import XCTest
 final class StrikePlanTests: XCTestCase
 {
     ///
+    /// @fcn        StrikePlanTests.testContinuityCardIdentity
+    /// @brief      Preserve the same portable UUID through native edits and a collection move
+    /// @details    Check owner collisions, stale moves, imported bindings and disk recovery
+    ///
+    /// @return     (Void) Reports assertions to XCTest
+    ///
+    /// @throws     Invalid identity or storage failure
+    ///
+    func testContinuityCardIdentity() throws {
+        let workspace = UUID()
+        let owner = UUID()
+        let stamp = Date(timeIntervalSince1970: 1792843200)
+        var card = KanbanCard(id: 12, word: "Lunch", listTitle: "Today", createdAt: stamp)
+        let source = try ContinuityCardIndex.source(owner: owner, id: card.id, created: card.createdAt)
+        var index = ContinuityCardIndex(workspace: workspace)
+        var journal = MigrationIdentityJournal()
+        let id = try journal.resolve(source)
+        XCTAssertEqual(try index.bind(source, portable: id), id)
+        card.word = "Lunch with Percy"
+        let edited = try ContinuityCardIndex.source(owner: owner, id: card.id, created: card.createdAt)
+        XCTAssertEqual(try index.bind(edited), id)
+        let other = try ContinuityCardIndex.source(owner: UUID(), id: 12, created: stamp)
+        XCTAssertThrowsError(try index.bind(other, portable: id))
+        XCTAssertNotEqual(try index.bind(other), id)
+        XCTAssertThrowsError(try index.move(id, from: source, to: other))
+        let next = try ContinuityCardIndex.source(owner: UUID(), id: 22, created: stamp)
+        try index.move(id, from: source, to: next)
+        XCTAssertThrowsError(try index.move(id, from: source, to: other))
+        let path = FileManager.default.temporaryDirectory.resolvingSymlinksInPath().appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: path) }
+        try index.save(at: path, expected: nil)
+        XCTAssertThrowsError(try index.save(at: path, expected: nil))
+        let bytes = try Data(contentsOf: path)
+        XCTAssertThrowsError(try ContinuityCardIndex(workspace: workspace).save(at: path, expected: bytes))
+        XCTAssertEqual(try Data(contentsOf: path), bytes)
+        var reopened = try ContinuityCardIndex.restore(bytes, workspace: workspace)
+        XCTAssertEqual(try reopened.bind(next), id)
+        XCTAssertThrowsError(try reopened.bind(next, portable: UUID()))
+        XCTAssertThrowsError(try ContinuityCardIndex.restore(bytes, workspace: UUID()))
+        XCTAssertThrowsError(try ContinuityCardIndex.restore(Data(), workspace: workspace))
+        XCTAssertThrowsError(try ContinuityCardIndex.source(owner: owner, id: 12, created: nil))
+        let reused = try ContinuityCardIndex.source(owner: owner, id: 12, created: stamp.addingTimeInterval(1))
+        XCTAssertNotEqual(try reopened.bind(reused), id)
+        XCTAssertTrue(try ContinuityCardIndex.checkLocalIdentity())
+    }
+
+
+    ///
     /// @fcn        StrikePlanTests.testPortableStrikePlans
     /// @brief      Export saved synthetic objectives and a qualified link for desktop preview
     /// @details    Reopen isolated storage and require stable bytes without changes to the original
@@ -47,9 +95,14 @@ final class StrikePlanTests: XCTestCase
         XCTAssertThrowsError(try book.portablePlans { _ in nil })
         let collection = try XCTUnwrap(UUID(uuidString: "20000000-0000-4000-8000-000000000002"))
         let portable = try XCTUnwrap(UUID(uuidString: "20000000-0000-4000-8000-000000000004"))
+        let workspace = try XCTUnwrap(UUID(uuidString: "20000000-0000-4000-8000-000000000001"))
+        var index = ContinuityCardIndex(workspace: workspace)
+        let key = try ContinuityCardIndex.source(owner: owner, id: card.id, created: card.createdAt)
+        _ = try index.bind(key, portable: portable)
+        let saved = try ContinuityCardIndex.restore(JSONEncoder().encode(index), workspace: workspace)
         let data = try book.portablePlans { link in
-            guard link.ownerID == owner, link.cardID == 155, link.sourceCreatedAt == stamp else { return nil }
-            return (collection, portable)
+            guard link.ownerID == owner, let target = saved.card(for: link) else { return nil }
+            return (collection, target)
         }
         XCTAssertEqual(try StrikeBook.load(from: defaults), book)
         XCTAssertEqual(try book.portablePlans { _ in (collection, portable) }, data)

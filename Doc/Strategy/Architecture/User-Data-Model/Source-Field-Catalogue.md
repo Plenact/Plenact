@@ -1,4 +1,6 @@
-# Current Swift source coverage
+# Model 1.0 Swift source coverage
+
+For the latest comparison see the [1.2 source inventory](Contracts/1.2/source-index.json) and [mapping notes](Version-1.2.md). The counts below describe the frozen baseline.
 
 **Supported User Data Model versions:** 1.0; Version 0 is historical reference only.
 **Status:** Final specification. Application/API integration is tracked separately.

@@ -72,6 +72,57 @@ Fixed dates, data patterns and deterministic item IDs make runs repeatable. Isol
 
 Additional selectors cover rejected writes, interrupted saves, daylight saving time, pinned zones, lifecycle policy, routine changes and navigation. The longer workloads exercise a 1,000-item Step chain, repeated routine application and repeated opening and closing of a Week Card. Notification requests are planned in memory. The suite never delivers them.
 
+## Resource Health dashboard
+
+Open `ResourceHealth.html` in the numbered output directory. The charts and measurements are embedded and work offline with JavaScript enabled. The Markdown and JSON links require their sibling files. Only open trusted reports. Keep the folder local since the raw simulator log can include system paths.
+
+- Read the test verdict and review flags separately. Missing evidence is unavailable. The resource verdict is independent of manual release approval. Simulator budgets are provisional. Investigate a repeated concern on hardware.
+- Compare first, median and maximum layouts. The median includes the first presentation. Navigation intervals include controller replacement and memory warnings. They do not measure individual toolbar taps. Memory points are post-layout samples in log order. A leak diagnosis needs longer testing.
+- Choose a metric and comparison run in Build history. Earlier passing reports are ordered by file modification time. Workload, Xcode, runtime, host architecture and device type must match. Both original reports and local summaries are discovered automatically. Dirty builds include local edits and cannot be reconstructed exactly from their commit alone.
+- The comparison table highlights increases of at least 25% plus 20 ms or 32 MiB for positive prior timing or memory measurements. Disk space comparisons are informational. This exploratory comparison never overrides the runner's warnings or verdict.
+- Review the local sync evidence separately from real device, server and Windows acceptance. For production and developer runs the dashboard describes the resource portion only. The main release report remains authoritative.
+
+Rebuild an existing dashboard without rerunning tests from PlenactiOS.
+
+```sh
+python3 -B Test/Runner/dashboard.py Test/out_0005
+```
+
+### Local history and review priority
+
+Rendering a numbered run also saves a compact JSON measurement in ignored `Test/.resource-history/`. It includes capture time, build, revision, local edit flag, toolchain, workload, CPU, memory, stack, rendering and available local database results. Raw logs, attachments and absolute baseline paths stay out of the summary. Rebuilding the same report replaces its summary. Reusing a folder name for a later run creates a separate measurement.
+
+Deleting numbered outputs leaves those measurements available for trends and automatic baselines. Keep full folders for diagnostics and replays. To clear local history remove the summary folder and any numbered reports you no longer need. CI runners need their own retained files to show prior runs.
+
+Review priority is independent of the runner verdict. The highest applicable level wins.
+
+| Priority | Meaning |
+|---|---|
+| Healthy | Passing run within review thresholds |
+| Monitor | Budget watch, stack monitor, other advisory or observations only |
+| Investigate | Stack investigation, baseline regression or navigation interval above 250 ms |
+| Warning | Provisional resource budget reached or exceeded, or Week paging gap flagged |
+| Critical | Failed run, failed stack check or missing or failed required synchronization evidence |
+
+Only compatible passing measurements qualify for comparison. A Warning can accompany a passing run. Inspect it before release. A simulator interval alone cannot establish a device stall.
+
+## Compare an earlier Git revision
+
+A replay measures old code under the current environment. Review the revision before running it. Check whether its benchmark, workload, test fixture or instrumentation differs from the current version. Older commits may require a compatible Xcode or may predate the runner. For a clean comparison use the same machine and run each revision repeatedly under similar load.
+
+```sh
+scratch="$(mktemp -d)"
+git worktree add --detach "$scratch/benchmark" 72fba73a
+(cd "$scratch/benchmark" && ./Test/run_resource_health.sh weekly)
+python3 -B Test/Runner/dashboard.py Test/out_0005 --replay "$scratch/benchmark/Test/out_0001"
+```
+
+Replace both output names with the actual directories. The dashboard retains a copy of that clean passing JSON in the current report's `replays/` folder. Select Git replay in Compare with. Replays stay separate from the chronological chart. Retain any additional logs you need before removing the disposable worktree with `git worktree remove "$scratch/benchmark"`. No force flag is needed. A different replay of the same revision requires a separate destination report.
+
+## Weekly synchronization evidence
+
+The weekly tier runs the [local synchronization suite](../CloudSync/README.md) before booting the simulator. It verifies all eight results and 10,000 writes. The overall status includes failures from either suite. Inspect `cloud-sync.log`, `cloud-sync/report.md` and `cloud-sync/report.json` in the same numbered directory. Quick, nightly, endurance, limits, device-log analysis and plan previews skip this step. Scheduled and manually dispatched weekly GitHub runs prepare the dependencies and include both reports in the job summary.
+
 ## Before release
 
 Use an isolated physical test device for a short confirmation after changes to rendering, launch, persistence or notification delivery. Use a synthetic profile, record the build, OS and device, then cold-launch, visit Week from the toolbar, Today’s Focus and Day, open a complex Card and Note, add with the keyboard visible, background and resume, and verify after relaunch. Use Instruments for actual launch time, frame hitches, allocations and leaks. Device limits, true low-memory termination, real power loss and live notification delivery require separate evidence. Keep raw device diagnostics out of source control.

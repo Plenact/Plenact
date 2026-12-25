@@ -27,6 +27,14 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
+      - name: Prepare local weekly synchronization checks
+        if: inputs.workload == 'weekly' || github.event.schedule == '25 6 * * 0'
+        run: |
+          if ! command -v php >/dev/null; then brew install php; fi
+          php -r 'exit(extension_loaded("pdo_sqlite") ? 0 : 1);'
+          python3 -m venv "$RUNNER_TEMP/model-venv"
+          "$RUNNER_TEMP/model-venv/bin/python" -m pip install -r Tools/UserDataModel/requirements.txt
+          echo "VIRTUAL_ENV=$RUNNER_TEMP/model-venv" >> "$GITHUB_ENV"
       - name: Exercise a disposable simulator
         env:
           WORKLOAD: ${{ inputs.workload || (github.event.schedule == '25 6 * * 0' && 'weekly' || 'nightly') }}
@@ -34,6 +42,6 @@ jobs:
       - name: Show aggregate measurements
         if: always()
         run: |
-          for report in Test/out_*/performance.md; do
+          for report in Test/out_*/performance.md Test/out_*/cloud-sync/report.md; do
             if [ -f "$report" ]; then cat "$report" >> "$GITHUB_STEP_SUMMARY"; fi
           done

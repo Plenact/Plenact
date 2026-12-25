@@ -14,7 +14,7 @@ from __future__ import annotations
 # ==================================================================================================
 # Imports & Globals
 # ==================================================================================================
-import argparse, json, platform, plistlib, shutil, sys
+import argparse, json, platform, plistlib, shutil, sys, time
 from pathlib import Path
 
 
@@ -90,10 +90,13 @@ def main() -> int:
         out = qa.allocate(qa.TEST)
         report["status"] = "OBSERVATIONS ONLY"
         perf.save(out, report)
+        print(out / 'ResourceHealth.html')
         print(out / "performance.md", *report["resources"]["warnings"], *report["errors"], sep="\n")
         return int(bool(report["errors"]))
     selected = perf.selection(qa.inventory())
     if args.plan:
+        if args.level == "weekly":
+            print("Local cloud sync regression (8 categories, 10000 writes)")
         print(args.level, perf.LEVELS[args.level], *[t["id"] for t in selected], sep="\n")
         return 0
     out = qa.allocate(qa.TEST)
@@ -104,7 +107,14 @@ def main() -> int:
     metadata = {}
     previous = None
     derived = out / "DerivedData"
+    cloud = None
     try:
+        if args.level == "weekly":
+            try:
+                cloud = qa.check_cloud(run)
+            except Exception as exc:
+                cloud = "FAILED (see cloud-sync.log)"
+                errors.append(f"Cloud sync regression failed — {exc}")
         if shutil.disk_usage(out).free < 8 * 1024**3:
             raise RuntimeError("Less than 8 GiB available for build and disposable simulator")
         metadata["xcode"] = run.command("xcode", ["xcodebuild", "-version"]).strip()
@@ -135,20 +145,12 @@ def main() -> int:
             or max(available, key=lambda r: tuple(map(int, r["version"].split("."))))["identifier"]
         )
         metadata.update(runtime=runtime, deviceType=args.device_type)
-        candidates = (
-            [args.baseline]
-            if args.baseline
-            else sorted(
-                qa.TEST.glob("out_*/performance.json"),
-                key=lambda p: p.stat().st_mtime,
-                reverse=True,
-            )
-        )
-        for path in candidates:
-            baseline = json.loads(path.read_text())
+        candidates = ([(args.baseline, json.loads(args.baseline.read_text()))] if args.baseline
+                      else perf.dashboard.peers(qa.TEST, time.time_ns(), []))
+        for path, baseline in candidates:
             if (
-                baseline["status"] != "PASSED"
-                or baseline["level"] != args.level
+                baseline.get("status") != "PASSED" or baseline.get("severity") == "Critical"
+                or baseline.get("level") != args.level
                 or any(
                     metadata[k] != baseline.get("environment", {}).get(k)
                     for k in ("xcode", "host", "runtime", "deviceType")
@@ -161,6 +163,7 @@ def main() -> int:
                 continue
             previous = baseline
             metadata["baseline"] = str(path)
+            metadata["baselineRun"] = baseline.get("run", path.parent.name)
             break
         device = run.command(
             "create",
@@ -253,9 +256,12 @@ def main() -> int:
         report = perf.summarize(
             log.read_text(errors="replace") if log.exists() else "", args.level, previous
         )
+        if cloud:
+            report["cloudSync"] = cloud
         report["errors"].extend(errors)
         report.update(environment=metadata, status="FAILED" if report["errors"] else "PASSED")
         perf.save(out, report)
+        print(out / 'ResourceHealth.html')
         for warning in report["resources"]["warnings"]:
             print("RESOURCE REVIEW", warning)
         qa.dump(out / "steps.json", run.steps)

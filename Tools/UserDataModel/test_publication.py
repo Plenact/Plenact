@@ -83,8 +83,9 @@ class PublicationTests(unittest.TestCase):
                 self.assertFalse(
                     any("node_modules" in n or "__pycache__" in n for n in archive.namelist())
                 )
+                self.assertFalse(any("1.2" in n or "1.1" in n for n in archive.namelist()))
                 text = archive.read(
-                    "Doc/Strategy/Architecture/User-Data-Model/Source-Field-Catalogue.md"
+                    "Doc/User-Data-Model/Source-Field-Catalogue.md"
                 ).decode()
                 self.assertIn("blob/user-data-model-v1.0/Src/", text)
             with self.assertRaises(ContractError):
@@ -107,9 +108,15 @@ class PublicationTests(unittest.TestCase):
             with zipfile.ZipFile(original) as source, zipfile.ZipFile(damaged, "w") as output:
                 for name in source.namelist():
                     content = source.read(name)
-                    if name == "Doc/Strategy/Architecture/User-Data-Model/README.md":
+                    if name == "Doc/User-Data-Model/README.md":
                         content += b"changed"
                     output.writestr(name, content)
+            with self.assertRaises(ContractError):
+                verify_package(damaged)
+            with zipfile.ZipFile(original) as source, zipfile.ZipFile(damaged, "w") as output:
+                for name in source.namelist():
+                    extra = b" " if name == "MODEL-MANIFEST.json" else b""
+                    output.writestr(name, source.read(name) + extra)
             with self.assertRaises(ContractError):
                 verify_package(damaged)
 

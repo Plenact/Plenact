@@ -20,6 +20,9 @@ from __future__ import annotations
 from typing import Any
 import argparse
 import hashlib
+import io
+import subprocess
+import tarfile
 import json
 from pathlib import Path
 import re
@@ -34,9 +37,11 @@ from validate_contract import CONTRACTS, ROOT, ContractError, load_json, run_fix
 # ==================================================================================================
 
 TAG = "user-data-model-v1.0"
+RELEASE = "371f37e1d62c314b3f69fa8ba7d315c7ced5fd20"
+MANIFEST_DIGEST = "37c98d5a74b356137759116de902b2cc03363765d1379772d7d7e1553877b796"
 DOCUMENTS = ROOT / "Doc/Strategy/Architecture/User-Data-Model"
 TOOLS = ROOT / "Tools/UserDataModel"
-ALLOWED = {".md", ".json", ".py", ".swift", ".cs", ".csproj", ".cjs", ".yaml", ".txt", ".sql"}
+ALLOWED = {".md", ".json", ".py", ".swift", ".cs", ".csproj", ".cjs", ".yaml", ".txt"}
 
 
 # ==================================================================================================
@@ -46,30 +51,29 @@ ALLOWED = {".md", ".json", ".py", ".swift", ".cs", ".csproj", ".cjs", ".yaml", "
 
 ####################################################################################################
 # @fcn        included_files
-# @brief      Select specification/tool/fixture files while excluding caches, dependencies and
-#             private captures.
-# @details    Failure codes include publication_symlink.
+# @brief      Read only the immutable release tree, including its original document paths.
+# @details    Read archive members in memory without extracting or executing the tagged code.
 #
-# @return     (list[Path])
+# @return     (dict) Release paths and their original content.
 ####################################################################################################
-def included_files() -> list[Path]:
-
-    files = []
-    for root in (DOCUMENTS, TOOLS):
-        for path in sorted(root.rglob("*")):
-            relative = path.relative_to(ROOT)
-            if any(
-                part in {"node_modules", "__pycache__", "bin", "obj", ".pnpm"}
-                for part in relative.parts
-            ):
+def included_files() -> dict:
+    try:
+        data = subprocess.check_output(
+            ["git", "archive", "--format=tar", RELEASE, "Doc/User-Data-Model", "Tools/UserDataModel"],
+            cwd=ROOT,
+        )
+    except subprocess.CalledProcessError as exc:
+        raise ContractError("Missing release tree. Fetch tag " + TAG + " before packaging.") from exc
+    files = {}
+    with tarfile.open(fileobj=io.BytesIO(data)) as archive:
+        for member in archive:
+            path = Path(member.name)
+            if member.isdir() or set(path.parts) & {"node_modules", "__pycache__", "bin", "obj", ".pnpm"}:
                 continue
-            if path.is_symlink():
-                raise ContractError("publication_symlink")
-            if path.is_file() and (
-                path.suffix in ALLOWED
-                or ("Fixtures/AssetBytes/" in path.as_posix() and path.suffix in {".png", ".bin"})
-            ):
-                files.append(path)
+            if not member.isfile() or path.is_absolute() or ".." in path.parts:
+                raise ContractError("invalid_release_path")
+            if path.suffix in ALLOWED or ("Fixtures/AssetBytes/" in member.name and path.suffix in {".png", ".bin"}):
+                files[member.name] = archive.extractfile(member).read()
     return files
 
 
@@ -264,11 +268,10 @@ def package(output: Path) -> str:
         raise ContractError("publication_output_exists")
     check()
     files = included_files()
-    names = {p.relative_to(ROOT).as_posix() for p in files}
+    names = set(files)
     entries = {}
-    for path in files:
-        name = path.relative_to(ROOT).as_posix()
-        data = path.read_bytes()
+    for name, data in files.items():
+        path = ROOT / name
         if path.suffix == ".md":
             text = data.decode()
 
@@ -314,6 +317,8 @@ def package(output: Path) -> str:
         },
     }
     entries["MODEL-MANIFEST.json"] = (json.dumps(manifest, indent=2) + "\n").encode()
+    if hashlib.sha256(entries["MODEL-MANIFEST.json"]).hexdigest() != MANIFEST_DIGEST:
+        raise ContractError("unexpected_release_manifest")
     with zipfile.ZipFile(output, "x", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
         for name, data in sorted(entries.items()):
             info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
@@ -343,7 +348,10 @@ def verify_package(path: Path) -> int:
             n.startswith("/") or ".." in Path(n).parts for n in names
         ):
             raise ContractError("invalid_package_paths")
-        manifest = json.loads(archive.read("MODEL-MANIFEST.json"))
+        raw = archive.read("MODEL-MANIFEST.json")
+        if hashlib.sha256(raw).hexdigest() != MANIFEST_DIGEST:
+            raise ContractError("unexpected_release_manifest")
+        manifest = json.loads(raw)
         if set(names) != set(manifest["sha256"]) | {"MODEL-MANIFEST.json"}:
             raise ContractError("package_manifest_mismatch")
         for name, expected in manifest["sha256"].items():

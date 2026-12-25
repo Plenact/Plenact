@@ -4,8 +4,8 @@ require_once __DIR__.'/../private/auth.php';require_once __DIR__.'/../private/da
 use Plenact\PrivateData\{ApiFailure,AssetChunks,ValidationProcess};
 function chunkCheck(bool $ok):void{if(!$ok)throw new RuntimeException('Chunk test failed');}
 function chunkFailure(callable $fn,int $status):void{try{$fn();throw new LogicException('Expected failure');}catch(ApiFailure $e){chunkCheck($e->status===$status);}}
-class ChunkPDO extends PDO{public function prepare(string $query,array $options=[]):PDOStatement|false{return parent::prepare(str_replace(' FOR UPDATE','',$query),$options);}}
-$p=new ChunkPDO('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);$p->sqliteCreateFunction('UNHEX',fn($s)=>hex2bin($s),1);
+require_once __DIR__.'/sqlite_test.php';
+$p=new WorkspaceSQLite();
 $p->exec('CREATE TABLE m1_accounts(account_id TEXT,account_status TEXT);CREATE TABLE m1_workspaces(workspace_id TEXT,owner_account_id TEXT,epoch TEXT);CREATE TABLE m1_record_heads(workspace_id TEXT,record_id TEXT,record_type TEXT,revision INTEGER,deleted INTEGER,document TEXT);CREATE TABLE m1_asset_uploads(upload_id TEXT,workspace_id TEXT,account_id TEXT,epoch TEXT,asset_id TEXT,asset_revision INTEGER,byte_length INTEGER,sha256 BLOB,chunk_count INTEGER,created_at_utc TEXT,expires_at_utc TEXT);CREATE TABLE m1_asset_chunks(upload_id TEXT,chunk_index INTEGER,sha256 BLOB,chunk_bytes BLOB);');
 $a='11111111-1111-4111-8111-111111111111';$w='33333333-3333-4333-8333-333333333333';$e='55555555-5555-4555-8555-555555555555';$id='66666666-6666-4666-8666-666666666666';
 $p->prepare('INSERT INTO m1_accounts VALUES (?,?)')->execute([$a,'active']);$p->prepare('INSERT INTO m1_workspaces VALUES (?,?,?)')->execute([$w,$a,$e]);
@@ -13,7 +13,7 @@ $bytes=str_repeat("\0\xffx",87381).'a';chunkCheck(strlen($bytes)===262144);$tail
 $all=$bytes.$tail;$hash=hash('sha256',$all);
 $p->prepare('INSERT INTO m1_record_heads VALUES (?,?,?,1,0,?)')->execute([$w,$id,'asset',json_encode(['payload'=>['content_state'=>'described','byte_length'=>(string)strlen($all),'sha256'=>$hash]])]);
 $now=strtotime('2026-11-21 00:00:00 UTC');$clock=static function()use(&$now):int{return $now;};
-$v=new ValidationProcess('/private/tmp/plenact-api-venv/bin/python',__DIR__.'/../validation/validator.py');
+$v=new ValidationProcess($argv[1] ?? '/private/tmp/plenact-api-venv/bin/python',__DIR__.'/../validation/validator.py');
 $chunks=new AssetChunks($p,$clock,$v->uploadRequest(...));
 $r=['protocol_version'=>'1.0','workspace_id'=>$w,'epoch'=>$e,'asset_id'=>$id,'asset_revision'=>'1','byte_length'=>(string)strlen($all),'sha256'=>$hash];
 $raw=json_encode($r);$session=$chunks->start($a,$w,$raw);chunkCheck($session['chunk_count']===2&&$session['received_chunks']===[]);

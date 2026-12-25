@@ -16,6 +16,7 @@ from __future__ import annotations
 import importlib.util, json, tempfile, unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from unittest.mock import patch
 
 
 # ==================================================================================================
@@ -43,6 +44,143 @@ spec.loader.exec_module(qa)
 # @return     (RunnerTests) Test case for the selected method.
 ####################################################################################################
 class RunnerTests(unittest.TestCase):
+    ################################################################################################
+    # @fcn        test_review_priority
+    # @brief      Distinguish advisory thresholds from hard failures.
+    # @details    Test all five grades and incomplete weekly evidence.
+    #
+    # @return     (None)
+    ################################################################################################
+    def test_review_priority(self) -> None:
+        grade = qa.performance.dashboard.severity
+        report = dict(status="PASSED", level="quick", stack={}, resources=dict(checks={}, warnings=[]))
+        for flag, expected in [("healthy", "Healthy"), ("monitor", "Monitor"),
+                               ("investigate", "Investigate"), ("fail", "Critical")]:
+            report["stack"] = {"main": {"status": flag}}
+            self.assertEqual(grade(report, []), expected)
+        report["stack"] = {}
+        report["resources"]["checks"]["CPU"] = {"status": "over"}
+        self.assertEqual(grade(report, []), "Warning")
+        self.assertEqual(grade(dict(report, status="FAILED"), []), "Critical")
+        self.assertEqual(grade(dict(report, level="weekly"), []), "Critical")
+        rows = [dict(status="PASS", details={"operations": 10000}) for _ in range(8)]
+        self.assertEqual(grade(dict(report, level="weekly"), rows), "Warning")
+        self.assertEqual(grade(dict(report, environment={"native": {"failed": 1}}), []), "Critical")
+        self.assertEqual(report["status"], "PASSED")
+
+
+    ################################################################################################
+    # @fcn        test_retained_history
+    # @brief      Preserve compatible measurements after numbered output cleanup.
+    # @details    Verify deduplication, malformed input handling and folder reuse.
+    #
+    # @return     (None)
+    ################################################################################################
+    def test_retained_history(self) -> None:
+        import os
+        dashboard = qa.performance.dashboard
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            out = root / "out_0001"
+            out.mkdir()
+            report = qa.performance.summarize("", "quick")
+            report.update(status="PASSED", errors=[], environment=dict(xcode="X", host="arm64",
+                          runtime="iOS", deviceType="Phone", baseline="/private/debug/report.json"))
+            report["metrics"] = {"test": dict(medianMS=21, meanCPU=17, footprintBytes=1234)}
+            path = out / "performance.json"
+            qa.dump(path, report)
+            os.utime(path, (100, 100))
+            for _ in range(2):
+                dashboard.render(out, report)
+            self.assertEqual(len(dashboard.peers(root, 200000000000, [])), 1)
+            path.unlink()
+            (out / "ResourceHealth.html").unlink()
+            out.rmdir()
+            skipped = []
+            (root / ".resource-history/bad.json").write_text("{")
+            peers = dashboard.peers(root, 200000000000, skipped)
+            self.assertEqual(skipped, ["bad.json"])
+            self.assertEqual(peers[0][1]["metrics"], report["metrics"])
+            self.assertNotIn("/private/", peers[0][0].read_text())
+            out.mkdir()
+            qa.dump(path, report)
+            html = dashboard.render(out, report).read_text()
+            payload = json.loads(html.split('id="data">')[1].split("</script>")[0])
+            self.assertEqual(len(payload["history"]), 1)
+            self.assertEqual(len(list((root / ".resource-history").glob("*-out_0001.json"))), 2)
+
+
+    ################################################################################################
+    # @fcn        test_dashboard
+    # @brief      Render a resource report and isolate matching history from explicit Git replays.
+    # @details    Verify offline rendering with failed evidence, missing logs and untrusted labels.
+    #
+    # @return     (None)
+    ################################################################################################
+    def test_dashboard(self) -> None:
+        import os
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            out = root / "out_0004"
+            out.mkdir()
+            perf = qa.performance
+            report = perf.summarize("", "weekly")
+            report.update(status="FAILED", environment=dict(xcode="X", host="arm64", runtime="iOS",
+                          deviceType="Phone", commit="a" * 40, dirty=False, build="</script><bad>"))
+            perf.save(out, report)
+            html = (out / "ResourceHealth.html").read_text()
+            self.assertNotIn("</script><bad>", html)
+            self.assertIn('"history": []', html)
+            self.assertIn('"cloud": []', html)
+            for name, status, level in [("out_0001", "PASSED", "weekly"), ("out_0002", "FAILED", "weekly"),
+                                        ("out_0003", "PASSED", "quick")]:
+                peer = root / name
+                peer.mkdir()
+                qa.dump(peer / "performance.json", dict(report, level=level, status=status))
+                os.utime(peer / "performance.json", (100, 100))
+            with self.assertRaises(ValueError):
+                perf.dashboard.render(out, report, root / "out_0003")
+            (out / "native-tests.log").write_text("PLRESOURCE weekLayout 12 after 1048576 -1\n")
+            perf.dashboard.render(out, report, root / "out_0001")
+            html = perf.dashboard.render(out, report).read_text()
+            payload = json.loads(html.split('id="data">')[1].split("</script>")[0])
+            self.assertEqual([x["run"] for x in payload["history"]], ["out_0001"])
+            self.assertEqual(payload["replays"][0]["run"], "Git replay")
+            self.assertEqual(payload["memory"], [["weekLayout", 1]])
+            self.assertEqual(payload["report"]["status"], "FAILED")
+
+
+    ################################################################################################
+    # @fcn        test_cloud_gate
+    # @brief      Require complete local synchronization evidence for both entry points.
+    # @details    Reject a failed command, short workload, missing category or failed scenario.
+    #
+    # @return     (None)
+    ################################################################################################
+    def test_cloud_gate(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            run = qa.Run(Path(temp), 10)
+            folder = run.out / "cloud-sync"
+            folder.mkdir()
+            (folder / "report.md").write_text("Synthetic")
+            rows = [dict(number=n, status="PASS") for n in range(1, 9)]
+            rows[-1]["details"] = {"operations": 10000}
+            qa.dump(folder / "report.json", dict(categories=rows))
+            with patch.object(run, "command") as command:
+                self.assertEqual(qa.check_cloud(run), "cloud-sync/report.md")
+                self.assertEqual(command.call_args.args[1][0], "sh")
+                qa.check_cloud(run, "model-python")
+                self.assertEqual(command.call_args.args[1][0], "model-python")
+                for invalid in [rows[:-1], [dict(rows[0], status="FAIL")] + rows[1:],
+                                rows[:-1] + [dict(rows[-1], details={"operations": 1000})]]:
+                    qa.dump(folder / "report.json", dict(categories=invalid))
+                    with self.assertRaises(RuntimeError):
+                        qa.check_cloud(run)
+                command.side_effect = RuntimeError("failed command")
+                with self.assertRaisesRegex(RuntimeError, "failed command"):
+                    qa.check_cloud(run)
+
+
     ################################################################################################
     # @fcn        test_performance_thresholds_and_missing_samples
     # @brief      Verify performance thresholds and missing samples.

@@ -1,5 +1,7 @@
 # Plenact test operations and Support playbook
 
+Run the [Cloud Synchronization Regression Suite](../../Test/CloudSync/README.md) with `./Test/run_cloud_sync.sh` from PlenactiOS. It uses synthetic data and local databases. Live staging and native sync are separate acceptance steps.
+
 See [implementation status and current blockers](Release-Confidence-Status.md) before interpreting this infrastructure as release approval.
 
 ## Start here
@@ -22,11 +24,11 @@ Defense here means local defensive correctness, not penetration testing or certi
 - Native iOS execution requires **macOS, full Xcode, Git, selected command-line developer directory, Python 3.9+, and an installed iOS Simulator runtime** compatible with the project. The result parser uses modern `xcresulttool get test-results summary` and `xccov`; unsupported tools fail visibly rather than assuming success.
 - On a Mac use the executable `.sh` file. `.bat` files are Windows entry points to the same Python engine; Windows can use `--plan`, but actual iOS testing fails clearly because Xcode cannot run there. They do not silently run a reduced Windows suite or connect to a Mac over SSH.
 - The default device type is iPhone 17; override with `--device-type IDENTIFIER` and optionally `--runtime IDENTIFIER` for an installed supported pair. Each run creates its **own** `Plenact QA out_nnnn` simulator, boots it, and shuts it down afterward. No personal simulator is selected, reset, erased, or deleted. QA simulators are retained for diagnosis; remove them later through Xcode when their evidence is no longer needed.
-- Production also requires Python packages pinned in `Tools/UserDataModel/requirements.txt`. Prepare an isolated environment explicitly; the runner does not install anything:
+- Weekly and production runs require Swift and PHP 8.1+ with PDO SQLite. Both also require Python packages pinned in `Tools/UserDataModel/requirements.txt`. Prepare an isolated environment explicitly; the runner does not install anything:
 
 ```sh
-python3 -m venv /tmp/plenact-qa-venv
-/tmp/plenact-qa-venv/bin/python3 -m pip install -r Tools/UserDataModel/requirements.txt
+python3.12 -m venv $HOME/Library/Caches/Plenact/CloudSync/openssl-venv
+$HOME/Library/Caches/Plenact/CloudSync/openssl-venv/bin/python3 -m pip install -r Tools/UserDataModel/requirements.txt
 ```
 
 No profile contacts live APIs, deploys, publishes, restores a personal backup, or uploads user content. The existing native tests use synthetic fixtures and isolated storage; retain that rule for future tests.
@@ -50,15 +52,18 @@ Test\run_developer_test_support.bat --plan
 
 Each native test has a 120-second execution allowance, and the per-command timeout defaults to 1800 seconds; use `--timeout SECONDS` for a deliberate change. No automatic retry hides a first failure. A native execution-allowance message stops the command before Xcode can restart into remaining tests; partial diagnostic/coverage extraction is attempted and never changes failure into success. A timeout terminates the command process group and fails the run. A retained result can be incomplete. Run profiles sequentially on a workstation to avoid resource contention.
 
-## TestFlight resource check
+## Weekly and pre-TestFlight checks
 
-Before every TestFlight release, run the weekly workload on the candidate revision from the repository root.
+Before every TestFlight release, run the weekly workload on the candidate revision from the repository root. Activate the environment above with `source $HOME/Library/Caches/Plenact/CloudSync/openssl-venv/bin/activate` or use the [cached environment](../../Test/CloudSync/README.md).
 
 ```sh
 ./Test/run_resource_health.sh weekly
 ```
 
+Open `ResourceHealth.html` in the printed folder for the [offline dashboard and Git replay instructions](../../Test/Performance/README.md#resource-health-dashboard). Review warnings separately from the test verdict.
+
 - [ ] Check the printed output directory for a passing run and complete evidence. Resolve failed checks and rerun after relevant changes.
+- [ ] Confirm all eight local categories passed in `cloud-sync/report.md`, including 10,000 writes. Retain the adjacent JSON and `cloud-sync.log`. A missing or failed report blocks the check. The weekly runner still collects resource measurements if the local sync check fails.
 - [ ] Review `performance.md` even when the run passes. Compare first and repeat Today and Week mounts, CPU, memory growth and the highest stack checkpoint. Investigate warnings and record the release decision.
 - [ ] Retain `performance.md` and `performance.json` with the candidate build and commit. Confirm suspected user-facing stalls or memory pressure on a dedicated physical device.
 
@@ -67,10 +72,10 @@ The [resource suite](../../Test/Performance/README.md) uses a disposable simulat
 ## Production release gate
 
 ```sh
-./Test/run_production_test.sh --python /tmp/plenact-qa-venv/bin/python3
+./Test/run_production_test.sh --python $HOME/Library/Caches/Plenact/CloudSync/openssl-venv/bin/python3
 ```
 
-The production profile runs runner self-tests, model publication validation, model/tooling regressions, release-notes tooling tests, the complete native suite with coverage, a Release simulator build, and static analysis. It does not publish or create a signed App Store archive. It does not run server integration tests against production or a staging database. Existing server-only checks require their separately prepared environment and remain outside this iOS release gate.
+The production profile independently requires the same 10,000-write local synchronization checks using its `--python` environment. It also runs runner self-tests, model publication validation, model/tooling regressions, release-notes tooling tests, the complete native suite with coverage, a Release simulator build, and static analysis. It does not publish or create a signed App Store archive. It does not run server integration tests against production or a staging database. Existing server-only checks require their separately prepared environment and remain outside this iOS release gate.
 
 A successful XCTest command is insufficient: parsed results must account for every inventoried test with no failures or skips. Missing/malformed results, zero/missing app coverage, command failures, or timeout fail the run. Test exclusions and automatic retries are not supported. An intentional environment-dependent skip must be investigated and resolved for the gate; it is not silently waived.
 
@@ -86,7 +91,7 @@ Copy the template outside the ignored output tree for durable release records, f
 
 ```sh
 ./Test/run_production_test.sh \
-  --python /tmp/plenact-qa-venv/bin/python3 \
+  --python $HOME/Library/Caches/Plenact/CloudSync/openssl-venv/bin/python3 \
   --min-line-coverage APPROVED_FRACTION \
   --release-evidence /absolute/path/to/release-evidence.json
 ```

@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:plenact:user-data:1.2:device-settings",
+  "title": "Local settings only. Never include in a shared workspace.",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "platform": {
+          "const": "ios"
+        },
+        "comfort_mode": {
+          "type": "boolean"
+        },
+        "reading_size": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 13
+        },
+        "creation_precision": {
+          "enum": [
+            "Off",
+            "City only",
+            "Approximate",
+            "Precise"
+          ]
+        }
+      },
+      "required": [
+        "platform",
+        "comfort_mode",
+        "reading_size",
+        "creation_precision"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "platform": {
+          "const": "windows"
+        },
+        "my_day_height_ratio": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.85
+        },
+        "selected_board_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "platform",
+        "my_day_height_ratio",
+        "selected_board_id"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

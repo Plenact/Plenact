@@ -14,6 +14,7 @@ from __future__ import annotations
 # Imports & Globals
 # ==================================================================================================
 from typing import Optional
+import dashboard
 from pathlib import Path
 import json
 import math
@@ -392,6 +393,8 @@ def save(out: Path, report: dict) -> None:
     lines = [
         "# Plenact performance · " + report["level"],
         "",
+        "[Open the Resource Health dashboard](ResourceHealth.html)",
+        "",
         "Result — " + report["status"],
         "",
         *["- " + message for message in report["errors"]],
@@ -431,4 +434,7 @@ def save(out: Path, report: dict) -> None:
     lines += ["", "## Stored bytes", ""] + [
         f"- {k} — {v}" for k, v in report["storageBytes"].items()
     ]
+    if report.get("cloudSync"):
+        lines += ["", "## Local cloud sync regression", "", report["cloudSync"]]
     (out / "performance.md").write_text("\n".join(lines) + "\n")
+    dashboard.render(out, report)

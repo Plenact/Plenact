@@ -1,0 +1,32 @@
+{
+  "supported_user_data_model_versions": [
+    "1.2"
+  ],
+  "base_user_data_model_versions": [
+    "1.1",
+    "1.0"
+  ],
+  "specification_status": "working_definition",
+  "resources": {
+    "workspace-export": "urn:plenact:user-data:1.2:workspace-export"
+  },
+  "groups": {
+    "cards": "#/$defs/card",
+    "appearances": "#/$defs/appearance",
+    "custom_icons": "#/$defs/icon",
+    "labels": "#/$defs/label",
+    "saved_filters": "#/$defs/filter",
+    "profiles": "#/$defs/profile",
+    "rich_content": "#/$defs/rich_content",
+    "reminder_history": "#/$defs/journal_entry",
+    "strike_plans": "#/$defs/strike_plan",
+    "template_revisions": "#/$defs/revision",
+    "routine_responses": "#/$defs/review_response",
+    "review_decisions": "#/$defs/review_decision",
+    "media": "#/$defs/media",
+    "settings": "#/$defs/settings",
+    "reflections": "#/$defs/reflections",
+    "inspirations": "#/$defs/inspirations",
+    "windows": "#/$defs/windows"
+  }
+}

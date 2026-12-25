@@ -1,0 +1,2744 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:plenact:user-data:1.2:workspace-export",
+  "title": "Plenact 1.2 working private workspace interchange",
+  "type": "object",
+  "properties": {
+    "user_data_model_version": {
+      "const": "1.2"
+    },
+    "payload_schema_version": {
+      "const": 1
+    },
+    "workspace_id": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f-]{36}$"
+    },
+    "base_workspace": {
+      "$ref": "urn:plenact:user-data:1.1:workspace-export"
+    },
+    "extensions": {
+      "$ref": "#/$defs/extensions"
+    }
+  },
+  "required": [
+    "user_data_model_version",
+    "payload_schema_version",
+    "workspace_id",
+    "base_workspace",
+    "extensions"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "color": {
+      "type": "object",
+      "properties": {
+        "red": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "green": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "blue": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "legacy_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "red",
+        "green",
+        "blue",
+        "legacy_token"
+      ],
+      "additionalProperties": false
+    },
+    "metadata": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f-]{36}$"
+        },
+        "keywords": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "uniqueItems": true
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^[0-9a-f-]{36}$"
+              },
+              "name": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "value"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "creation_place": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "keywords",
+        "fields",
+        "creation_place"
+      ],
+      "additionalProperties": false
+    },
+    "timing": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "open"
+            },
+            "expression": {
+              "enum": [
+                "soon",
+                "when_free",
+                "someday"
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "expression"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "window"
+            },
+            "expression": {
+              "enum": [
+                "later_today",
+                "tomorrow",
+                "this_week",
+                "this_weekend",
+                "next_week",
+                "this_month"
+              ]
+            },
+            "anchor": {
+              "type": "string",
+              "format": "date"
+            },
+            "start": {
+              "type": "string",
+              "format": "date"
+            },
+            "end": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          "required": [
+            "kind",
+            "expression",
+            "anchor",
+            "start",
+            "end"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "intent": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": "1.0"
+        },
+        "when": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/timing"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "period": {
+          "anyOf": [
+            {
+              "enum": [
+                "morning",
+                "afternoon",
+                "after_work",
+                "evening",
+                "tonight"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "importance": {
+          "anyOf": [
+            {
+              "enum": [
+                "mild",
+                "moderate",
+                "important",
+                "very_important",
+                "essential"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "commitment": {
+          "anyOf": [
+            {
+              "enum": [
+                "considering",
+                "tentative",
+                "intended",
+                "confirmed"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "flexibility": {
+          "anyOf": [
+            {
+              "enum": [
+                "fixed",
+                "somewhat_flexible",
+                "very_flexible",
+                "whenever_possible"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "context": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "version",
+        "when",
+        "period",
+        "importance",
+        "commitment",
+        "flexibility",
+        "context"
+      ],
+      "additionalProperties": false
+    },
+    "recurrence": {
+      "type": "object",
+      "properties": {
+        "frequency": {
+          "enum": [
+            "once",
+            "times",
+            "interval"
+          ]
+        },
+        "start": {
+          "type": "string",
+          "format": "date"
+        },
+        "end": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "weekdays": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 7
+          },
+          "uniqueItems": true,
+          "minItems": 1
+        },
+        "times": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1439
+          },
+          "uniqueItems": true
+        },
+        "first": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1439
+        },
+        "last": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1439
+        },
+        "hours": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 24
+        },
+        "track": {
+          "type": "boolean"
+        },
+        "completed": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d\\d-\\d\\d ([01]\\d|2[0-3]):[0-5]\\d$"
+          },
+          "uniqueItems": true
+        },
+        "response_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f-]{36}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "records_responses": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "response_delay": {
+          "anyOf": [
+            {
+              "enum": [
+                5,
+                10,
+                15,
+                30
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "frequency",
+        "start",
+        "end",
+        "weekdays",
+        "times",
+        "first",
+        "last",
+        "hours",
+        "track",
+        "completed",
+        "response_id",
+        "records_responses",
+        "response_delay"
+      ],
+      "additionalProperties": false
+    },
+    "reminder": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "enum": [
+            "automatic",
+            "off",
+            "notification",
+            "alarm"
+          ]
+        },
+        "lead_minutes": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 525600
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "follow_up_minutes": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 525600
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "start_reminder_minutes": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 525600
+              },
+              "uniqueItems": true
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "date_only_time_minutes": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1439
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "time_only_day": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "recurrence": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/recurrence"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "mode",
+        "lead_minutes",
+        "follow_up_minutes",
+        "start_reminder_minutes",
+        "date_only_time_minutes",
+        "time_only_day",
+        "recurrence"
+      ],
+      "additionalProperties": false
+    },
+    "journal_entry": {
+      "type": "object",
+      "properties": {
+        "series_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f-]{36}$"
+        },
+        "anchor_utc": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "responses": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "action": {
+                "enum": [
+                  "opened",
+                  "dismissed",
+                  "acknowledged",
+                  "checked",
+                  "reopened"
+                ]
+              },
+              "time_utc": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "Z$"
+              },
+              "follow_up": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "action",
+              "time_utc",
+              "follow_up"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "series_id",
+        "anchor_utc",
+        "responses"
+      ],
+      "additionalProperties": false
+    },
+    "routine_origin": {
+      "type": "object",
+      "properties": {
+        "template_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f-]{36}$"
+        },
+        "activity_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f-]{36}$"
+        },
+        "revision_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f-]{36}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "routine_name": {
+          "type": "string"
+        },
+        "activity_name": {
+          "type": "string"
+        },
+        "day": {
+          "type": "string",
+          "format": "date"
+        },
+        "start": {
+          "anyOf": [
+            {
+              "$ref": "urn:plenact:user-data:1.0:date-value"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "finish": {
+          "anyOf": [
+            {
+              "$ref": "urn:plenact:user-data:1.0:date-value"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "start_intent": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/intent"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "finish_intent": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/intent"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expected_window": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "template_id",
+        "activity_id",
+        "revision_id",
+        "routine_name",
+        "activity_name",
+        "day",
+        "start",
+        "finish",
+        "start_intent",
+        "finish_intent",
+        "expected_window"
+      ],
+      "additionalProperties": false
+    },
+    "completion": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f-]{36}$"
+        },
+        "completed_at_utc": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "Z$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reopened_at_utc": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "Z$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rating": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reflection": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "completed_at_utc",
+        "reopened_at_utc",
+        "rating",
+        "reflection"
+      ],
+      "additionalProperties": false
+    },
+    "edit_context": {
+      "type": "object",
+      "properties": {
+        "edit_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f-]{36}$"
+        },
+        "author": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^[0-9a-f-]{36}$"
+                },
+                "name": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "origin": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "created_here",
+                    "copy",
+                    "template"
+                  ]
+                },
+                "source": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "kind",
+                "source"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "undid": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "history_cleared": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "edit_id",
+        "author",
+        "origin",
+        "undid",
+        "history_cleared"
+      ],
+      "additionalProperties": false
+    },
+    "rich_run": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "bold": {
+          "type": "boolean"
+        },
+        "italic": {
+          "type": "boolean"
+        },
+        "color": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "font_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "font_size": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "destination": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "image_asset_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f-]{36}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "image_width": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "image_alignment": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "text",
+        "bold",
+        "italic",
+        "color",
+        "font_name",
+        "font_size",
+        "destination",
+        "image_asset_id",
+        "image_width",
+        "image_alignment"
+      ],
+      "additionalProperties": false
+    },
+    "rich_content": {
+      "type": "object",
+      "properties": {
+        "owner_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f-]{36}$"
+        },
+        "field": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "runs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/rich_run"
+          }
+        }
+      },
+      "required": [
+        "owner_id",
+        "field",
+        "runs"
+      ],
+      "additionalProperties": false
+    },
+    "outcome": {
+      "enum": [
+        "completed",
+        "missed",
+        "skipped",
+        "canceled",
+        "open"
+      ]
+    },
+    "card": {
+      "type": "object",
+      "properties": {
+        "card_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f-]{36}$"
+        },
+        "outcome": {
+          "$ref": "#/$defs/outcome"
+        },
+        "outcome_note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "inactive": {
+          "type": "boolean"
+        },
+        "completion_events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/completion"
+          }
+        },
+        "metadata": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/metadata"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "today_focus_title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "location_options": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "start_intent": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/intent"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "finish_intent": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/intent"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expected_window": {
+          "type": "boolean"
+        },
+        "reminder": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/reminder"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "routine_origin": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/routine_origin"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "hides_cover": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "checklists": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "checklist_id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^[0-9a-f-]{36}$"
+              },
+              "style": {
+                "enum": [
+                  "standard",
+                  "numbered",
+                  "steps"
+                ]
+              },
+              "subtitle": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "shows_completed_count": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "checklist_id",
+              "style",
+              "subtitle",
+              "shows_completed_count"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "history_contexts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/edit_context"
+          }
+        }
+      },
+      "required": [
+        "card_id",
+        "outcome",
+        "outcome_note",
+        "inactive",
+        "completion_events",
+        "metadata",
+        "today_focus_title",
+        "location_options",
+        "start_intent",
+        "finish_intent",
+        "expected_window",
+        "reminder",
+        "routine_origin",
+        "hides_cover",
+        "checklists",
+        "history_contexts"
+      ],
+      "additionalProperties": false
+    },
+    "icon": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f-]{36}$"
+        },
+        "title": {
+          "type": "string"
+        },
+        "asset_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f-]{36}$"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "asset_id"
+      ],
+      "additionalProperties": false
+    },
+    "appearance": {
+      "type": "object",
+      "properties": {
+        "owner_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f-]{36}$"
+        },
+        "banner_style": {
+          "anyOf": [
+            {
+              "enum": [
+                "accentRail",
+                "softGradient",
+                "roundedTint",
+                "coloredTitle"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "shows_checklist_completed_count": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "custom_icon_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f-]{36}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "header_photo": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "attachment_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^[0-9a-f-]{36}$"
+                },
+                "horizontal_position": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "vertical_position": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "zoom": {
+                  "type": "number",
+                  "minimum": 1,
+                  "maximum": 2
+                }
+              },
+              "required": [
+                "attachment_id",
+                "horizontal_position",
+                "vertical_position",
+                "zoom"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "inactive_style": {
+          "anyOf": [
+            {
+              "enum": [
+                "softenedPaper",
+                "sideRail",
+                "compact",
+                "paperItalics",
+                "compactPaperItalics",
+                "original",
+                "quietPaper"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "section_color": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/color"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "section_header": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "shows_section_title": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "section_collapsed": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "icon_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "background_preset": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "owner_id",
+        "banner_style",
+        "shows_checklist_completed_count",
+        "custom_icon_id",
+        "header_photo",
+        "inactive_style",
+        "section_color",
+        "section_header",
+        "shows_section_title",
+        "section_collapsed",
+        "icon_token",
+        "background_preset"
+      ],
+      "additionalProperties": false
+    },
+    "label": {
+      "type": "object",
+      "properties": {
+        "label_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f-]{36}$"
+        },
+        "parent_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f-]{36}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rgb": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^#[0-9A-Fa-f]{6}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "label_id",
+        "parent_id",
+        "rgb"
+      ],
+      "additionalProperties": false
+    },
+    "filter": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f-]{36}$"
+        },
+        "name": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "label_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f-]{36}$"
+          },
+          "uniqueItems": true
+        },
+        "match": {
+          "enum": [
+            "any",
+            "every"
+          ]
+        },
+        "kind": {
+          "enum": [
+            "both",
+            "cards",
+            "notes"
+          ]
+        },
+        "created_at_utc": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "updated_at_utc": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "label_ids",
+        "match",
+        "kind",
+        "created_at_utc",
+        "updated_at_utc"
+      ],
+      "additionalProperties": false
+    },
+    "profile": {
+      "type": "object",
+      "properties": {
+        "profile_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f-]{36}$"
+        },
+        "direction": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "values": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "becoming": {
+                  "type": "string"
+                },
+                "reminder": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "values",
+                "becoming",
+                "reminder"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "saved_places": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^[0-9a-f-]{36}$"
+              },
+              "name": {
+                "type": "string"
+              },
+              "address": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "address"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "profile_id",
+        "direction",
+        "saved_places"
+      ],
+      "additionalProperties": false
+    },
+    "reflection": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f-]{36}$"
+        },
+        "question_id": {
+          "type": "string"
+        },
+        "question": {
+          "type": "string"
+        },
+        "topic": {
+          "type": "string"
+        },
+        "created_at_utc": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "updated_at_utc": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "response": {
+          "type": "string"
+        },
+        "feedback": {
+          "anyOf": [
+            {
+              "enum": [
+                "helpful",
+                "not_for_me",
+                "another_time"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "question_id",
+        "question",
+        "topic",
+        "created_at_utc",
+        "updated_at_utc",
+        "response",
+        "feedback"
+      ],
+      "additionalProperties": false
+    },
+    "reflections": {
+      "type": "object",
+      "properties": {
+        "invitations_enabled": {
+          "type": "boolean"
+        },
+        "choice_week": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "question_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "dismissed_day": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "last_answered_week": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/reflection"
+          }
+        }
+      },
+      "required": [
+        "invitations_enabled",
+        "choice_week",
+        "question_id",
+        "dismissed_day",
+        "last_answered_week",
+        "entries"
+      ],
+      "additionalProperties": false
+    },
+    "inspiration": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f-]{36}$"
+        },
+        "created_at_utc": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "title": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "words": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "link": {
+          "type": "string"
+        },
+        "media_asset_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f-]{36}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "favorite": {
+          "type": "boolean"
+        },
+        "revisited_at_utc": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "Z$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "created_at_utc",
+        "title",
+        "words",
+        "reason",
+        "category",
+        "link",
+        "media_asset_id",
+        "favorite",
+        "revisited_at_utc"
+      ],
+      "additionalProperties": false
+    },
+    "inspirations": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/inspiration"
+          }
+        },
+        "moments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^[0-9a-f-]{36}$"
+              },
+              "item_id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^[0-9a-f-]{36}$"
+              },
+              "day": {
+                "type": "string",
+                "format": "date"
+              },
+              "title": {
+                "type": "string"
+              },
+              "words": {
+                "type": "string"
+              },
+              "reflection": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "item_id",
+              "day",
+              "title",
+              "words",
+              "reflection"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "rhythm": {
+          "type": "object",
+          "properties": {
+            "frequency": {
+              "enum": [
+                "off",
+                "daily",
+                "weekly"
+              ]
+            },
+            "place": {
+              "enum": [
+                "pre",
+                "today",
+                "post"
+              ]
+            },
+            "weekday": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 7
+            },
+            "favorites_only": {
+              "type": "boolean"
+            },
+            "notify": {
+              "type": "boolean"
+            },
+            "minutes": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1439
+            }
+          },
+          "required": [
+            "frequency",
+            "place",
+            "weekday",
+            "favorites_only",
+            "notify",
+            "minutes"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "items",
+        "moments",
+        "rhythm"
+      ],
+      "additionalProperties": false
+    },
+    "strike_objective": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f-]{36}$"
+        },
+        "title": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "importance": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+        },
+        "origin_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f-]{36}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "link": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "collection_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^[0-9a-f-]{36}$"
+                },
+                "card_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^[0-9a-f-]{36}$"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "location": {
+                  "type": "string"
+                },
+                "source_created_at_utc": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "Z$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "collection_id",
+                "card_id",
+                "title",
+                "location",
+                "source_created_at_utc"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "outcome": {
+          "$ref": "#/$defs/outcome"
+        },
+        "avoided": {
+          "type": "boolean"
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "importance",
+        "origin_id",
+        "link",
+        "outcome",
+        "avoided",
+        "note"
+      ],
+      "additionalProperties": false
+    },
+    "strike_plan": {
+      "type": "object",
+      "properties": {
+        "day": {
+          "type": "string",
+          "format": "date"
+        },
+        "objectives": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/strike_objective"
+          }
+        }
+      },
+      "required": [
+        "day",
+        "objectives"
+      ],
+      "additionalProperties": false
+    },
+    "settings": {
+      "type": "object",
+      "properties": {
+        "strike": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                },
+                "today": {
+                  "type": "boolean"
+                },
+                "importance": {
+                  "type": "boolean"
+                },
+                "completed": {
+                  "type": "boolean"
+                },
+                "post": {
+                  "type": "boolean"
+                },
+                "ink": {
+                  "$ref": "#/$defs/color"
+                }
+              },
+              "required": [
+                "enabled",
+                "today",
+                "importance",
+                "completed",
+                "post",
+                "ink"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reminders": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                },
+                "lead_minutes": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 525600
+                },
+                "follow_up_minutes": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 525600
+                },
+                "default_alarm": {
+                  "type": "boolean"
+                },
+                "includes_notes": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "enabled",
+                "lead_minutes",
+                "follow_up_minutes",
+                "default_alarm",
+                "includes_notes"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "shows_checklist_completed_count": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "show_metadata_in_new": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "confirm_moves": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expand_sections_on_add": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "hide_empty_sections": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "board_list_counts": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "week_list_counts": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "today_return_seconds": {
+          "anyOf": [
+            {
+              "enum": [
+                0,
+                4,
+                6,
+                8,
+                10
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "activity_preview_count": {
+          "anyOf": [
+            {
+              "enum": [
+                0,
+                3,
+                5,
+                7,
+                10
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "hide_completed_days": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "hide_completed_cards": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "completed_style": {
+          "anyOf": [
+            {
+              "enum": [
+                "sageCompact",
+                "sage",
+                "paper",
+                "rail",
+                "compact",
+                "original",
+                "matchInactive"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "inactive_style": {
+          "anyOf": [
+            {
+              "enum": [
+                "softenedPaper",
+                "sideRail",
+                "compact",
+                "paperItalics",
+                "compactPaperItalics",
+                "original",
+                "quietPaper"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "day_add_style": {
+          "anyOf": [
+            {
+              "enum": [
+                "teal",
+                "frosted",
+                "capsule",
+                "outlined",
+                "raised",
+                "makeRoom"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "new_card_layout": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "order": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "uniqueItems": true
+                },
+                "hidden": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "uniqueItems": true
+                },
+                "hides_cover": {
+                  "anyOf": [
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "order",
+                "hidden",
+                "hides_cover"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "strike",
+        "reminders",
+        "shows_checklist_completed_count",
+        "show_metadata_in_new",
+        "confirm_moves",
+        "expand_sections_on_add",
+        "hide_empty_sections",
+        "board_list_counts",
+        "week_list_counts",
+        "today_return_seconds",
+        "activity_preview_count",
+        "hide_completed_days",
+        "hide_completed_cards",
+        "completed_style",
+        "inactive_style",
+        "day_add_style",
+        "new_card_layout"
+      ],
+      "additionalProperties": false
+    },
+    "revision": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f-]{36}$"
+        },
+        "template_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f-]{36}$"
+        },
+        "saved_at_utc": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "Z$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "summary": {
+          "type": "string"
+        },
+        "snapshot_template_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f-]{36}$"
+        },
+        "restored_from": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f-]{36}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "template_id",
+        "saved_at_utc",
+        "summary",
+        "snapshot_template_id",
+        "restored_from"
+      ],
+      "additionalProperties": false
+    },
+    "review_response": {
+      "type": "object",
+      "properties": {
+        "review_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f-]{36}$"
+        },
+        "template_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f-]{36}$"
+        },
+        "activity_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f-]{36}$"
+        },
+        "choice": {
+          "enum": [
+            "keep",
+            "later"
+          ]
+        }
+      },
+      "required": [
+        "review_id",
+        "template_id",
+        "activity_id",
+        "choice"
+      ],
+      "additionalProperties": false
+    },
+    "review_decision": {
+      "type": "object",
+      "properties": {
+        "decision_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f-]{36}$"
+        },
+        "action": {
+          "enum": [
+            "keep",
+            "keep_tomorrow",
+            "table",
+            "complete",
+            "archive",
+            "queue",
+            "brew",
+            "tomorrow",
+            "date"
+          ]
+        },
+        "date": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "decision_id",
+        "action",
+        "date"
+      ],
+      "additionalProperties": false
+    },
+    "windows": {
+      "type": "object",
+      "properties": {
+        "daily_appearance": {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4
+            },
+            "moods": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "start_minute": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1439
+                  },
+                  "first_color": {
+                    "type": "string",
+                    "pattern": "^#[0-9A-Fa-f]{6}$"
+                  },
+                  "last_color": {
+                    "type": "string",
+                    "pattern": "^#[0-9A-Fa-f]{6}$"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "subtitles": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "start_minute",
+                  "first_color",
+                  "last_color",
+                  "title",
+                  "subtitles"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 4,
+              "maxItems": 4
+            }
+          },
+          "required": [
+            "mode",
+            "moods"
+          ],
+          "additionalProperties": false
+        },
+        "week_starts_on_sunday": {
+          "type": "boolean"
+        },
+        "boards": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "collection_id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^[0-9a-f-]{36}$"
+              },
+              "follows_current_week": {
+                "type": "boolean"
+              },
+              "today_uses_weekday": {
+                "type": "boolean"
+              },
+              "is_week_board": {
+                "type": "boolean"
+              },
+              "views": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^[0-9a-f-]{36}$"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "list_ids": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^[0-9a-f-]{36}$"
+                      },
+                      "uniqueItems": true
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "title",
+                    "list_ids"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "collection_id",
+              "follows_current_week",
+              "today_uses_weekday",
+              "is_week_board",
+              "views"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "list_template_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f-]{36}$"
+          },
+          "uniqueItems": true
+        },
+        "activity": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^[0-9a-f-]{36}$"
+              },
+              "time_utc": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "Z$"
+              },
+              "description": {
+                "type": "string"
+              },
+              "collection_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^[0-9a-f-]{36}$"
+                },
+                "uniqueItems": true
+              },
+              "board_context": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "time_utc",
+              "description",
+              "collection_ids",
+              "board_context"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "daily_appearance",
+        "week_starts_on_sunday",
+        "boards",
+        "list_template_ids",
+        "activity"
+      ],
+      "additionalProperties": false
+    },
+    "media": {
+      "type": "object",
+      "properties": {
+        "attachment_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f-]{36}$"
+        },
+        "kind": {
+          "enum": [
+            "photo",
+            "video",
+            "audio",
+            "document",
+            "link"
+          ]
+        },
+        "example_image": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "attachment_id",
+        "kind",
+        "example_image"
+      ],
+      "additionalProperties": false
+    },
+    "extensions": {
+      "type": "object",
+      "properties": {
+        "cards": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/card"
+          }
+        },
+        "appearances": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/appearance"
+          }
+        },
+        "custom_icons": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/icon"
+          }
+        },
+        "labels": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/label"
+          }
+        },
+        "saved_filters": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/filter"
+          }
+        },
+        "profiles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/profile"
+          }
+        },
+        "rich_content": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/rich_content"
+          }
+        },
+        "reminder_history": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/journal_entry"
+          }
+        },
+        "strike_plans": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/strike_plan"
+          }
+        },
+        "template_revisions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/revision"
+          }
+        },
+        "routine_responses": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/review_response"
+          }
+        },
+        "review_decisions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/review_decision"
+          }
+        },
+        "media": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/media"
+          }
+        },
+        "settings": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/settings"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reflections": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/reflections"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "inspirations": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/inspirations"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "windows": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/windows"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "cards",
+        "appearances",
+        "custom_icons",
+        "labels",
+        "saved_filters",
+        "profiles",
+        "rich_content",
+        "reminder_history",
+        "strike_plans",
+        "template_revisions",
+        "routine_responses",
+        "review_decisions",
+        "media",
+        "settings",
+        "reflections",
+        "inspirations",
+        "windows"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

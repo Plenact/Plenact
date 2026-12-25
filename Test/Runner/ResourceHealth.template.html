@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Plenact · Resource Health</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f5ef;color:#163736;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+main,header>div{width:min(1120px,92%);margin:auto}header{background:#123c3c;color:white;padding:28px 0 70px}header p{color:#cae3dc}
+nav,.row,.pair{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+nav,.label{font-size:12px;font-weight:650;letter-spacing:1.4px;text-transform:uppercase}nav b{color:#ffba80}
+h1{font:500 clamp(34px,5vw,52px)/1.15 Georgia;margin:22px 0 0}h2{font-size:20px;letter-spacing:-.4px;margin:0 0 13px}p{margin:6px 0}
+main{margin-top:-46px;margin-bottom:60px}.grid,.cards{display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr))}.cards{grid-template-columns:repeat(4,minmax(0,1fr))}
+section,details,.card{background:white;border:1px solid #dce4de;border-radius:16px;padding:22px;min-width:0;overflow-wrap:anywhere}
+section,details{margin-top:16px}.card strong{display:block;font-size:26px;letter-spacing:-.7px;margin:4px 0}
+small,.muted,.label{font-size:13px;color:#516969}.label{font-size:11px}
+.ok{color:#007263}.warn{color:#975300}.bad{color:#b83d28}
+.track{height:8px;border-radius:6px;background:#edf0ec;margin:6px 0 15px}
+.track div{background:currentColor;height:100%;border-radius:inherit}
+li{padding:6px 0 6px 5px}ol{padding-left:20px;margin:0}li::marker{font-weight:bold;color:#a54929}
+select{max-width:100%;font:inherit;border:1px solid #bbceca;color:inherit;background:white;padding:6px;border-radius:8px}
+table{border-collapse:collapse;white-space:nowrap;width:100%;font-size:14px}td,th{text-align:right;padding:10px 7px;border-bottom:1px solid #e6ebe7}td:first-child,th:first-child{text-align:left}
+.scroll{overflow:auto}summary{font-weight:650;cursor:pointer}svg{width:100%;display:block}text{font:13px sans-serif;fill:#476661}
+a{color:#006556}footer{padding:20px 0}details details{padding:12px;margin-top:8px}
+@media(max-width:820px){.grid{display:block}.cards{grid-template-columns:1fr 1fr}.card,section,details{padding:14px}.card strong{font-size:21px}}
+@media print{section,.card{break-inside:avoid}header{background:white;color:black}header p{color:black}*{print-color-adjust:exact}}
+#priority{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin:0 0 .6rem}
+#priority span{border:1px solid #aec1bb;border-radius:1rem;padding:.22rem .7rem;font-size:.86rem}
+#priority .selected{background:var(--grade);border-color:var(--grade);color:white;font-weight:bold}
+</style>
+<header><div><nav><span><b>☀</b> &nbsp; Plenact</span><span id="tier"></span></nav>
+<h1>Resource Health</h1><p id="identity"></p></div></header>
+<main><noscript>Enable JavaScript to view the offline charts, or open performance.md.</noscript>
+<div class="cards" id="cards"></div>
+<section><div id="priority"><b>Review priority</b></div><div id="reason"></div></section>
+<div class="grid"><section><h2>Resource budgets</h2><div id="budgets"></div><small>Provisional limits. Bars stop at 100%. Negative growth indicates released memory.</small></section>
+<section><h2>What to investigate first</h2><ol id="actions"></ol><p class="muted" id="scope"></p></section></div>
+<div class="grid"><section><h2>Rendering · 12 cards</h2><div id="render"></div><p id="frames"></p></section>
+<section><h2>Memory during navigation</h2><div id="mem"></div><small>Footprint after each Today or Week layout, in execution order. Retained memory alone cannot establish a leak.</small></section></div>
+<section><div class="row"><h2>Build history</h2><select aria-label="Trend metric" id="metric"></select></div>
+<p class="muted" id="peers"></p><div id="trend"></div>
+<div class="row"><label for="base">Compare with</label><select id="base"></select></div><div id="delta"></div></section>
+<details open><summary>Stack checkpoints</summary><div id="stack" class="grid"></div></details>
+<details open><summary>Local synchronization tests</summary><div id="sync"></div><small>Cloud delivery and native device sync require separate acceptance.</small></details>
+<details><summary>Operation timings and storage</summary><div id="ops"></div></details>
+<details><summary>Runner warnings and errors</summary><div id="warnings"></div></details>
+<footer class="muted">Local evidence only · <a href="performance.md">Performance report</a> · <a href="performance.json">Raw measurements</a> · Release approval requires separate review.</footer></main>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+'use strict';
+const el=id=>document.getElementById(id), d=JSON.parse(el('data').textContent), r=d.report, c=d.current;
+const esc=s=>String(s??'—').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const num=x=>Number.isFinite(x)?x.toLocaleString('en-US',{maximumFractionDigits:3}):'—';
+const table=(headers,rows)=>'<div class="scroll"><table><thead><tr>'+headers.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+const status=s=>['fail','over','FAILED','FAIL'].includes(s)?'bad':['watch','investigate','monitor'].includes(s)?'warn':'ok';
+const bar=(label,x,unit)=>'<div><div class="row"><b>'+esc(label)+'</b><span class="'+status(x.status)+'">'+esc(x.status)+' · '+num(x.percent)+'%</span></div><small>'+num(x.value??x.used)+' / '+num(x.limit??x.budget)+' '+esc(unit)+'</small><div class="track"><div class="'+status(x.status)+'" style="width:'+Math.max(0,Math.min(100,x.percent))+'%"></div></div></div>';
+const identify=h=>[h.build,h.commit,h.dirty?'modified':'',h.run].filter(Boolean).join(' · ');
+el('tier').textContent=r.level+' / '+c.date;
+el('identity').textContent=[identify(c),d.device?.split('.').pop(),d.runtime?.split('.').pop()].filter(Boolean).join('   /   ');
+const grades={
+ Healthy:['#006356','No review thresholds crossed.'],
+ Monitor:['#255c91','Watch approaching limits or collect a complete test run.'],
+ Investigate:['#815700','Inspect increased costs, stack pressure or long navigation intervals.'],
+ Warning:['#a43e09','A provisional resource budget was exceeded. Review the measurements before release.'],
+ Critical:['#a21c36','A check failed or required evidence is missing. Resolve this before release.']
+};
+for(const [name,[color]] of Object.entries(grades)){
+ const badge=document.createElement('span');
+ badge.textContent=name;
+ if(name===d.severity){
+  badge.className='selected';
+  badge.style.setProperty('--grade',color);
+  badge.setAttribute('aria-current','true');
+  badge.textContent='✓ '+name;
+ }
+ el('priority').append(badge);
+}
+el('reason').textContent=grades[d.severity][1]+' The runner verdict is shown separately.';
+const checks=Object.entries(r.resources.checks).sort((a,b)=>b[1].percent-a[1].percent);
+const stack=Object.entries(r.stack).sort((a,b)=>b[1].percent-a[1].percent);
+const alerts=[...r.errors,...r.resources.warnings], passed=d.cloud.filter(x=>x.status==='PASS').length;
+const required=r.cloudSync || (r.level==='weekly' && r.status!=='OBSERVATIONS ONLY');
+const incomplete=required && (passed!==8 || d.cloud[7]?.details?.operations!==10000);
+const card=(label,value,note,color)=>'<div class="card"><div class="label">'+esc(label)+'</div><strong class="'+color+'">'+esc(value)+'</strong><small>'+esc(note)+'</small></div>';
+el('cards').innerHTML=card('Resource run',r.status,r.errors.length+' errors',r.status==='PASSED'?'ok':r.status==='FAILED'?'bad':'warn')+
+card('Review flags',r.resources.warnings.length,'Runner warnings',r.resources.warnings.length?'warn':'ok')+
+card('Native tests',d.native?d.native.passed+' passed':'Unavailable',d.native?d.native.failed+' failed · '+d.native.skipped+' skipped':'No test summary',d.native?(d.native.failed?'bad':'ok'):'warn')+
+card('Local sync',d.cloud.length?passed+' / 8':required?'Incomplete':'Not run',d.cloud.length?num(d.cloud[7]?.details?.operations)+' writes':'Synthetic tests',incomplete?'bad':passed===8?'ok':'warn');
+el('budgets').innerHTML=checks.map(([name,x])=>bar(name,x,x.unit)).join('')||'Budget evidence unavailable';
+el('stack').innerHTML=stack.map(([name,x])=>bar(name,x,'bytes')).join('')||'No stack samples';
+const actions=[...r.errors];
+if(incomplete)actions.push('Restore the missing or failed synchronization evidence before relying on this run.');
+for(const [name,x] of checks.filter(([,x])=>x.status!=='within')){
+ const tip=name==='UI CPU per mount'?'Sample CPU time during repeated navigation. Look for duplicated work on each mount.':name.startsWith('UI')?'Profile first and repeat layouts separately on a physical device.':name.includes('free space')?'Check storage before larger workloads.':'Compare allocations before and after a longer endurance run.';
+ actions.push(name+' · '+num(x.percent)+'% of budget at '+x.source+'. '+tip);
+}
+if(r.frames.longestMS>250)actions.push('Trace the '+num(r.frames.longestMS)+' ms navigation interval. Check controller replacement and simulated memory warnings before attributing it to a user-visible stall.');
+for(const [key,x] of stack)if(x.status!=='healthy')actions.push(key+' · '+num(x.percent)+'% of stack budget. Verify the deepest path on hardware.');
+for(const w of r.resources.warnings)if(!checks.some(([name])=>w.startsWith(name+' ')))actions.push(w);
+el('actions').innerHTML=actions.map(s=>'<li>'+esc(s)+'</li>').join('')||'<li>No active flags. Repeat on hardware before release.</li>';
+el('scope').textContent='Recommendations are diagnostic leads. Review flags do not change the test verdict.';
+el('warnings').innerHTML=alerts.map(s=>'<p>'+esc(s)+'</p>').join('')||'No runner alerts.';
+const layouts=['today','week'].map(n=>[n,r.metrics[n+'Layout/12']]).filter(([,x])=>x);
+el('render').innerHTML=table(['View','First ms','Median ms','Max ms','Samples'],layouts.map(([n,x])=>[n,num(x.firstMS),num(x.medianMS),num(x.maxMS),x.samples]))+
+'<small>Median includes the first presentation.</small>';
+el('frames').textContent='Longest navigation interval · '+num(r.frames.longestMS)+' ms. Longest Week paging gap · '+num(r.frames.paging?.worstMS)+' ms.';
+function chart(points,label,width=500){
+ if(points.length<2)return '<p>At least two samples are needed for this chart.</p>';
+ const vals=points.map(x=>x[1]), lo=Math.min(...vals), hi=Math.max(...vals), span=hi-lo;
+ const coords=vals.map((v,i)=>[64+i*(width-80)/(vals.length-1),span?142-(v-lo)/span*118:80]);
+ return '<svg role="img" aria-label="'+esc(label)+'" viewBox="0 0 '+width+' 170">'+
+ [24,83,142].map((y,i)=>'<path stroke="#dae6df" d="M64 '+y+' H'+(width-12)+'"/><text x="0" y="'+(y+4)+'">'+(span||i===1?num(+(hi-span*i/2).toFixed(2)):'')+'</text>').join('')+
+ '<polyline fill="none" stroke="#00796d" stroke-width="2.5" points="'+coords.map(p=>p.join(',')).join(' ')+'"/>'+
+ coords.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="3" fill="#006356"><title>'+esc(points[i].join(' · '))+'</title></circle>').join('')+'</svg>'+
+ '<div class="row"><small>First · '+num(vals[0])+'</small><small>Latest · '+num(vals.at(-1))+'</small></div>';
+}
+el('mem').innerHTML=chart(d.memory,'Footprint in MiB')+'<p>'+d.memory.length+' samples · MiB</p>';
+const comparisons=[...d.history,...d.replays], runs=[...d.history,c], metric=el('metric'), base=el('base');
+for(const key of Object.keys(c.values))metric.add(new Option(key,key));
+if('Today first · ms' in c.values)metric.value='Today first · ms';
+comparisons.forEach((h,i)=>base.add(new Option(identify(h),String(i))));
+base.disabled=!comparisons.length;
+if(!comparisons.length)base.add(new Option('No matching baseline',''));
+const selected=comparisons.findIndex(h=>h.run===d.baseline);
+base.value=String(selected>=0?selected:comparisons.length-1);
+if(base.disabled)base.selectedIndex=0;
+el('peers').textContent=d.history.length+' prior passing runs with matching workload, device, runtime, host and Xcode. Modified builds include local edits. Git replays appear in the comparison list only. '+(d.skipped.length?d.skipped.length+' unreadable reports skipped.':'');
+function compare(){
+ const key=metric.value, points=runs.filter(x=>Number.isFinite(x.values[key])).map(x=>[identify(x),x.values[key]]);
+ el('trend').innerHTML=chart(points,key,820);
+ const prior=comparisons[base.selectedIndex];
+ if(!prior){el('delta').textContent='Keep this numbered directory for future comparisons.';return;}
+ const rows=[];
+ for(const k of Object.keys(c.values)){
+   const a=prior.values[k], b=c.values[k];if(!Number.isFinite(a))continue;
+   const floor=k.endsWith('· ms')?20:k.endsWith('· MiB')?32:null;
+   const flag=floor!==null&&!k.startsWith('Largest sample vs free space')&&a>0&&b-a>=Math.max(floor,a*.25);
+   rows.push([k,num(a),num(b),num(b-a),a>0?num((b-a)/a*100)+'%':'—',flag?'Review':'']);
+ }
+ const flagged=rows.filter(x=>x[5]);
+ el('delta').innerHTML='<p>'+esc(identify(prior))+' · '+esc(prior.date)+' → '+esc(c.run)+'</p><p>'+flagged.length+' increases to review. A timing or memory measure must rise by at least 25% and at least 20 ms or 32 MiB. These comparisons do not change the runner verdict.</p>'+
+ table(['Measure','Prior','Current','Change','Relative','Flag'],rows.filter(x=>x[0]===key||x[5]))+
+ '<details><summary>All comparable measurements</summary>'+table(['Measure','Prior','Current','Change','Relative','Flag'],rows)+'</details>';
+}
+metric.onchange=base.onchange=compare;compare();
+el('sync').innerHTML=d.cloud.length?d.cloud.map(x=>'<details><summary>'+esc(x.category)+' · '+esc(x.status)+' · '+num(x.seconds)+' s</summary>'+
+ Object.entries(x.details||{}).map(([k,v])=>'<p>'+esc(k.replaceAll('_',' '))+' · '+esc(v)+'</p>').join('')+'</details>').join(''):'<p>No complete local report for this run.</p>';
+el('ops').innerHTML=table(['Operation','N','First ms','Median ms','Max ms','CPU total ms','Footprint MiB'],Object.entries(r.metrics).map(([k,x])=>[k,x.samples,num(x.firstMS),num(x.medianMS),num(x.maxMS),num(x.cpuMS),num(x.footprintBytes/1048576)]))+
+table(['Stored data','Bytes'],Object.entries(r.storageBytes).map(([k,v])=>[k,num(v)]));
+</script></html>

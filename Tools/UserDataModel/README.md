@@ -1,4 +1,31 @@
-# Model 1.0 contract tooling
+# User Data Model tooling
+
+## Working 1.2 interchange
+
+Read [Version 1.2](../../Doc/Strategy/Architecture/User-Data-Model/Version-1.2.md) for storage boundaries. Run from PlenactiOS with requirements.txt installed in a virtual environment. The default input is synthetic. Pass a JSON file to workspace_12.py for offline validation. The validator never imports data.
+
+```sh
+python3 -B Tools/UserDataModel/workspace_12.py
+(cd Tools/UserDataModel && python3 -B -m unittest discover -p 'test_*.py')
+```
+
+In the combined checkout on a Mac with Xcode, audit source changes and verify the Swift JSON round trip. The audit compares against the checked-in inventory by default. Only use its --write option after reviewing new storage, model fields and their destinations. Keep both Doc copies in sync.
+
+```sh
+set -e
+scratch="$(mktemp -d)"
+host="$(xcode-select -p)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host"
+swiftc -I "$host" -L "$host" -Xlinker -rpath -Xlinker "$host" Tools/UserDataModel/Swift/SourceInventory.swift -o "$scratch/inventory"
+"$scratch/inventory" "$PWD" > "$scratch/inventory.json"
+python3 -B Tools/UserDataModel/audit_12.py "$scratch/inventory.json"
+fixtures=Doc/Strategy/Architecture/User-Data-Model/Contracts/1.2/Fixtures
+mkdir "$scratch/results"
+swift Tools/UserDataModel/Swift/ContractCodecProbe.swift "$fixtures" "$scratch/results"
+python3 -B Tools/UserDataModel/workspace_12.py "$scratch/results/complete-workspace.json"
+python3 -c 'import json,sys; assert json.load(open(sys.argv[1])) == json.load(open(sys.argv[2]))' "$fixtures/complete-workspace.json" "$scratch/results/complete-workspace.json"
+```
+
+## Model 1.0 contract tooling
 
 **Supported User Data Model versions:** 1.0 final specification.
 **Status:** Schema/semantic validator, publication gate and standalone Swift/C#/JavaScript probes. No native app migration or sync integration.
@@ -72,7 +99,7 @@ python Tools/UserDataModel/publication_gate.py --package /tmp/plenact-user-data-
 python Tools/UserDataModel/publication_gate.py --verify-package /tmp/plenact-user-data-model-1.0.zip
 ```
 
-Use a new output archive path. Only reviewed definition/tool/fixture files are included; dependency/build caches and private capture outputs are excluded. The source-baseline check applies to the original release checkout. The ZIP manifest verifies internal integrity; compare the archive with the release's separately downloaded checksum too.
+Use a new archive path. Packaging reads the original `Doc/User-Data-Model` and tooling from release commit `371f37e1d62c314b3f69fa8ba7d315c7ced5fd20` via Git. In shallow clones run `git fetch origin tag user-data-model-v1.0` first. Missing history stops packaging. Working 1.1 and 1.2 changes stay outside the 1.0 ZIP. Verification checks a pinned manifest digest and every member. Compare the distributed archive against its separately published checksum as well.
 
 ## Documentation follow-up checks
 

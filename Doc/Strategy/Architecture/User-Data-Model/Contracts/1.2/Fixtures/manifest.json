@@ -1,0 +1,9 @@
+{
+  "cases": [
+    {
+      "file": "complete-workspace.json",
+      "schema": "workspace-export.schema.json",
+      "valid": true
+    }
+  ]
+}

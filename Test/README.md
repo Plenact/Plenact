@@ -1,5 +1,7 @@
 # Plenact tests
 
+Run the [Cloud Synchronization Regression Suite](CloudSync/README.md) with `./Test/run_cloud_sync.sh` from PlenactiOS. It uses synthetic data and local databases. Live staging and native sync are separate acceptance steps.
+
 Start with the [test operations and Support playbook](../Doc/Testing/README.md): prerequisites, selection, numbered output, release acceptance, and failure triage. See [verification and blockers](../Doc/Testing/Release-Confidence-Status.md) before treating the gate as release-ready.
 
 ## Resource health
@@ -11,12 +13,18 @@ On a Mac with Xcode and an iOS Simulator runtime, run from the repository root.
 ./Test/run_resource_health.sh weekly
 ```
 
-Choose the first command for a quick check or the second for the 10,000-item workload.
+Open `ResourceHealth.html` in the printed folder for the [offline dashboard and Git replay instructions](Performance/README.md#resource-health-dashboard). Review warnings separately from the test verdict.
+
+Choose the first command for a quick check or the second for the weekly and pre-TestFlight workload.
+Weekly runs include both the 10,000-item simulator workload and 10,000 synthetic database writes.
+The production profile requires the same local sync suite using its model interpreter.
+See [cloud test prerequisites](CloudSync/README.md) for PHP and Python setup.
 From inside `Test/`, use `./run_resource_health.sh weekly`. The launcher prints a new
 numbered output directory at startup and the report path when finished.
 
+- Weekly runs also require all eight categories in `Test/out_NNNN/cloud-sync/report.md` to pass.
 - Open `Test/out_NNNN/performance.md` for the resource table, warnings and stack checkpoints.
-- Keep `performance.json` beside it for automatic comparisons with compatible runs.
+- Keep `performance.json` for rebuilding the dashboard. Compact comparisons survive numbered folder cleanup in ignored `Test/.resource-history/`.
 - Review `native-tests.log` and `native.xcresult` for individual simulator tests.
 
 A passing run can still have resource warnings. Review the headroom table before release.

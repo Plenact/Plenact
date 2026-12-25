@@ -1,8 +1,14 @@
 # Plenact User Data Model
 
-**Current implementation status — November 7, 2026:** [Step 1 beta closeout](Step-1-Beta-Closeout.md) is complete for the bounded local beta and handoff to **Step 2 synthetic staging**, with v25 owner-accepted. Deferred operations and production migration/authentication/synchronization gates remain explicit. Cloud synchronization is disabled; Model 1.0 is unchanged and working 1.1 is unpublished. Earlier implementation checkpoints below are historical.
+**Supported User Data Model versions:** 1.0 published base, 1.1 and 1.2 working definitions.
 
-**Supported User Data Model versions:** 1.0 published base; 1.1 working appearance composition; Version 0 is historical reference only.
+Start with [working Model 1.2](Version-1.2.md) for the current iOS and C++/WinUI data inventory, extension schema and cross-client tests. Model 1.0 remains the published base. Live synchronization remains disabled.
+
+## Earlier milestones
+
+**Historical implementation status — November 7, 2026:** [Step 1 beta closeout](Step-1-Beta-Closeout.md) is complete for the bounded local beta and handoff to **Step 2 synthetic staging**, with v25 owner-accepted. Deferred operations and production migration/authentication/synchronization gates remain explicit. Cloud synchronization is disabled; Model 1.0 is unchanged and working 1.1 is unpublished. Earlier implementation checkpoints below are historical.
+
+**Earlier baseline:** 1.0 published base; 1.1 working appearance composition; Version 0 is historical reference only.
 **Status:** Model 1.0 remains published/frozen. Additive Model 1.1 is a working definition with native preview support; publication and complete application/API integration remain pending.
 
 Model **1.0** is the published private-workspace base for iOS, Plenact.com web and Windows C#. [Working Model 1.1](Version-1.1.md) adds explicit global Week appearance and saved-artwork order without changing released 1.0 records. Start with the normative [Specification](Specification.md), then [Synchronization](Synchronization.md), [Assets](Assets.md) and [Compatibility](Compatibility.md). The [GitHub publication](Publication.md) freezes documentation, schemas, synthetic examples and conformance tools together.

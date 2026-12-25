@@ -432,6 +432,32 @@ class Run:
 
 
 ####################################################################################################
+# @fcn        check_cloud
+# @brief      Require all eight local synchronization categories on a fresh 10,000-write workload.
+# @details    Use the selected model interpreter for production and the standalone launcher for weekly.
+#
+# @param[in]  run     Recorder for commands and their output.
+# @param[in]  python  Optional model validation interpreter.
+#
+# @return     (str) Relative evidence path after verification.
+####################################################################################################
+def check_cloud(run: Run, python: Optional[str] = None) -> str:
+    folder = run.out / "cloud-sync"
+    command = [python, TEST / "CloudSync/run.py"] if python else ["sh", TEST / "run_cloud_sync.sh"]
+    run.command("cloud-sync", command + ["--operations", "10000", "--output", folder])
+    evidence = json.loads((folder / "report.json").read_text())
+    rows = evidence["categories"]
+    if (
+        [row["number"] for row in rows] != list(range(1, 9))
+        or any(row["status"] != "PASS" for row in rows)
+        or rows[-1]["details"]["operations"] != 10000
+        or not (folder / "report.md").is_file()
+    ):
+        raise RuntimeError("Incomplete or failed cloud synchronization regression evidence")
+    return "cloud-sync/report.md"
+
+
+####################################################################################################
 # @fcn        check_headers
 # @brief      Run both documentation scanners and their regression fixtures.
 # @details    Fail before starting a simulator when a source header or scanner fixture fails.
@@ -501,6 +527,7 @@ def finish(out: Path, report: dict, steps: list[dict]) -> None:
         expected += [
             "release-notes",
             "tool-dependencies",
+            "cloud-sync",
             "model-publication",
             "model-tooling",
             "release-tooling",
@@ -520,8 +547,10 @@ def finish(out: Path, report: dict, steps: list[dict]) -> None:
         f"Selected native tests: {report.get('selectedTests', 0)}",
         "",
     ]
+    if report.get("cloudSync"):
+        lines.append(f"Local cloud sync regression — {report['cloudSync']}")
     if report.get("performance"):
-        lines.append("Performance evidence — performance.md and performance.json")
+        lines.append("Performance evidence — ResourceHealth.html, performance.md and performance.json")
     for msg in report.get("blockers", []):
         lines.append("- " + msg)
     lines += [
@@ -591,9 +620,10 @@ def main() -> int:
         action="store_true",
         help="Write selection and prerequisites only; never counts as a pass",
     )
+    cache = Path.home() / "Library/Caches/Plenact/CloudSync/openssl-venv/bin/python"
     ap.add_argument(
         "--python",
-        default=sys.executable,
+        default=str(cache) if cache.is_file() and not os.environ.get("VIRTUAL_ENV") else sys.executable,
         help="Python with Tools/UserDataModel/requirements.txt installed",
     )
     ap.add_argument("--timeout", type=int, default=1800, help="Timeout per command in seconds")
@@ -636,12 +666,13 @@ def main() -> int:
             out / "source-hashes.json",
             {
                 str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest()
-                for base in ["Src", "Test", "Tools"]
+                for base in ["Src", "Test", "Tools", "Server/model1",
+                             "Doc/Strategy/Architecture/User-Data-Model/Contracts"]
                 for p in (ROOT / base).rglob("*")
                 if p.is_file()
-                and p.suffix in (".swift", ".py", ".json", ".sh", ".bat")
+                and p.suffix in (".swift", ".py", ".json", ".sh", ".bat", ".php", ".sql", ".png", ".bin", ".html")
                 and not any(
-                    x.startswith("out_") or x in ("__pycache__", "node_modules")
+                    x.startswith("out_") or x in ("__pycache__", "node_modules", ".resource-history")
                     for x in p.relative_to(ROOT).parts
                 )
             },
@@ -658,6 +689,8 @@ def main() -> int:
                 "checks": {key: {"status": "pending", "evidence": ""} for key in MANUAL},
             },
         )
+        if args.profile == "production_test":
+            report["cloudSync"] = "PLANNED (8 categories, 10000 local writes)"
         if args.plan:
             report.update(status="PLAN_ONLY", exitCode=0)
             return 0
@@ -692,8 +725,13 @@ def main() -> int:
             run.command("release-notes", [sys.executable, "Tools/release_notes.py", "--check"])
             run.command(
                 "tool-dependencies",
-                [args.python, "-c", "import jsonschema, openapi_spec_validator, jcs"],
+                [args.python, "-c", "import ssl, sys; "
+                 "ssl.OPENSSL_VERSION.startswith('OpenSSL ') and ssl.OPENSSL_VERSION_INFO >= (1, 1, 1) "
+                 "or sys.exit('Use OpenSSL Python per Test/CloudSync/README.md'); "
+                 "import jsonschema, openapi_spec_validator, jcs"],
             )
+            report["cloudSync"] = "FAILED (see cloud-sync.log)"
+            report["cloudSync"] = check_cloud(run, args.python)
             run.command(
                 "model-publication", [args.python, "Tools/UserDataModel/publication_gate.py"]
             )
@@ -790,6 +828,9 @@ def main() -> int:
                     if observations["errors"] or run.steps[-1].get("exitCode") != 0
                     else "PASSED"
                 )
+                observations["environment"] = dict(commit=report["commit"], dirty=bool(report["workingTree"]))
+                if report.get("cloudSync"):
+                    observations["cloudSync"] = report["cloudSync"]
                 performance.save(out, observations)
                 report["performance"] = "performance.md"
         if report.get("performance") and observations["errors"]:

@@ -18,7 +18,7 @@ $p->exec('UPDATE m1_private_sessions SET revoked_at_utc=NULL;UPDATE m1_password_
 lifeFailure(fn()=>LifecyclePolicy::recentActor($p,'invalid',$clock),401);
 $receipts=['purge'=>LifecyclePolicy::receipt('asset_purge',$a,$w,$asset,$op,$now),'account'=>LifecyclePolicy::receipt('account_delete',$a,$w,null,$op,$now)];
 file_put_contents('/private/tmp/plenact-lifecycle-receipts.json',json_encode($receipts,JSON_THROW_ON_ERROR));
-$v=new ValidationProcess('/private/tmp/plenact-api-venv/bin/python',__DIR__.'/../validation/validator.py');$base=dirname(__DIR__,3).'/Doc/Strategy/Architecture/User-Data-Model/Contracts/1.0/Fixtures/';
+$v=new ValidationProcess($argv[1] ?? '/private/tmp/plenact-api-venv/bin/python',__DIR__.'/../validation/validator.py');$base=dirname(__DIR__,3).'/Doc/Strategy/Architecture/User-Data-Model/Contracts/1.0/Fixtures/';
 $purge=json_decode(file_get_contents($base.'asset-purge-request.json'),true);$delete=json_decode(file_get_contents($base.'account-deletion-request.json'),true);
 $v->purgeRequest(json_encode($purge));$v->deletionRequest(json_encode($delete));
 $purge['accept_history_media_unavailable']=false;lifeFailure(fn()=>$v->purgeRequest(json_encode($purge)),422);

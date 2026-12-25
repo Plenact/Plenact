@@ -1,5 +1,7 @@
 # Private Model 1.0 staging preparation
 
+Run the [Cloud Synchronization Regression Suite](../../Test/CloudSync/README.md) with `./Test/run_cloud_sync.sh` from PlenactiOS. It uses synthetic data and local databases. Live staging and native sync are separate acceptance steps.
+
 **Status: migrations 001–003 and private authentication/core native data routes are deployed on isolated Bluehost staging and have passed synthetic HTTPS acceptance on November 21, 2026. Routes are disabled outside diagnostics. Explicit purge/account deletion, recovery acceptance, and client synchronization remain incomplete; verified asset upload/download HTTPS checks now pass.**
 
 The existing `Server/api` and `Server/SQL/001_plenact_demo_core.sql` remain the separate Version 0 shared demo. Do not use its session tokens, database migration, or SampleData seeding as private Model 1.0 authentication or synchronization.

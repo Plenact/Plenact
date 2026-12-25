@@ -143,6 +143,7 @@ def transactions(folder: Path, options: argparse.Namespace) -> dict:
     php("validation_process")
     php("workspace_transactions")
     php("workspace12")
+    php("preview12")
     php("limiter_retry")
     return {"injected_failures": 5, "engine": "PHP 1.0 records and private 1.2 snapshots with SQLite translation"}
 

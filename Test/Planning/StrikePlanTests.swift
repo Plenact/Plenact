@@ -33,6 +33,11 @@ final class StrikePlanTests: XCTestCase
         var lists = [KanbanList(id: 1, title: "Friday", cards: [])]
         XCTAssertTrue(NativePreview.apply(id, title: "Test", details: "Café\n🌿", kind: .note,
             destination: 1, lists: &lists, archived: []))
+        let library = LabelLibraryStore.load()
+        let label = try XCTUnwrap(library.labels.first { candidate in candidate.parentID == nil && library.labels.filter({ item in item.name == candidate.name }).count == 1 })
+        let plan = PreviewPlan(start: "2026-12-25", due: "2026-12-26", outcome: .skipped, labels: [label.name],
+            checklists: [.init(id: UUID().uuidString, title: "Packing", items: [.init(id: UUID().uuidString, title: "Lunch", completed: true)])])
+        XCTAssertTrue(plan.merge(&lists[0].cards[0], library: library))
         let local = try XCTUnwrap(lists[0].cards.first)
         XCTAssertEqual(local.presentation, .note)
         lists[0].cards[0].subtitleOverride = "Local"
@@ -45,6 +50,13 @@ final class StrikePlanTests: XCTestCase
         XCTAssertEqual(lists[0].cards[0].word, "Updated")
         XCTAssertEqual(lists[0].cards[0].presentation, .card)
         XCTAssertEqual(lists[0].cards[0].subtitleOverride, "Local")
+        let restored = try XCTUnwrap(PreviewPlan.capture(lists[0].cards[0], library: library))
+        XCTAssertEqual(restored.start, plan.start)
+        XCTAssertEqual(restored.due, plan.due)
+        XCTAssertEqual(restored.outcome, .skipped)
+        XCTAssertEqual(restored.labels, plan.labels)
+        XCTAssertEqual(restored.checklists.first?.items.first?.completed, true)
+        XCTAssertEqual(restored.checklists.first?.id, plan.checklists[0].id.lowercased())
         lists[0].cards[0].isEditingLocked = true
         XCTAssertFalse(NativePreview.apply(id, title: "Blocked", details: nil, kind: .note,
             destination: 1, lists: &lists, archived: []))

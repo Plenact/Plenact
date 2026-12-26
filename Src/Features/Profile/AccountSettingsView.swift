@@ -1063,6 +1063,149 @@ struct TodayFocusSettingsSection: View
 
 #if DEBUG
 ///
+/// Portable planning fields for explicit development transfers
+///
+/// @section    Purpose
+///     Keep date-only values local to each device and match existing label names
+///
+struct PreviewPlan: Codable {
+    ///
+    /// Standard checklist action
+    ///
+    /// @section    Purpose
+    ///     Preserve identity and completion
+    ///
+    struct Action: Codable {
+        let id: String
+        let title: String
+        let completed: Bool
+    }
+
+
+    ///
+    /// Ordered checklist
+    ///
+    /// @section    Purpose
+    ///     Group actions by portable identity
+    ///
+    struct Group: Codable {
+        let id: String
+        let title: String
+        let items: [Action]
+    }
+
+
+    let start: String
+    let due: String
+    let outcome: CardOutcome
+    let labels: [String]
+    let checklists: [Group]
+
+    ///
+    /// @fcn        PreviewPlan.formatter
+    /// @brief      Use the local Gregorian calendar
+    /// @details    Transfer only the calendar date
+    ///
+    /// @return     (DateFormatter) Local day codec
+    ///
+    static func formatter() -> DateFormatter {
+        let format = DateFormatter()
+        format.locale = Locale(identifier: "en_US_POSIX")
+        format.calendar = Calendar(identifier: .gregorian)
+        format.timeZone = .current
+        format.dateFormat = "yyyy-MM-dd"
+        return format
+    }
+
+
+    ///
+    /// @fcn        PreviewPlan.capture(_:library:)
+    /// @brief      Project supported native fields
+    /// @details    Reject lossy conversion of rich schedules or actions
+    ///
+    /// @param[in]  card     Local item
+    /// @param[in]  library  Current label definitions
+    ///
+    /// @return     (PreviewPlan?) Nil for unsupported fields
+    ///
+    static func capture(_ card: KanbanCard, library: LabelLibrary) -> PreviewPlan? {
+        guard !card.isInactive, card.planReminder == nil, (card.missedNote ?? "").isEmpty,
+              card.startSchedule.intent == .init(), card.finishSchedule.intent == .init(),
+              card.startDate == nil || card.startDateKind == .date,
+              card.dueDate == nil || card.dueDateKind == .date else { return nil }
+        var names: [String] = []
+        for id in card.labelIDs {
+            guard let label = library.labels.first(where: { $0.id == id }), label.parentID == nil,
+                  library.labels.filter({ $0.name == label.name }).count == 1 else { return nil }
+            names.append(label.name)
+        }
+        var groups: [Group] = []
+        for group in card.checklists {
+            guard group.style == .standard, (group.subtitle ?? "").isEmpty else { return nil }
+            var actions: [Action] = []
+            for item in group.items {
+                guard case .standard = item.content, item.retainedDetail == nil,
+                      item.linkedCollectionID == nil, item.retainedURL == nil, item.retainedCardID == nil else { return nil }
+                actions.append(Action(id: item.id.uuidString.lowercased(), title: item.title, completed: item.isCompleted))
+            }
+            groups.append(Group(id: group.id.uuidString.lowercased(), title: group.title, items: actions))
+        }
+        let format = formatter()
+        return PreviewPlan(start: card.startDate.map { format.string(from: $0) } ?? "",
+                           due: card.dueDate.map { format.string(from: $0) } ?? "",
+                           outcome: card.outcome, labels: names, checklists: groups)
+    }
+
+
+    ///
+    /// @fcn        PreviewPlan.merge(_:library:)
+    /// @brief      Validate the complete replacement before applying it
+    /// @details    Require unique existing labels and preserve local display preferences
+    ///
+    /// @param[in,out]  card     Draft Card
+    /// @param[in]      library  Local definitions
+    ///
+    /// @return     (Bool) Whether all fields were accepted
+    ///
+    func merge(_ card: inout KanbanCard, library: LabelLibrary) -> Bool {
+        guard Self.capture(card, library: library) != nil else { return false }
+        var ids: [String] = []
+        for name in labels {
+            let matches = library.labels.filter { $0.name == name }
+            guard matches.count == 1, matches[0].parentID == nil else { return false }
+            ids.append(matches[0].id)
+        }
+        let format = Self.formatter()
+        let first = format.date(from: start)
+        let last = format.date(from: due)
+        guard start.isEmpty || first.map({ format.string(from: $0) }) == start,
+              due.isEmpty || last.map({ format.string(from: $0) }) == due,
+              due.isEmpty || start <= due else { return false }
+        var groups: [KanbanChecklist] = []
+        var seen = Set<UUID>()
+        for group in checklists {
+            guard let id = UUID(uuidString: group.id), seen.insert(id).inserted else { return false }
+            var actions: [KanbanChecklistItem] = []
+            for item in group.items {
+                guard let key = UUID(uuidString: item.id), seen.insert(key).inserted else { return false }
+                actions.append(KanbanChecklistItem(id: key, title: item.title, isCompleted: item.completed))
+            }
+            let old = card.checklists.first { $0.id == id }
+            groups.append(KanbanChecklist(id: id, title: group.title, showsCompletedCount: old?.showsCompletedCount, items: actions))
+        }
+        card.startDateKind = .date
+        card.dueDateKind = .date
+        card.startDate = first
+        card.dueDate = last
+        card.labelIDs = ids
+        card.checklists = groups
+        if card.outcome != outcome { card.setOutcome(outcome) }
+        return true
+    }
+}
+
+
+///
 /// Local staging import rules
 ///
 /// @section    Purpose
@@ -1070,7 +1213,7 @@ struct TodayFocusSettingsSection: View
 ///
 enum NativePreview {
     ///
-    /// @fcn        NativePreview.apply(_:title:details:kind:destination:lists:archived:)
+    /// @fcn        NativePreview.apply(_:title:details:kind:destination:lists:archived:plan:)
     /// @brief      Apply a single record without replacing the local workspace
     /// @details    Reject ambiguous, locked and archived matches
     ///
@@ -1081,11 +1224,12 @@ enum NativePreview {
     /// @param[in]  destination  Local list for new records
     /// @param[in,out]  lists    Active lists
     /// @param[in]  archived     Reserved lists
+    /// @param[in]  plan         Explicit planning replacement
     ///
     /// @return     (Bool) Whether the item was applied
     ///
     static func apply(_ id: UUID, title: String, details: String?, kind: ItemPresentation,
-                      destination: Int?, lists: inout [KanbanList], archived: [KanbanList]) -> Bool {
+                      destination: Int?, lists: inout [KanbanList], archived: [KanbanList], plan: PreviewPlan? = nil) -> Bool {
         let all = lists + archived
         guard !KanbanCard.isDividerTitle(title), !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
         let count = all.flatMap(\.allCards).filter { $0.previewID == id }.count
@@ -1094,6 +1238,7 @@ enum NativePreview {
                 guard let j = lists[i].cards.firstIndex(where: { $0.previewID == id }) else { continue }
                 var card = lists[i].cards[j]
                 guard !card.isEditingLocked, !card.isSectionDivider else { return false }
+                if let plan, !plan.merge(&card, library: LabelLibraryStore.load()) { return false }
                 card.word = title
                 card.descriptionOverride = details
                 card.presentation = kind
@@ -1106,6 +1251,7 @@ enum NativePreview {
         guard maximum < Int.max else { return false }
         var card = KanbanCard(id: maximum + 1, word: title, listTitle: lists[i].title,
                               descriptionOverride: details, presentation: kind, createdAt: Date())
+        if let plan, !plan.merge(&card, library: LabelLibraryStore.load()) { return false }
         card.previewID = id
         lists[i].cards.append(card)
         return true
@@ -1181,6 +1327,7 @@ private struct SharedPreviewCards: View
     struct Row: Decodable, Identifiable {
         let description: String?
         let presentation: ItemPresentation
+        let plan: PreviewPlan?
         let id: String
         let title: String
     }
@@ -1204,6 +1351,8 @@ private struct SharedPreviewCards: View
     @State private var details = ""
     @State private var note = false
     @State private var confirmImport = false
+    @State private var plan: PreviewPlan?
+    @State private var includePlan = false
 
     ///
     /// @fcn        SharedPreviewCards.choose(_:)
@@ -1217,6 +1366,8 @@ private struct SharedPreviewCards: View
     private func choose(_ row: Row?) {
         source = nil
         selected = row?.id
+        plan = row?.plan
+        includePlan = false
         draft = row?.title ?? ""
         details = row?.description ?? ""
         note = row?.presentation == .note
@@ -1246,6 +1397,8 @@ private struct SharedPreviewCards: View
                                         status = "Linked item unavailable. Refresh first."
                                         return
                                     }
+                                    plan = PreviewPlan.capture(card, library: LabelLibraryStore.load())
+                                    includePlan = false
                                     source = card.id
                                     selected = link
                                     draft = card.word
@@ -1257,6 +1410,13 @@ private struct SharedPreviewCards: View
                         }
                     }
                 }
+                if let plan {
+                    Toggle("Include dates, outcome, labels and checklists", isOn: $includePlan)
+                    Text("\(plan.start) – \(plan.due) · \(plan.outcome.rawValue) · \(plan.labels.joined(separator: ", ")) · \(plan.checklists.count) checklists").font(.footnote)
+                    Text("Including these fields replaces all four, including empty values. Labels must already exist on iPhone.").font(.footnote)
+                } else {
+                    Text("Text and type only. Planning requires a supported local item or a saved plan.").font(.footnote)
+                }
                 if let row = state.cards.first(where: { $0.id == selected }), source == nil {
                     Picker("List for new items", selection: $destination) {
                         Text("Choose").tag(nil as Int?)
@@ -1265,13 +1425,13 @@ private struct SharedPreviewCards: View
                         }
                     }
                     Button("Receive saved version on iPhone") { confirmImport = true }
-                        .confirmationDialog("Replace the linked title, description and type in place, or add a new item to the chosen list?", isPresented: $confirmImport, titleVisibility: .visible) {
+                        .confirmationDialog(includePlan ? "Replace text, type, dates, outcome, labels and checklists with the saved version?" : "Apply saved text and type only?", isPresented: $confirmImport, titleVisibility: .visible) {
                             Button("Apply saved version") {
                                 var lists = nativeLists.wrappedValue
                                 guard let id = UUID(uuidString: row.id),
                                       NativePreview.apply(id, title: row.title, details: row.description,
-                                        kind: row.presentation, destination: destination, lists: &lists, archived: archived) else {
-                                    status = "Choose a list or check for archived, locked or duplicate items."
+                                        kind: row.presentation, destination: destination, lists: &lists, archived: archived, plan: includePlan ? row.plan : nil) else {
+                                    status = "Check destination, locks, duplicate items, label names and supported planning fields."
                                     return
                                 }
                                 nativeLists.wrappedValue = lists
@@ -1342,12 +1502,17 @@ private struct SharedPreviewCards: View
                     TextField("Test description", text: $details, axis: .vertical).disabled(pending != nil)
                     TextField("Test title", text: $draft).disabled(pending != nil)
                     Button(pending == nil ? "Save to staging" : "Retry same save") {
-                        let change: [String: Any] = [
+                        var change: [String: Any] = [
                             "epoch": snapshot.epoch, "revision": snapshot.revision,
                             "id": selected ?? UUID().uuidString.lowercased(), "create": selected == nil,
                             "description": details, "presentation": note ? "note" : "card",
                             "title": draft, "operation": UUID().uuidString.lowercased()
                         ]
+                        if includePlan, let plan {
+                            guard let encoded = try? JSONEncoder().encode(plan),
+                                  let value = try? JSONSerialization.jsonObject(with: encoded) else { return }
+                            change["plan"] = value
+                        }
                         guard let data = pending ?? (try? JSONSerialization.data(withJSONObject: change)) else { return }
                         pending = data
                         Task { await exchange(data) }
@@ -1374,7 +1539,7 @@ private struct SharedPreviewCards: View
         defer { busy = false }
         let session = URLSession(configuration: .ephemeral, delegate: PreviewRedirectGuard(), delegateQueue: nil)
         defer { session.invalidateAndCancel() }
-        var request = URLRequest(url: URL(string: "https://plenact.com/staging/api/user-data/preview12/preview12.php?view=native")!)
+        var request = URLRequest(url: URL(string: "https://plenact.com/staging/api/user-data/preview12/preview12.php?view=planning")!)
         request.timeoutInterval = 40
         request.httpShouldHandleCookies = false
         request.setValue("Bearer " + access, forHTTPHeaderField: "Authorization")
@@ -1416,7 +1581,7 @@ private struct SharedPreviewCards: View
                 status = "Another edit or a limit blocked this save. Refresh and compare your draft."
             case 422:
                 pending = nil
-                status = "Check the title and refresh the list."
+                status = "Check title, dates and planning fields. Refresh the list."
             default:
                 status = "Request unconfirmed. Refresh to check the shared list."
             }

@@ -19,6 +19,22 @@ foreach ([[$id,'Duplicate',true],[$id,' ',false],[Plenact\PrivateAuth\uuid(),'Mi
     try { previewChange($edited,...$args); throw new RuntimeException('Invalid preview accepted'); }
     catch (ApiFailure $expected) {}
 }
+$plan=['start'=>'2026-12-25','due'=>'2026-12-26','outcome'=>'missed','labels'=>['Health','Family'],
+    'checklists'=>[['id'=>Plenact\PrivateAuth\uuid(),'title'=>'Packing','items'=>[
+        ['id'=>Plenact\PrivateAuth\uuid(),'title'=>'Lunch','completed'=>true]]]]];
+$rich=['presentation'=>'card','description'=>'test','plan'=>$plan];
+$next=previewChange($edited,$id,'Plan',false,$rich);
+$validator->workspace12($next);
+if (previewCards($next,true,true)[0]['plan']!==$plan || $next!==previewChange($edited,$id,'Plan',false,$rich))
+    throw new RuntimeException('Planning or replay mismatch');
+$rich['plan']['outcome']='completed';
+$validator->workspace12(previewChange($next,$id,'Done',false,$rich));
+foreach (['start'=>'2026-02-29','due'=>'2025-12-25','labels'=>['Test','Test'],'outcome'=>'lost'] as $key=>$bad) {
+    $invalid=$rich;
+    $invalid['plan'][$key]=$bad;
+    try { previewChange($next,$id,'Invalid',false,$invalid); throw new RuntimeException('Accepted bad plan'); }
+    catch (ApiFailure $failure) {}
+}
 $fields = ['presentation'=>'note','description'=>"First line\nCafé 🌿"];
 $note = previewChange($raw,$id,'Native note',true,$fields);
 $validator->workspace12($note);

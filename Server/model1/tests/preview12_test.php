@@ -35,6 +35,41 @@ foreach (['start'=>'2026-02-29','due'=>'2025-12-25','labels'=>['Test','Test'],'o
     try { previewChange($next,$id,'Invalid',false,$invalid); throw new RuntimeException('Accepted bad plan'); }
     catch (ApiFailure $failure) {}
 }
+$window=$rich;
+$window['plan']['start']='2026-12-25T16:00:00.000-06:00';
+$window['plan']['due']='2026-12-25T18:00:00.000-06:00';
+$window['plan']['extra']=['zone'=>'America/Chicago','expected'=>true];
+$window['plan']['checklists'][0]['items'][0]['url']='https://example.com/packing';
+$timed=previewChange($next,$id,'Delivery',false,$window,true);
+$validator->workspace12($timed);
+if (previewCards($timed,true,true,true)[0]['plan']!=$window['plan'] ||
+    previewCards($timed,true,true)[0]['plan']!==null) throw new RuntimeException('Rich projection lost');
+try { previewChange($timed,$id,'Stale client',false,$rich); throw new RuntimeException('Downgrade accepted'); }
+catch (ApiFailure $failure) {}
+$flex=$rich;
+$flex['plan']['start']=$flex['plan']['due']='';
+$flex['plan']['outcome']='missed';
+$flex['plan']['extra']=['missed'=>'Travel','startIntent'=>['version'=>'1.0','when'=>['kind'=>'open','expression'=>'soon']]];
+$flexible=previewChange($timed,$id,'Later',false,$flex,true);
+$validator->workspace12($flexible);
+if (previewCards($flexible,true,true,true)[0]['plan']['extra']['missed']!=='Travel') throw new RuntimeException('Missing reason');
+$fail=static function(){ throw new ApiFailure(422,'invalid'); };
+foreach (['-05:00'=>'first','-06:00'=>'second'] as $offset=>$fold) {
+    if (Plenact\PrivateData\previewEndpoint('2026-11-01T01:30:00.000'.$offset,'America/Chicago',$fail)->occurrence!==$fold)
+        throw new RuntimeException('Wrong occurrence');
+}
+try { Plenact\PrivateData\previewEndpoint('2026-03-08T02:30:00.000-06:00','America/Chicago',$fail); throw new RuntimeException('Gap accepted'); }
+catch (ApiFailure $failure) {}
+$clock=$rich;
+$clock['plan']['start']='09:30:00.000';
+$clock['plan']['due']='10:30:00.000';
+$clocked=previewChange($timed,$id,'Clock',false,$clock,true);
+$validator->workspace12($clocked);
+if (previewCards($clocked,true,true,true)[0]['plan']!=$clock['plan']) throw new RuntimeException('Clock loss');
+$unsafe=$window;
+$unsafe['plan']['checklists'][0]['items'][0]['url']='file:///local';
+try { previewChange($timed,$id,'Invalid',false,$unsafe,true); throw new RuntimeException('Invalid link accepted'); }
+catch (ApiFailure $failure) {}
 $fields = ['presentation'=>'note','description'=>"First line\nCafé 🌿"];
 $note = previewChange($raw,$id,'Native note',true,$fields);
 $validator->workspace12($note);

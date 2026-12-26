@@ -32,7 +32,8 @@ try {
     $service=new Workspace12($db,new ValidationProcess('/usr/bin/python3',$root.'/Tools/UserDataModel/workspace_12.py'));
     $state=$service->read($token,$w);
     $method=$_SERVER['REQUEST_METHOD'];
-    $planning=($_GET['view']??'')==='planning';
+    $rich=($_GET['view']??'')==='rich';
+    $planning=$rich || ($_GET['view']??'')==='planning';
     $native=$planning || ($_GET['view']??'')==='native';
     $receipt=null;
     if ($method==='POST') {
@@ -55,12 +56,12 @@ try {
         $query->execute([$w,$state['epoch'],$base]);
         $row=$query->fetch(PDO::FETCH_ASSOC);
         if (!$row || !hash_equals(hash('sha256',$row['document']),$row['digest'])) result12(503,[]);
-        $document=previewChange($row['document'],$change['id'],$change['title'],$change['create'],$native ? $change : null);
+        $document=previewChange($row['document'],$change['id'],$change['title'],$change['create'],$native ? $change : null,$rich);
         $receipt=$service->save($token,$w,$state['epoch'],$base,$change['operation'],$document);
         $state=$service->read($token,$w);
     } elseif ($method!=='GET') result12(405,[]);
     result12(200,['epoch'=>$state['epoch'],'revision'=>$state['revision'],
-        'cards'=>previewCards($state['document'],$native,$planning),'receipt'=>$receipt]);
+        'cards'=>previewCards($state['document'],$native,$planning,$rich),'receipt'=>$receipt]);
 } catch (ApiFailure $error) {
     result12($error->status,['error'=>$error->errorCode]);
 } catch (Throwable $error) {

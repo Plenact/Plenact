@@ -1079,6 +1079,7 @@ struct PreviewPlan: Codable {
         let id: String
         let title: String
         let completed: Bool
+        var url: String?
     }
 
 
@@ -1100,6 +1101,72 @@ struct PreviewPlan: Codable {
     let outcome: CardOutcome
     let labels: [String]
     let checklists: [Group]
+    ///
+    /// Extended schedule and outcome information
+    ///
+    /// @section    Purpose
+    ///     Preserve flexible anchors, arrival semantics and optional Missed context
+    ///
+    struct Extra: Codable {
+        var zone: String?
+        var expected: Bool?
+        var startIntent: PlenactSchedule.Intent?
+        var finishIntent: PlenactSchedule.Intent?
+        var missed: String?
+    }
+
+
+    var extra: Extra?
+
+    ///
+    /// @fcn        PreviewPlan.text(_:)
+    /// @brief      Encode the original endpoint precision
+    /// @details    Include a numeric offset for unambiguous instants
+    ///
+    /// @param[in]  schedule  Local endpoint
+    ///
+    /// @return     (String) Wire value or empty for an absent date
+    ///
+    static func text(_ schedule: PlenactSchedule) -> String {
+        guard let date = schedule.date else { return "" }
+        let format = formatter()
+        if schedule.kind == .dateAndTime { format.dateFormat = "yyyy-MM-dd'T'HH:mm:ss.SSSxxx" }
+        if schedule.kind == .time { format.dateFormat = "HH:mm:ss.SSS" }
+        return format.string(from: date)
+    }
+
+
+    ///
+    /// @fcn        PreviewPlan.endpoint(_:intent:)
+    /// @brief      Decode a date, wall clock time or zoned instant
+    /// @details    Check the zone against the supplied offset before accepting a timed value
+    ///
+    /// @param[in]  value   Wire endpoint
+    /// @param[in]  intent  Optional anchored timing and context
+    ///
+    /// @return     (PlenactSchedule?) Validated endpoint
+    ///
+    func endpoint(_ value: String, intent: PlenactSchedule.Intent?) -> PlenactSchedule? {
+        var result = PlenactSchedule()
+        if !value.isEmpty {
+            let format = Self.formatter()
+            if value.contains("T") {
+                guard let name = extra?.zone, let zone = TimeZone(identifier: name) else { return nil }
+                format.timeZone = zone
+                format.dateFormat = "yyyy-MM-dd'T'HH:mm:ss.SSSxxx"
+                result.kind = .dateAndTime
+            } else if value.contains(":") {
+                format.dateFormat = "HH:mm:ss.SSS"
+                result.kind = .time
+            }
+            guard let date = format.date(from: value), format.string(from: date) == value else { return nil }
+            result.date = date
+        }
+        result.intent = intent ?? .init()
+        guard result.intent.valid(date: result.date, kind: result.kind) else { return nil }
+        return result
+    }
+
 
     ///
     /// @fcn        PreviewPlan.formatter
@@ -1129,10 +1196,9 @@ struct PreviewPlan: Codable {
     /// @return     (PreviewPlan?) Nil for unsupported fields
     ///
     static func capture(_ card: KanbanCard, library: LabelLibrary) -> PreviewPlan? {
-        guard !card.isInactive, card.planReminder == nil, (card.missedNote ?? "").isEmpty,
-              card.startSchedule.intent == .init(), card.finishSchedule.intent == .init(),
-              card.startDate == nil || card.startDateKind == .date,
-              card.dueDate == nil || card.dueDateKind == .date else { return nil }
+        guard !card.isInactive, card.planReminder == nil,
+              card.startSchedule.intent.expected != true || card.expectedWindow != nil,
+              card.finishSchedule.intent.expected != true else { return nil }
         var names: [String] = []
         for id in card.labelIDs {
             guard let label = library.labels.first(where: { $0.id == id }), label.parentID == nil,
@@ -1144,16 +1210,31 @@ struct PreviewPlan: Codable {
             guard group.style == .standard, (group.subtitle ?? "").isEmpty else { return nil }
             var actions: [Action] = []
             for item in group.items {
-                guard case .standard = item.content, item.retainedDetail == nil,
-                      item.linkedCollectionID == nil, item.retainedURL == nil, item.retainedCardID == nil else { return nil }
-                actions.append(Action(id: item.id.uuidString.lowercased(), title: item.title, completed: item.isCompleted))
+                guard item.retainedDetail == nil, item.linkedCollectionID == nil, item.retainedCardID == nil else { return nil }
+                var link: String?
+                switch item.content {
+                case .standard where item.retainedURL == nil: break
+                case .webLink(let url) where url.scheme?.lowercased() == "https" && url.host != nil && url.user == nil:
+                    link = url.absoluteString
+                default: return nil
+                }
+                actions.append(Action(id: item.id.uuidString.lowercased(), title: item.title, completed: item.isCompleted, url: link))
             }
             groups.append(Group(id: group.id.uuidString.lowercased(), title: group.title, items: actions))
         }
-        let format = formatter()
-        return PreviewPlan(start: card.startDate.map { format.string(from: $0) } ?? "",
-                           due: card.dueDate.map { format.string(from: $0) } ?? "",
-                           outcome: card.outcome, labels: names, checklists: groups)
+        var intent = card.startSchedule.intent
+        intent.expected = nil
+        var fields = Extra()
+        fields.startIntent = intent.stored
+        fields.finishIntent = card.finishSchedule.intent.stored
+        fields.expected = card.expectedWindow == nil ? nil : true
+        fields.missed = card.missedNote?.isEmpty == false ? card.missedNote : nil
+        if (card.startDate != nil && card.startDateKind == .dateAndTime) ||
+           (card.dueDate != nil && card.dueDateKind == .dateAndTime) {
+            fields.zone = TimeZone.current.identifier
+        }
+        return PreviewPlan(start: text(card.startSchedule), due: text(card.finishSchedule),
+                           outcome: card.outcome, labels: names, checklists: groups, extra: fields)
     }
 
 
@@ -1175,12 +1256,14 @@ struct PreviewPlan: Codable {
             guard matches.count == 1, matches[0].parentID == nil else { return false }
             ids.append(matches[0].id)
         }
-        let format = Self.formatter()
-        let first = format.date(from: start)
-        let last = format.date(from: due)
-        guard start.isEmpty || first.map({ format.string(from: $0) }) == start,
-              due.isEmpty || last.map({ format.string(from: $0) }) == due,
-              due.isEmpty || start <= due else { return false }
+        guard var first = endpoint(start, intent: extra?.startIntent),
+              let last = endpoint(due, intent: extra?.finishIntent) else { return false }
+        if extra?.expected == true {
+            guard first.kind == .dateAndTime, last.kind == .dateAndTime,
+                  ExpectedWindow(start: first.date, finish: last.date) != nil else { return false }
+            first.intent.expected = true
+        }
+        if first.kind == last.kind, let a = first.date, let b = last.date, a > b { return false }
         var groups: [KanbanChecklist] = []
         var seen = Set<UUID>()
         for group in checklists {
@@ -1188,18 +1271,25 @@ struct PreviewPlan: Codable {
             var actions: [KanbanChecklistItem] = []
             for item in group.items {
                 guard let key = UUID(uuidString: item.id), seen.insert(key).inserted else { return false }
-                actions.append(KanbanChecklistItem(id: key, title: item.title, isCompleted: item.completed))
+                var content: KanbanChecklistActionContent = .standard
+                if let link = item.url {
+                    guard let url = URL(string: link), url.scheme?.lowercased() == "https",
+                          url.host != nil, url.user == nil else { return false }
+                    content = .webLink(url)
+                }
+                actions.append(KanbanChecklistItem(id: key, title: item.title, isCompleted: item.completed, content: content))
             }
             let old = card.checklists.first { $0.id == id }
             groups.append(KanbanChecklist(id: id, title: group.title, showsCompletedCount: old?.showsCompletedCount, items: actions))
         }
-        card.startDateKind = .date
-        card.dueDateKind = .date
-        card.startDate = first
-        card.dueDate = last
+        card.startSchedule = first
+        card.finishSchedule = last
         card.labelIDs = ids
         card.checklists = groups
-        if card.outcome != outcome { card.setOutcome(outcome) }
+        if outcome == .missed && card.outcome == .missed && card.missedNote != extra?.missed {
+            card.setOutcome(.open)
+        }
+        card.setOutcome(outcome, note: extra?.missed)
         return true
     }
 }
@@ -1413,6 +1503,11 @@ private struct SharedPreviewCards: View
                 if let plan {
                     Toggle("Include dates, outcome, labels and checklists", isOn: $includePlan)
                     Text("\(plan.start) – \(plan.due) · \(plan.outcome.rawValue) · \(plan.labels.joined(separator: ", ")) · \(plan.checklists.count) checklists").font(.footnote)
+                    if plan.extra?.expected == true { Text("Expected Window") }
+                    if let when = plan.extra?.startIntent?.when { Text(when.expression.title) }
+                    if let when = plan.extra?.finishIntent?.when { Text(when.expression.title) }
+                    if let reason = plan.extra?.missed { Text(reason) }
+                    Text("Includes timing context, Missed reasons and HTTPS checklist links.").font(.footnote)
                     Text("Including these fields replaces all four, including empty values. Labels must already exist on iPhone.").font(.footnote)
                 } else {
                     Text("Text and type only. Planning requires a supported local item or a saved plan.").font(.footnote)
@@ -1539,7 +1634,7 @@ private struct SharedPreviewCards: View
         defer { busy = false }
         let session = URLSession(configuration: .ephemeral, delegate: PreviewRedirectGuard(), delegateQueue: nil)
         defer { session.invalidateAndCancel() }
-        var request = URLRequest(url: URL(string: "https://plenact.com/staging/api/user-data/preview12/preview12.php?view=planning")!)
+        var request = URLRequest(url: URL(string: "https://plenact.com/staging/api/user-data/preview12/preview12.php?view=rich")!)
         request.timeoutInterval = 40
         request.httpShouldHandleCookies = false
         request.setValue("Bearer " + access, forHTTPHeaderField: "Authorization")

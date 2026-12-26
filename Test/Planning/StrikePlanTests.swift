@@ -50,6 +50,29 @@ final class StrikePlanTests: XCTestCase
         XCTAssertEqual(lists[0].cards[0].word, "Updated")
         XCTAssertEqual(lists[0].cards[0].presentation, .card)
         XCTAssertEqual(lists[0].cards[0].subtitleOverride, "Local")
+        var timed = plan
+        let action = PreviewPlan.Action(id: UUID().uuidString.lowercased(), title: "Map", completed: true, url: "https://example.com/packing")
+        timed = PreviewPlan(start: "2026-12-25T16:00:00.000-06:00", due: "2026-12-25T18:00:00.000-06:00",
+            outcome: .missed, labels: [], checklists: [.init(id: UUID().uuidString, title: "Test", items: [action])],
+            extra: .init(zone: "America/Chicago", expected: true, missed: "Travel"))
+        var sample = local
+        XCTAssertTrue(timed.merge(&sample, library: library))
+        XCTAssertNotNil(sample.expectedWindow)
+        XCTAssertEqual(sample.missedNote, "Travel")
+        let copied = try XCTUnwrap(PreviewPlan.capture(sample, library: library))
+        XCTAssertEqual(copied.extra?.expected, true)
+        XCTAssertEqual(copied.checklists.first?.items.first?.url, action.url)
+        var decoded = try JSONDecoder().decode(KanbanCard.self, from: JSONEncoder().encode(sample))
+        XCTAssertTrue(copied.merge(&decoded, library: library))
+        XCTAssertEqual(decoded.startDate, sample.startDate)
+        var intent = PlenactSchedule.Intent()
+        intent.when = .init(kind: .open, expression: .soon, anchor: nil, start: nil, end: nil)
+        let flexible = PreviewPlan(start: "", due: "", outcome: .missed, labels: [], checklists: [],
+            extra: .init(startIntent: intent, missed: "Later"))
+        XCTAssertTrue(flexible.merge(&decoded, library: library))
+        XCTAssertNil(decoded.expectedWindow)
+        XCTAssertEqual(decoded.startSchedule.intent.when?.expression, .soon)
+        XCTAssertEqual(decoded.missedNote, "Later")
         let restored = try XCTUnwrap(PreviewPlan.capture(lists[0].cards[0], library: library))
         XCTAssertEqual(restored.start, plan.start)
         XCTAssertEqual(restored.due, plan.due)
